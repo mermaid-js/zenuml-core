@@ -1,5 +1,13 @@
 # @zenuml/core
 
+## 4.15.3
+
+### Patch Changes
+
+- [#751](https://github.com/mermaid-js/zenuml-core/pull/751) [`e687c5b`](https://github.com/mermaid-js/zenuml-core/commit/e687c5b951ce009b3c01adc425181c6eaa786d8c) Thanks [@MrCoder](https://github.com/MrCoder)! - Render large diagrams faster, with the same output. On a diagram of 8 participants and 20 nested calls in Chromium, mounting takes about a third less time, a re-render about half, and `renderToSvg` about a third less. Small diagrams render as fast as before. Layout no longer walks the whole statement tree once per fragment, and collects each statement's participants and frame once per parse.
+
+- [#737](https://github.com/mermaid-js/zenuml-core/pull/737) [`89cf73f`](https://github.com/mermaid-js/zenuml-core/commit/89cf73f3d7c16fa02ae7ba1587443e29bf59dbc5) Thanks [@MrCoder](https://github.com/MrCoder)! - Add `enableWritingAnimation`, an experimental `render()` option that is off by default. When it is on, the diagram does not draw a line while you type it until the line is complete enough to draw as intended, and after 1.2 seconds without a new render it draws the text as is. Diagram editing is off while a line is held, and `await render()` resolves only when the diagram shows the text you passed. There is no motion yet. Nothing changes for an embedder that does not pass the option.
+
 ## 4.15.2
 
 ### Patch Changes
