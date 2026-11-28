@@ -65,3 +65,6 @@ storybook-static
 # Harness coordination files
 docs/harness/
 /theme-contrast/
+
+# Site build of the build-site CI job (bun run build:site --outDir site-dist)
+site-dist

@@ -56,12 +56,19 @@ jobs:
         # files and always exits 0. `-b` builds tsconfig.app.json (src) and
         # tsconfig.node.json (vite.config.ts), which is the real check.
         run: bun run typecheck
+      # The browser depends on the Playwright version only. Keyed on bun.lock,
+      # any dependency change missed the cache in every job that needs a
+      # browser (runs 45325437572 and 45322747638, 2026-11-24: 30 to 59 s of
+      # browser install in each of the 14 e2e shards).
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@v5
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ hashFiles('bun.lock') }}
+          key: playwright-browsers-v${{ steps.playwright.outputs.version }}
           restore-keys: playwright-browsers-
       # Browser binary only, no `playwright install-deps`. That apt step cost
       # 46 s on every run (154 packages, 88 MB; run 38886329048, 2026-10-16)
@@ -95,11 +102,23 @@ jobs:
 
   # Theme contrast audit (ADR 0004): renders the corpus through both renderers
   # in theme-default and theme-dark (DOM at 1x and 2x, SVG at 1x), in
-  # forced-colors mode and on the host-matrix page, three passes at a time,
-  # samples every text, line and fill against the screenshot and fails on any
-  # theme-dark element under its APCA floor.
+  # forced-colors mode and on the host-matrix page, samples every text, line
+  # and fill against the screenshot and fails on any theme-dark element under
+  # its APCA floor.
   # theme-default is grandfathered against scripts/theme-contrast/baseline-theme-default.json
   # (a new sub-floor role, or a role 2 Lc worse than recorded, fails).
+  #
+  # One job per theme, each running its five passes at once. The audit was
+  # the slowest gate of every run sampled on 2026-11-24 (94 to 156 s for the
+  # audit step, both themes in one job, three passes at a time, while the e2e
+  # shards were done after 75 to 86 s), so deploy waited for it. It is bound
+  # by the runner's four cores: with measuring moved to worker threads, ten
+  # passes at once still took 79 s (run 46172805527). The passes of one theme
+  # do not depend on the other theme, and the two per-theme reports equal the
+  # combined one item for item.
+  #
+  # This job audits theme-dark, the gated theme; theme-contrast-default
+  # audits theme-default.
   theme-contrast:
     runs-on: ubuntu-22.04
     permissions:
@@ -117,20 +136,24 @@ jobs:
           node-version: "24"
       - name: Install dependencies
         run: bun install
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@v5
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ hashFiles('bun.lock') }}
+          key: playwright-browsers-v${{ steps.playwright.outputs.version }}
           restore-keys: playwright-browsers-
       - name: Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install chromium
-      - name: Audit theme contrast
+      - name: Audit theme contrast (theme-dark)
         run: >
           bun run audit:contrast --
           --start-server --forced-colors --host-matrix
+          --themes theme-dark --parallel 5
           --json theme-contrast/report.json --md theme-contrast/report.md
       - name: Report
         if: always()
@@ -143,6 +166,57 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: theme-contrast-report
+          path: theme-contrast/
+          retention-days: 30
+
+  # The theme-default half of the contrast audit; see theme-contrast above.
+  theme-contrast-default:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.22
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Install dependencies
+        run: bun install
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v5
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-v${{ steps.playwright.outputs.version }}
+          restore-keys: playwright-browsers-
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bunx playwright install chromium
+      - name: Audit theme contrast (theme-default)
+        run: >
+          bun run audit:contrast --
+          --start-server --forced-colors --host-matrix
+          --themes theme-default --parallel 5
+          --json theme-contrast/report.json --md theme-contrast/report.md
+      - name: Report
+        if: always()
+        run: |
+          if [ -f theme-contrast/report.md ]; then
+            cat theme-contrast/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: theme-contrast-report-theme-default
           path: theme-contrast/
           retention-days: 30
 
@@ -176,7 +250,7 @@ jobs:
   # so versioning no longer depends on parsing commit messages.
   release:
     runs-on: ubuntu-22.04
-    needs: [test, e2e, theme-contrast]
+    needs: [test, e2e, theme-contrast, theme-contrast-default]
     permissions:
       contents: write # commit version bump, push tags, create releases
       pull-requests: write # open/update the "Version Packages" PR
@@ -308,27 +382,47 @@ jobs:
           bun-version: 1.2.22
       - name: Install dependencies
         run: bun install
-      - name: Build site
-        run: bun run build:site
+      # The library, CLI and parser configs are otherwise first built by the
+      # release job on main. They share vite.shared.ts with the site config, so
+      # build them here too: a config break fails the PR, not the publish.
+      #
+      # The two builds run side by side. One after the other, this job took
+      # 98 and 102 s on a slow runner (43 + 47 s and 44 + 47 s of building,
+      # runs 45288539332 and 45337724153), and deploy needs this job, so the
+      # second build held deploy back although deploy does not use it. The
+      # site goes to site-dist/ because the library build empties dist/.
+      - name: Build site, and library, CLI and parser
+        run: |
+          bun run build:site --outDir site-dist > site-build.log 2>&1 &
+          site=$!
+          bun run build > packages-build.log 2>&1 &
+          packages=$!
+          site_status=0
+          wait "$site" || site_status=$?
+          packages_status=0
+          wait "$packages" || packages_status=$?
+          echo "::group::bun run build:site --outDir site-dist (exit $site_status)"
+          cat site-build.log
+          echo "::endgroup::"
+          echo "::group::bun run build (exit $packages_status)"
+          cat packages-build.log
+          echo "::endgroup::"
+          if [ "$site_status" -ne 0 ] || [ "$packages_status" -ne 0 ]; then
+            echo "::error::build failed: site exit $site_status, library/CLI/parser exit $packages_status"
+            exit 1
+          fi
       - name: Upload site
         uses: actions/upload-artifact@v7
         with:
           name: site-dist
-          path: dist/
+          path: site-dist/
           retention-days: 1
           if-no-files-found: error
-      # The library, CLI and parser configs are otherwise first built by the
-      # release job on main. They share vite.shared.ts with the site config, so
-      # build them here too: a config break fails the PR, not the publish. This
-      # runs after the upload (it overwrites dist/) and in a job that finishes
-      # well before the e2e gate, so it adds no wall time.
-      - name: Build library, CLI and parser
-        run: bun run build
 
   # Deploy to Cloudflare Workers
   deploy-to-cloudflare:
     runs-on: ubuntu-22.04
-    needs: [test, e2e, theme-contrast, build-site]
+    needs: [test, e2e, theme-contrast, theme-contrast-default, build-site]
     permissions:
       contents: read
       deployments: write

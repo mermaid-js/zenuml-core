@@ -1,14 +1,13 @@
-import antlr4 from "antlr4";
 import sequenceParserListener from "../generated-parser/sequenceParserListener";
 import { Frame, topLevelFrame } from "@/positioning/FrameBorder";
 import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
-
-const walker = antlr4.tree.ParseTreeWalker.DEFAULT;
+import { walkRules } from "./walkRules";
 
 class FrameBuilder extends sequenceParserListener {
   private _orderedParticipants: string[];
   private topLevelFrames: Frame[] = [];
   private parents: Frame[] = [];
+  private orderKey: string | undefined;
 
   constructor(orderedParticipants: string[]) {
     super();
@@ -114,17 +113,43 @@ class FrameBuilder extends sequenceParserListener {
     this.exitFragment();
   }
 
-  getFrame(context: any) {
+  getFrame(context: any): Frame | null {
     if (!context) return null;
+    // The frame depends only on the context's subtree and on the participant
+    // order, and layout asks for the same pair many times in one render.
+    let byOrder = framesOf.get(context);
+    if (!byOrder) framesOf.set(context, (byOrder = new Map()));
+    const order = (this.orderKey ??= JSON.stringify(this._orderedParticipants));
+    let frame = byOrder.get(order);
+    if (frame === undefined) {
+      frame = this.buildFrame(context);
+      byOrder.set(order, frame);
+    }
+    return frame;
+  }
+
+  private buildFrame(context: any): Frame | null {
     // Each call starts a new walk, so a builder reused across fragments does
     // not carry frames from an earlier call into this result.
     this.topLevelFrames = [];
     this.parents = [];
     context.children.map((child: any) => {
-      walker.walk(this, child);
+      walkRules(this, child);
     });
-    return topLevelFrame(this.topLevelFrames);
+    return freezeFrame(topLevelFrame(this.topLevelFrames));
   }
+}
+
+// Frames per context, per participant order. A parse tree is not changed
+// after parsing, so an entry stays valid for as long as its context lives.
+const framesOf = new WeakMap<object, Map<string, Frame | null>>();
+
+/** Cached frames are shared between callers, so they are read-only. */
+function freezeFrame(frame: Frame | null): Frame | null {
+  if (!frame) return frame;
+  frame.children?.forEach(freezeFrame);
+  if (frame.children) Object.freeze(frame.children);
+  return Object.freeze(frame);
 }
 
 export default FrameBuilder;

@@ -1,5 +1,5 @@
 import { Participants } from "./Participants";
-import antlr4 from "antlr4";
+import { walkRules } from "./walkRules";
 import { default as sequenceParserListener } from "../generated-parser/sequenceParserListener";
 import {
   createCollectState,
@@ -69,8 +69,6 @@ function createListener(state: CollectState): Listener {
   return listener;
 }
 
-const walker = antlr4.tree.ParseTreeWalker.DEFAULT;
-
 // The walk is a pure function of the (immutable) parse tree and consumers only
 // read the returned Participants, so results are cached per context node.
 const participantsCache = new WeakMap<object, Participants>();
@@ -81,7 +79,7 @@ const ToCollector = {
     const cached = participantsCache.get(context as object);
     if (cached) return cached;
     const state = createCollectState();
-    walker.walk(createListener(state) as any, context as any);
+    walkRules(createListener(state), context);
     participantsCache.set(context as object, state.participants);
     return state.participants;
   },
