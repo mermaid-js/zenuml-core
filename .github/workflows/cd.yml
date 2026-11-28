@@ -102,18 +102,23 @@ jobs:
 
   # Theme contrast audit (ADR 0004): renders the corpus through both renderers
   # in theme-default and theme-dark (DOM at 1x and 2x, SVG at 1x), in
-  # forced-colors mode and on the host-matrix page, three passes at a time,
-  # samples every text, line and fill against the screenshot and fails on any
-  # theme-dark element under its APCA floor.
+  # forced-colors mode and on the host-matrix page, samples every text, line
+  # and fill against the screenshot and fails on any theme-dark element under
+  # its APCA floor.
   # theme-default is grandfathered against scripts/theme-contrast/baseline-theme-default.json
   # (a new sub-floor role, or a role 2 Lc worse than recorded, fails).
   #
-  # All ten passes run at once (--parallel 10). The audit was the slowest gate
-  # of every run sampled on 2026-11-24 (94 to 156 s for this step, three
-  # passes at a time, while the e2e shards were done after 75 to 86 s), so
-  # deploy waited for it. Measuring now happens on worker threads, which
-  # leaves the browsers the runner's four cores; the report is the same
-  # item for item at 3, 5, 7 and 10 passes at a time.
+  # One job per theme, each running its five passes at once. The audit was
+  # the slowest gate of every run sampled on 2026-11-24 (94 to 156 s for the
+  # audit step, both themes in one job, three passes at a time, while the e2e
+  # shards were done after 75 to 86 s), so deploy waited for it. It is bound
+  # by the runner's four cores: with measuring moved to worker threads, ten
+  # passes at once still took 79 s (run 46172805527). The passes of one theme
+  # do not depend on the other theme, and the two per-theme reports equal the
+  # combined one item for item.
+  #
+  # This job audits theme-dark, the gated theme; theme-contrast-default
+  # audits theme-default.
   theme-contrast:
     runs-on: ubuntu-22.04
     permissions:
@@ -144,10 +149,11 @@ jobs:
       - name: Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install chromium
-      - name: Audit theme contrast
+      - name: Audit theme contrast (theme-dark)
         run: >
           bun run audit:contrast --
-          --start-server --forced-colors --host-matrix --parallel 10
+          --start-server --forced-colors --host-matrix
+          --themes theme-dark --parallel 5
           --json theme-contrast/report.json --md theme-contrast/report.md
       - name: Report
         if: always()
@@ -160,6 +166,57 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: theme-contrast-report
+          path: theme-contrast/
+          retention-days: 30
+
+  # The theme-default half of the contrast audit; see theme-contrast above.
+  theme-contrast-default:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.22
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Install dependencies
+        run: bun install
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v5
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-v${{ steps.playwright.outputs.version }}
+          restore-keys: playwright-browsers-
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bunx playwright install chromium
+      - name: Audit theme contrast (theme-default)
+        run: >
+          bun run audit:contrast --
+          --start-server --forced-colors --host-matrix
+          --themes theme-default --parallel 5
+          --json theme-contrast/report.json --md theme-contrast/report.md
+      - name: Report
+        if: always()
+        run: |
+          if [ -f theme-contrast/report.md ]; then
+            cat theme-contrast/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: theme-contrast-report-theme-default
           path: theme-contrast/
           retention-days: 30
 
@@ -193,7 +250,7 @@ jobs:
   # so versioning no longer depends on parsing commit messages.
   release:
     runs-on: ubuntu-22.04
-    needs: [test, e2e, theme-contrast]
+    needs: [test, e2e, theme-contrast, theme-contrast-default]
     permissions:
       contents: write # commit version bump, push tags, create releases
       pull-requests: write # open/update the "Version Packages" PR
@@ -365,7 +422,7 @@ jobs:
   # Deploy to Cloudflare Workers
   deploy-to-cloudflare:
     runs-on: ubuntu-22.04
-    needs: [test, e2e, theme-contrast, build-site]
+    needs: [test, e2e, theme-contrast, theme-contrast-default, build-site]
     permissions:
       contents: read
       deployments: write
