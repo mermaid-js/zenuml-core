@@ -1,4 +1,4 @@
-import antlr4 from "antlr4";
+import antlr4, { NoViableAltException } from "antlr4";
 
 // Error recovery for a document that ends inside a block (#696).
 //
@@ -17,8 +17,8 @@ import antlr4 from "antlr4";
 // Parser internals are not declared by antlr4's types.
 type Parser = any;
 
-// Class identity, not `constructor.name`: a minified bundle renames classes.
-const NoViableAltException = antlr4.error.NoViableAltException;
+// The exception is matched by class identity (`instanceof`), not by
+// `constructor.name`: a minified bundle renames classes.
 
 export function recoverAtEof(parser: Parser) {
   const interp = parser._interp;
@@ -35,9 +35,11 @@ export function recoverAtEof(parser: Parser) {
         e instanceof NoViableAltException &&
         e.offendingToken?.type === antlr4.Token.EOF
       ) {
-        const alts: number[] = (e.deadEndConfigs?.configs ?? []).map(
-          (config: { alt: number }) => config.alt,
-        );
+        // `alt` is on the runtime ATNConfig, not on antlr4's typings of it.
+        const configs = (e.deadEndConfigs?.configs ?? []) as unknown as {
+          alt: number;
+        }[];
+        const alts: number[] = configs.map((config) => config.alt);
         if (alts.length > 0) {
           return Math.min(...alts);
         }

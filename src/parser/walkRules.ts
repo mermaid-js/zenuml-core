@@ -1,6 +1,4 @@
-import antlr4 from "antlr4";
-
-const TerminalNode = (antlr4 as any).tree.TerminalNode;
+import { TerminalNode } from "antlr4";
 
 /**
  * `ParseTreeWalker.DEFAULT.walk` for a listener that only handles rules: one
