@@ -57,19 +57,30 @@ jobs:
         if: steps.bun-cache.outputs.cache-hit != 'true'
         run: bun install
 
+      # Keyed on the Playwright version, the only thing the browser depends
+      # on (the same key as cd.yml, so all jobs share one cache). Keyed on
+      # bun.lock, a PR that changed any dependency missed it in all 14 shards.
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         uses: actions/cache@v5
         id: playwright-cache
         with:
           path: |
             ~/.cache/ms-playwright
-          key: playwright-browsers-${{ hashFiles('bun.lock') }}
+          key: playwright-browsers-v${{ steps.playwright.outputs.version }}
           restore-keys: |
             playwright-browsers-
 
-      - name: Install Playwright browsers
+      # Browser binary only, as in cd.yml: no `playwright install-deps`
+      # (`bun run pw:install` runs it first). That apt step was the 30 to 59 s
+      # this step took on a cache miss, and a shard that hits the cache never
+      # runs it, so the suite already passes on the runner image as it is.
+      - name: Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: bun run pw:install
+        run: bunx playwright install chromium
 
       - name: List tests
         run: bunx playwright test --list --reporter=json > e2e-inventory.json

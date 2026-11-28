@@ -56,12 +56,19 @@ jobs:
         # files and always exits 0. `-b` builds tsconfig.app.json (src) and
         # tsconfig.node.json (vite.config.ts), which is the real check.
         run: bun run typecheck
+      # The browser depends on the Playwright version only. Keyed on bun.lock,
+      # any dependency change missed the cache in every job that needs a
+      # browser (runs 45325437572 and 45322747638, 2026-11-24: 30 to 59 s of
+      # browser install in each of the 14 e2e shards).
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@v5
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ hashFiles('bun.lock') }}
+          key: playwright-browsers-v${{ steps.playwright.outputs.version }}
           restore-keys: playwright-browsers-
       # Browser binary only, no `playwright install-deps`. That apt step cost
       # 46 s on every run (154 packages, 88 MB; run 38886329048, 2026-10-16)
@@ -100,6 +107,13 @@ jobs:
   # theme-dark element under its APCA floor.
   # theme-default is grandfathered against scripts/theme-contrast/baseline-theme-default.json
   # (a new sub-floor role, or a role 2 Lc worse than recorded, fails).
+  #
+  # All ten passes run at once (--parallel 10). The audit was the slowest gate
+  # of every run sampled on 2026-11-24 (94 to 156 s for this step, three
+  # passes at a time, while the e2e shards were done after 75 to 86 s), so
+  # deploy waited for it. Measuring now happens on worker threads, which
+  # leaves the browsers the runner's four cores; the report is the same
+  # item for item at 3, 5, 7 and 10 passes at a time.
   theme-contrast:
     runs-on: ubuntu-22.04
     permissions:
@@ -117,12 +131,15 @@ jobs:
           node-version: "24"
       - name: Install dependencies
         run: bun install
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@v5
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ hashFiles('bun.lock') }}
+          key: playwright-browsers-v${{ steps.playwright.outputs.version }}
           restore-keys: playwright-browsers-
       - name: Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -130,7 +147,7 @@ jobs:
       - name: Audit theme contrast
         run: >
           bun run audit:contrast --
-          --start-server --forced-colors --host-matrix
+          --start-server --forced-colors --host-matrix --parallel 10
           --json theme-contrast/report.json --md theme-contrast/report.md
       - name: Report
         if: always()
@@ -308,22 +325,42 @@ jobs:
           bun-version: 1.2.22
       - name: Install dependencies
         run: bun install
-      - name: Build site
-        run: bun run build:site
+      # The library, CLI and parser configs are otherwise first built by the
+      # release job on main. They share vite.shared.ts with the site config, so
+      # build them here too: a config break fails the PR, not the publish.
+      #
+      # The two builds run side by side. One after the other, this job took
+      # 98 and 102 s on a slow runner (43 + 47 s and 44 + 47 s of building,
+      # runs 45288539332 and 45337724153), and deploy needs this job, so the
+      # second build held deploy back although deploy does not use it. The
+      # site goes to site-dist/ because the library build empties dist/.
+      - name: Build site, and library, CLI and parser
+        run: |
+          bun run build:site --outDir site-dist > site-build.log 2>&1 &
+          site=$!
+          bun run build > packages-build.log 2>&1 &
+          packages=$!
+          site_status=0
+          wait "$site" || site_status=$?
+          packages_status=0
+          wait "$packages" || packages_status=$?
+          echo "::group::bun run build:site --outDir site-dist (exit $site_status)"
+          cat site-build.log
+          echo "::endgroup::"
+          echo "::group::bun run build (exit $packages_status)"
+          cat packages-build.log
+          echo "::endgroup::"
+          if [ "$site_status" -ne 0 ] || [ "$packages_status" -ne 0 ]; then
+            echo "::error::build failed: site exit $site_status, library/CLI/parser exit $packages_status"
+            exit 1
+          fi
       - name: Upload site
         uses: actions/upload-artifact@v7
         with:
           name: site-dist
-          path: dist/
+          path: site-dist/
           retention-days: 1
           if-no-files-found: error
-      # The library, CLI and parser configs are otherwise first built by the
-      # release job on main. They share vite.shared.ts with the site config, so
-      # build them here too: a config break fails the PR, not the publish. This
-      # runs after the upload (it overwrites dist/) and in a job that finishes
-      # well before the e2e gate, so it adds no wall time.
-      - name: Build library, CLI and parser
-        run: bun run build
 
   # Deploy to Cloudflare Workers
   deploy-to-cloudflare:
