@@ -1,4 +1,4 @@
-// Generated from java-escape by ANTLR 4.11.1
+// Generated from sequenceParser.g4 by ANTLR 4.13.2
 // jshint ignore: start
 import antlr4 from 'antlr4';
 import sequenceParserListener from './sequenceParserListener.js';
@@ -241,11 +241,11 @@ const atn = new antlr4.atn.ATNDeserializer().deserialize(serializedATN);
 
 const decisionsToDFA = atn.decisionToState.map( (ds, index) => new antlr4.dfa.DFA(ds, index) );
 
-const sharedContextCache = new antlr4.PredictionContextCache();
+const sharedContextCache = new antlr4.atn.PredictionContextCache();
 
 export default class sequenceParser extends antlr4.Parser {
 
-    static grammarFileName = "java-escape";
+    static grammarFileName = "sequenceParser.g4";
     static literalNames = [ null, null, "'const'", "'readonly'", "'static'", 
                             "'await'", null, "':'", "'<<'", "'>>'", "'-->'", 
                             "'->'", null, "'['", "']'", "'||'", "'&&'", 
@@ -331,10 +331,6 @@ export default class sequenceParser extends antlr4.Parser {
 
     }
 
-    get atn() {
-        return atn;
-    }
-
     sempred(localctx, ruleIndex, predIndex) {
     	switch(ruleIndex) {
     	case 27:
@@ -390,7 +386,7 @@ export default class sequenceParser extends antlr4.Parser {
 	prog() {
 	    let localctx = new ProgContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 0, sequenceParser.RULE_prog);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.state = 141;
 	        this._errHandler.sync(this);
@@ -762,7 +758,7 @@ export default class sequenceParser extends antlr4.Parser {
 	participant() {
 	    let localctx = new ParticipantContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 12, sequenceParser.RULE_participant);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.state = 219;
 	        this._errHandler.sync(this);
@@ -854,7 +850,7 @@ export default class sequenceParser extends antlr4.Parser {
 	stereotype() {
 	    let localctx = new StereotypeContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 14, sequenceParser.RULE_stereotype);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.state = 238;
 	        this._errHandler.sync(this);
@@ -873,7 +869,7 @@ export default class sequenceParser extends antlr4.Parser {
 	                this.state = 225; 
 	                this._errHandler.sync(this);
 	                _la = this._input.LA(1);
-	            } while(((((_la - 62)) & ~0x1f) == 0 && ((1 << (_la - 62)) & 225) !== 0));
+	            } while(((((_la - 62)) & ~0x1f) === 0 && ((1 << (_la - 62)) & 225) !== 0));
 	            this.state = 227;
 	            this.match(sequenceParser.SCLOSE);
 	            break;
@@ -1004,12 +1000,12 @@ export default class sequenceParser extends antlr4.Parser {
 	name() {
 	    let localctx = new NameContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 20, sequenceParser.RULE_name);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 247;
 	        _la = this._input.LA(1);
-	        if(!(((((_la - 62)) & ~0x1f) == 0 && ((1 << (_la - 62)) & 225) !== 0))) {
+	        if(!(((((_la - 62)) & ~0x1f) === 0 && ((1 << (_la - 62)) & 225) !== 0))) {
 	        this._errHandler.recoverInline(this);
 	        }
 	        else {
@@ -1433,7 +1429,7 @@ export default class sequenceParser extends antlr4.Parser {
 	par() {
 	    let localctx = new ParContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 38, sequenceParser.RULE_par);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 317;
@@ -1473,7 +1469,7 @@ export default class sequenceParser extends antlr4.Parser {
 	opt() {
 	    let localctx = new OptContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 40, sequenceParser.RULE_opt);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 324;
@@ -1513,7 +1509,7 @@ export default class sequenceParser extends antlr4.Parser {
 	critical() {
 	    let localctx = new CriticalContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 42, sequenceParser.RULE_critical);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 331;
@@ -1553,7 +1549,7 @@ export default class sequenceParser extends antlr4.Parser {
 	section() {
 	    let localctx = new SectionContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 44, sequenceParser.RULE_section);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.state = 350;
 	        this._errHandler.sync(this);
@@ -1575,7 +1571,7 @@ export default class sequenceParser extends antlr4.Parser {
 	                    this.state = 341;
 	                    this._errHandler.sync(this);
 	                    _la = this._input.LA(1);
-	                    if(((((_la - 37)) & ~0x1f) == 0 && ((1 << (_la - 37)) & 4261412871) !== 0) || _la===69) {
+	                    if(((((_la - 37)) & ~0x1f) === 0 && ((1 << (_la - 37)) & 4261412871) !== 0) || _la===69) {
 	                        this.state = 340;
 	                        this.atom();
 	                    }
@@ -1651,7 +1647,7 @@ export default class sequenceParser extends antlr4.Parser {
 	ref() {
 	    let localctx = new RefContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 48, sequenceParser.RULE_ref);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 357;
@@ -1670,7 +1666,7 @@ export default class sequenceParser extends antlr4.Parser {
 	            this.state = 364;
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
-	            while(((((_la - 62)) & ~0x1f) == 0 && ((1 << (_la - 62)) & 225) !== 0)) {
+	            while(((((_la - 62)) & ~0x1f) === 0 && ((1 << (_la - 62)) & 225) !== 0)) {
 	                this.state = 361;
 	                this.name();
 	                this.state = 366;
@@ -1710,7 +1706,7 @@ export default class sequenceParser extends antlr4.Parser {
 	creationBody() {
 	    let localctx = new CreationBodyContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 50, sequenceParser.RULE_creationBody);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.state = 392;
 	        this._errHandler.sync(this);
@@ -1739,7 +1735,7 @@ export default class sequenceParser extends antlr4.Parser {
 	                this.state = 383;
 	                this._errHandler.sync(this);
 	                _la = this._input.LA(1);
-	                if(((((_la - 13)) & ~0x1f) == 0 && ((1 << (_la - 13)) & 2266040321) !== 0) || ((((_la - 62)) & ~0x1f) == 0 && ((1 << (_la - 62)) & 524543) !== 0)) {
+	                if(((((_la - 13)) & ~0x1f) === 0 && ((1 << (_la - 13)) & 2266040321) !== 0) || ((((_la - 62)) & ~0x1f) === 0 && ((1 << (_la - 62)) & 524543) !== 0)) {
 	                    this.state = 382;
 	                    this.parameters();
 	                }
@@ -1999,7 +1995,7 @@ export default class sequenceParser extends antlr4.Parser {
 	from() {
 	    let localctx = new FromContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 60, sequenceParser.RULE_from);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 436;
@@ -2031,7 +2027,7 @@ export default class sequenceParser extends antlr4.Parser {
 	to() {
 	    let localctx = new ToContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 62, sequenceParser.RULE_to);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 441;
@@ -2094,7 +2090,7 @@ export default class sequenceParser extends antlr4.Parser {
 	invocation() {
 	    let localctx = new InvocationContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 66, sequenceParser.RULE_invocation);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 449;
@@ -2102,7 +2098,7 @@ export default class sequenceParser extends antlr4.Parser {
 	        this.state = 451;
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
-	        if(((((_la - 13)) & ~0x1f) == 0 && ((1 << (_la - 13)) & 2266040321) !== 0) || ((((_la - 62)) & ~0x1f) == 0 && ((1 << (_la - 62)) & 524543) !== 0)) {
+	        if(((((_la - 13)) & ~0x1f) === 0 && ((1 << (_la - 13)) & 2266040321) !== 0) || ((((_la - 62)) & ~0x1f) === 0 && ((1 << (_la - 62)) & 524543) !== 0)) {
 	            this.state = 450;
 	            this.parameters();
 	        }
@@ -2161,7 +2157,7 @@ export default class sequenceParser extends antlr4.Parser {
 	asyncMessage() {
 	    let localctx = new AsyncMessageContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 70, sequenceParser.RULE_asyncMessage);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.state = 476;
 	        this._errHandler.sync(this);
@@ -2305,7 +2301,7 @@ export default class sequenceParser extends antlr4.Parser {
 	assignee() {
 	    let localctx = new AssigneeContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 78, sequenceParser.RULE_assignee);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.state = 496;
 	        this._errHandler.sync(this);
@@ -2387,7 +2383,7 @@ export default class sequenceParser extends antlr4.Parser {
 	methodName() {
 	    let localctx = new MethodNameContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 80, sequenceParser.RULE_methodName);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 499;
@@ -2419,7 +2415,7 @@ export default class sequenceParser extends antlr4.Parser {
 	parameters() {
 	    let localctx = new ParametersContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 82, sequenceParser.RULE_parameters);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 503;
@@ -2509,7 +2505,7 @@ export default class sequenceParser extends antlr4.Parser {
 	namedParameter() {
 	    let localctx = new NamedParameterContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 86, sequenceParser.RULE_namedParameter);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 519;
@@ -2526,7 +2522,7 @@ export default class sequenceParser extends antlr4.Parser {
 	        this.state = 522;
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
-	        if(((((_la - 13)) & ~0x1f) == 0 && ((1 << (_la - 13)) & 2266040321) !== 0) || ((((_la - 62)) & ~0x1f) == 0 && ((1 << (_la - 62)) & 524543) !== 0)) {
+	        if(((((_la - 13)) & ~0x1f) === 0 && ((1 << (_la - 13)) & 2266040321) !== 0) || ((((_la - 62)) & ~0x1f) === 0 && ((1 << (_la - 62)) & 524543) !== 0)) {
 	            this.state = 521;
 	            this.expr(0);
 	        }
@@ -2550,7 +2546,7 @@ export default class sequenceParser extends antlr4.Parser {
 	declaration() {
 	    let localctx = new DeclarationContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 88, sequenceParser.RULE_declaration);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 524;
@@ -2652,7 +2648,7 @@ export default class sequenceParser extends antlr4.Parser {
 	catchBlock() {
 	    let localctx = new CatchBlockContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 94, sequenceParser.RULE_catchBlock);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 540;
@@ -2932,7 +2928,7 @@ export default class sequenceParser extends antlr4.Parser {
 	    let _prevctx = localctx;
 	    const _startState = 110;
 	    this.enterRecursionRule(localctx, 110, sequenceParser.RULE_expr, _p);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 607;
@@ -3041,7 +3037,7 @@ export default class sequenceParser extends antlr4.Parser {
 	                    this.state = 610;
 	                    localctx.op = this._input.LT(1);
 	                    _la = this._input.LA(1);
-	                    if(!((((_la) & ~0x1f) == 0 && ((1 << _la) & 234881024) !== 0))) {
+	                    if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 234881024) !== 0))) {
 	                        localctx.op = this._errHandler.recoverInline(this);
 	                    }
 	                    else {
@@ -3083,7 +3079,7 @@ export default class sequenceParser extends antlr4.Parser {
 	                    this.state = 616;
 	                    localctx.op = this._input.LT(1);
 	                    _la = this._input.LA(1);
-	                    if(!((((_la) & ~0x1f) == 0 && ((1 << _la) & 7864320) !== 0))) {
+	                    if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 7864320) !== 0))) {
 	                        localctx.op = this._errHandler.recoverInline(this);
 	                    }
 	                    else {
@@ -3180,7 +3176,7 @@ export default class sequenceParser extends antlr4.Parser {
 	atom() {
 	    let localctx = new AtomContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 112, sequenceParser.RULE_atom);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.state = 643;
 	        this._errHandler.sync(this);
@@ -3373,7 +3369,7 @@ export default class sequenceParser extends antlr4.Parser {
 	inExpr() {
 	    let localctx = new InExprContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 118, sequenceParser.RULE_inExpr);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 659;
@@ -3415,7 +3411,7 @@ export default class sequenceParser extends antlr4.Parser {
 	textExpr() {
 	    let localctx = new TextExprContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 120, sequenceParser.RULE_textExpr);
-	    var _la = 0; // Token type
+	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
 	        this.state = 664; 
@@ -3426,7 +3422,7 @@ export default class sequenceParser extends antlr4.Parser {
 	        	case 1:
 	        		this.state = 663;
 	        		_la = this._input.LA(1);
-	        		if(!(((((_la - 62)) & ~0x1f) == 0 && ((1 << (_la - 62)) & 55) !== 0))) {
+	        		if(!(((((_la - 62)) & ~0x1f) === 0 && ((1 << (_la - 62)) & 55) !== 0))) {
 	        		this._errHandler.recoverInline(this);
 	        		}
 	        		else {
@@ -6328,7 +6324,7 @@ class AdditiveExprContext extends ExprContext {
 
     constructor(parser, ctx) {
         super(parser);
-        this.op = null; // Token;
+        this.op = null;;
         super.copyFrom(ctx);
     }
 
@@ -6372,7 +6368,7 @@ class RelationalExprContext extends ExprContext {
 
     constructor(parser, ctx) {
         super(parser);
-        this.op = null; // Token;
+        this.op = null;;
         super.copyFrom(ctx);
     }
 
@@ -6591,7 +6587,7 @@ class MultiplicationExprContext extends ExprContext {
 
     constructor(parser, ctx) {
         super(parser);
-        this.op = null; // Token;
+        this.op = null;;
         super.copyFrom(ctx);
     }
 
@@ -6639,7 +6635,7 @@ class EqualityExprContext extends ExprContext {
 
     constructor(parser, ctx) {
         super(parser);
-        this.op = null; // Token;
+        this.op = null;;
         super.copyFrom(ctx);
     }
 

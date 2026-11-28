@@ -36,9 +36,11 @@ export const Return = (props: {
     stop = -1;
   if (messageContext instanceof sequenceParser.AtomExprContext) {
     const ret = messageContext.atom();
-    [start, stop] = [ret?.start?.start, ret?.stop?.stop];
+    // antlr4 4.13 types `stop` as possibly undefined (a context that matched
+    // no token). The values are passed on as they always were.
+    [start, stop] = [ret?.start?.start, ret?.stop?.stop] as [number, number];
   } else if (messageContext instanceof sequenceParser.ContentContext) {
-    [start, stop] = [messageContext.start.start, messageContext.stop.stop];
+    [start, stop] = [messageContext.start.start, messageContext.stop!.stop];
   }
 
   const { translateX, interactionWidth, rightToLeft, isSelf } = useArrow({

@@ -1,4 +1,9 @@
-import antlr4 from "antlr4";
+import antlr4, {
+  BailErrorStrategy,
+  ErrorListener,
+  PredictionMode,
+  type Token,
+} from "antlr4";
 import { default as sequenceLexer } from "../generated-parser/sequenceLexer";
 import { default as sequenceParser } from "../generated-parser/sequenceParser";
 import { repairIncompleteCalls } from "./repairIncompleteCalls";
@@ -50,7 +55,7 @@ const errorDetails: ErrorDetail[] = [];
 // instead of the shared module-level `errorDetails`. This is what lets
 // validate()/parse() below run repeatedly or concurrently (e.g. server-side)
 // without the clear-before/clear-after dance the legacy globals require.
-class CollectingErrorListener extends antlr4.error.ErrorListener {
+class CollectingErrorListener extends ErrorListener<Token> {
   errorDetails: ErrorDetail[];
   constructor() {
     super();
@@ -138,8 +143,8 @@ function parseWithSll(tokens: Ctx) {
   tokens.seek(0);
   const parser: Ctx = new sequenceParser(tokens);
   parser.removeErrorListeners();
-  parser._interp.predictionMode = antlr4.atn.PredictionMode.SLL;
-  parser._errHandler = new antlr4.error.BailErrorStrategy();
+  parser._interp.predictionMode = PredictionMode.SLL;
+  parser._errHandler = new BailErrorStrategy();
   try {
     const tree = parser.prog();
     // A grammar action can report an error without an exception, and a recovered

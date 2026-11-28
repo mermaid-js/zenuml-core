@@ -1,4 +1,4 @@
-import antlr4 from "antlr4";
+import { ParseTreeWalker } from "antlr4";
 import { describe, expect, test } from "bun:test";
 import sequenceParserListener from "../generated-parser/sequenceParserListener";
 import { RootContext } from "./index";
@@ -36,7 +36,7 @@ describe("walkRules", () => {
       const root = RootContext(code);
       if (!root) continue;
       const antlr = recorder();
-      antlr4.tree.ParseTreeWalker.DEFAULT.walk(antlr.listener as any, root);
+      ParseTreeWalker.DEFAULT.walk(antlr.listener as any, root);
       const lean = recorder();
       walkRules(lean.listener, root);
 
@@ -54,7 +54,7 @@ describe("walkRules", () => {
   test("walks a subtree from any rule node", () => {
     const stat = RootContext("A.m() { if(x) { B.n() } }").block().stat()[0];
     const antlr = recorder();
-    antlr4.tree.ParseTreeWalker.DEFAULT.walk(antlr.listener as any, stat);
+    ParseTreeWalker.DEFAULT.walk(antlr.listener as any, stat);
     const lean = recorder();
     walkRules(lean.listener, stat);
     expect(lean.calls.map(([name]) => name)).toEqual(

@@ -1,4 +1,4 @@
-import antlr4 from "antlr4";
+import antlr4, { DefaultErrorStrategy } from "antlr4";
 import sequenceParser from "../generated-parser/sequenceParser";
 
 // Error recovery that keeps a `{` block with its owner (#668).
@@ -97,9 +97,7 @@ function isClosed(parser: Parser): boolean {
 function followsBlock(parser: Parser, braceBlock: Parser, token: number) {
   const { atn } = parser._interp;
   const call = atn.states[braceBlock.invokingState].transitions[0];
-  return atn
-    .nextTokens(call.followState, braceBlock.parentCtx)
-    .contains(token);
+  return atn.nextTokens(call.followState, braceBlock.parentCtx).contains(token);
 }
 
 /**
@@ -131,7 +129,10 @@ function isStray(parser: Parser): boolean {
   );
 }
 
-export class BlockOwnershipErrorStrategy extends antlr4.error.DefaultErrorStrategy {
+export class BlockOwnershipErrorStrategy extends DefaultErrorStrategy {
+  // Part of the runtime class, missing from antlr4's own typings.
+  declare reportUnwantedToken: (parser: Parser) => void;
+
   sync(parser: Parser) {
     if (
       parser._ctx instanceof sequenceParser.BlockContext ||

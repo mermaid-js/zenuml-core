@@ -13,14 +13,16 @@ type CurrentableContext = CreationContextAugmented | MessageContextAugmented;
 // `Body` is the generated `creationBody` / `messageBody` accessor, copied at
 // install time exactly as the plain prototype assignment did.
 augment<CreationContextAugmented>(seqParser.CreationContext, {
-  Body: seqParser.CreationContext.prototype.creationBody,
+  Body: seqParser.CreationContext.prototype
+    .creationBody as CreationContextAugmented["Body"],
   isCurrent(cursor: number | null | undefined) {
     return isCurrent.bind(this)(cursor);
   },
 });
 
 augment<MessageContextAugmented>(seqParser.MessageContext, {
-  Body: seqParser.MessageContext.prototype.messageBody,
+  Body: seqParser.MessageContext.prototype
+    .messageBody as MessageContextAugmented["Body"],
   isCurrent(cursor: number | null | undefined) {
     return isCurrent.bind(this)(cursor);
   },
