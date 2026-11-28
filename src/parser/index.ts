@@ -251,20 +251,34 @@ function rootContext(code: string) {
   return tree;
 }
 
+// A context's text is a pure function of its tokens, which are fixed once the
+// document is parsed. Every walk that collects participants or messages asks
+// for it, and a nested statement is walked once per enclosing statement.
+const formattedTextCache = new WeakMap<object, string>();
+
+function formattedTextOf(ctx: Ctx): string {
+  const code = ctx.parser.getTokenStream().getText(ctx.getSourceInterval());
+  // remove extra quotes, spaces and new lines
+  const text = formatText(code);
+  // A lone unclosed string (`"Bob Sm`) is a name that is still being typed:
+  // formatText only strips a closing pair, so drop the opening quote here.
+  if (
+    ctx.start &&
+    ctx.start === ctx.stop &&
+    ctx.start.type === sequenceLexer.USTRING
+  ) {
+    // A lone `"` stays as it is: an empty name would throw downstream.
+    return text.length > 1 ? text.replace(/^"/, "") : text;
+  }
+  return text;
+}
+
 augment<ParserRuleContextAugmented>(antlr4.ParserRuleContext, {
   getFormattedText() {
-    const code = this.parser.getTokenStream().getText(this.getSourceInterval());
-    // remove extra quotes, spaces and new lines
-    const text = formatText(code);
-    // A lone unclosed string (`"Bob Sm`) is a name that is still being typed:
-    // formatText only strips a closing pair, so drop the opening quote here.
-    if (
-      this.start &&
-      this.start === this.stop &&
-      this.start.type === sequenceLexer.USTRING
-    ) {
-      // A lone `"` stays as it is: an empty name would throw downstream.
-      return text.length > 1 ? text.replace(/^"/, "") : text;
+    let text = formattedTextCache.get(this);
+    if (text === undefined) {
+      text = formattedTextOf(this);
+      formattedTextCache.set(this, text);
     }
     return text;
   },
