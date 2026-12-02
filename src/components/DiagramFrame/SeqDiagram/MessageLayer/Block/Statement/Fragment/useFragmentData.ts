@@ -13,7 +13,7 @@ import {
 } from "@/positioning/FragmentHeaderWidth";
 import { FRAGMENT_MIN_WIDTH } from "@/positioning/Constants";
 import { useEffect, useMemo, useState } from "react";
-import { walkStatements } from "@/svg/walkStatements";
+import { statementInfosOf } from "@/svg/walkStatements";
 import { useIdentityKey } from "@/store/useIdentityKey";
 
 import { depthOnParticipant } from "@/parser/depthOnParticipant";
@@ -79,7 +79,7 @@ export const useFragmentData = (
   const headerNumber = header?.number;
   const headerMinWidth = useMemo(() => {
     if (headerLabel == null) return FRAGMENT_MIN_WIDTH;
-    const infos = walkStatements(store.get(rootContextAtom)!);
+    const infos = statementInfosOf(store.get(rootContextAtom));
     const own = infos.find((info) => info.statNode === context);
     return own
       ? fragmentMinimumWidth(

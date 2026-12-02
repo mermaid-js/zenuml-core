@@ -31,7 +31,7 @@ export const fragmentHeaderWidth = (label: string, number?: string) =>
 /** Minimum span of a fragment, including the titles and guards of its descendants. */
 export const fragmentMinimumWidth = (
   own: import("@/svg/walkStatements").StatementInfo,
-  infos: import("@/svg/walkStatements").StatementInfo[],
+  infos: readonly import("@/svg/walkStatements").StatementInfo[],
   coordinates: Coordinates,
   enableNumbering: boolean,
   headerLabel = own.fragmentHeaderLabel ??
