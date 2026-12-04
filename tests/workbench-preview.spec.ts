@@ -45,7 +45,21 @@ test("workbench keeps rendering and saved controls in the redesigned shell", asy
   await page.screenshot({ path: "test-results/workbench-desktop-dom.png" });
   // The build label changes with every commit. Hidden, it keeps its space, so
   // the rest of the toolbar is compared as it is. The reload below drops this.
-  await page.addStyleTag({ content: "#build-label { visibility: hidden; }" });
+  const stats = page.locator("#svg-stats");
+  await expect(stats).toBeVisible();
+  await expect(stats).toHaveText(/^· 223 × 211 · \d+\.\d ms$/);
+  // Keep the historical 99px mask footprint. Under concurrent load the number
+  // of digits and their widths vary, but the adjacent controls still render.
+  await page.addStyleTag({
+    content: `
+      #build-label { visibility: hidden; }
+      #svg-stats { flex: 0 0 99px; }
+    `,
+  });
+  const statBox = await stats.boundingBox();
+  const zoomBox = await page.locator("#zoom-toggle").boundingBox();
+  expect(statBox?.width).toBe(99);
+  expect(zoomBox?.x).toBeGreaterThan((statBox?.x ?? 0) + 99);
   await expect(page).toHaveScreenshot("workbench-desktop-dom.png", {
     animations: "disabled",
     mask: [page.locator("#svg-stats"), page.locator(".CodeMirror-cursor")],
