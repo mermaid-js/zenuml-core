@@ -13,7 +13,6 @@ export interface RenderConfig {
   configScale?: number;
   configTheme?: string;
   configOutputFormat?: string;
-  multipleInputs: boolean;
 }
 
 type OutputFormat = "svg" | "png";

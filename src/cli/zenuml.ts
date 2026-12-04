@@ -262,7 +262,6 @@ async function main(): Promise<void> {
     configTheme: typeof cfg.theme === "string" ? cfg.theme : undefined,
     configOutputFormat:
       typeof cfg.outputFormat === "string" ? cfg.outputFormat : undefined,
-    multipleInputs,
   };
 
   // Markdown mode is explicit with --md or inferred from the input extension.

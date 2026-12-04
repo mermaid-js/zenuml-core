@@ -52,37 +52,31 @@ export async function startWatchMode(
     return renderFn;
   }
 
-  // Perform initial render for all inputs
-  for (const input of inputs) {
-    const rf = pickRender(input);
+  async function renderAndLog(input: string): Promise<void> {
     const ts = watchTimestamp();
     try {
-      await rf(input);
+      await pickRender(input)(input);
       logFn(`${ts} Rendered ${input} -> done`);
     } catch (err: any) {
       logFn(`${ts} Error: ${input}: ${err.message}`);
     }
   }
 
+  // Initial renders remain ordered; subsequent watch callbacks are per-file.
+  for (const input of inputs) await renderAndLog(input);
+
   // Set up per-file debounced watchers
   const handles: Array<{ close(): void }> = [];
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
   for (const input of inputs) {
-    const rf = pickRender(input);
     const handle = watchFactory(input, () => {
       // Debounce: clear any pending timer for this file
       const existing = timers.get(input);
       if (existing !== undefined) clearTimeout(existing);
-      const t = setTimeout(async () => {
+      const t = setTimeout(() => {
         timers.delete(input);
-        const ts = watchTimestamp();
-        try {
-          await rf(input);
-          logFn(`${ts} Rendered ${input} -> done`);
-        } catch (err: any) {
-          logFn(`${ts} Error: ${input}: ${err.message}`);
-        }
+        void renderAndLog(input);
       }, delay);
       timers.set(input, t);
     });
