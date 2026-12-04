@@ -6,9 +6,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   enableMessageReorderAtom,
   identityKeysAtom,
-  messageReorderDragAtom,
-  messageReorderDropAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
   selectedAtom,
   selectedMessageAtom,
   writingMotionActiveAtom,
@@ -37,9 +35,8 @@ export const Block = (props: {
   const identityKeys = useAtomValue(identityKeysAtom);
   const motion = useAtomValue(writingMotionActiveAtom);
   const enableGapHandles = props.enableGapHandles ?? false;
-  const dragKey = useAtomValue(messageReorderDragAtom);
-  const [pendingDrag, setPendingDrag] = useAtom(messageReorderPendingAtom);
-  const [dropState, setDropState] = useAtom(messageReorderDropAtom);
+  const [reorder, setReorder] = useAtom(messageReorderAtom);
+  const dragged = reorder?.phase === "dragging" ? reorder : null;
   const enableMessageReorder = useAtomValue(enableMessageReorderAtom);
   const canReorder = useCan("reorder");
   // A row reveals its reorder handle on hover only when hover affordances are
@@ -85,11 +82,7 @@ export const Block = (props: {
       {statements.map((stat, index) => {
         const statementKey = createStatementKey(stat);
         const reorderState =
-          dragKey === statementKey
-            ? "dragging"
-            : pendingDrag?.key === statementKey
-              ? "pending"
-              : "idle";
+          reorder?.key === statementKey ? reorder.phase : "idle";
         const hoverReveal =
           canHover ||
           interactionKind === "messageMenu" ||
@@ -131,38 +124,41 @@ export const Block = (props: {
                 exitMenu({ kind: "messageMenu" });
                 setSelectedMessage(null);
                 setSelectedParticipants([]);
-                setPendingDrag({
+                setReorder({
+                  phase: "pending",
                   key: statementKey,
                   startX: event.clientX,
                   startY: event.clientY,
                 });
-                setDropState(null);
               }}
               onPointerMove={(event) => {
-                if (!dragKey || !reorderEnabled) {
+                if (!dragged || !reorderEnabled) {
                   return;
                 }
-                if (statementKey === dragKey) {
+                if (statementKey === dragged.key) {
                   return;
                 }
                 event.stopPropagation();
                 const rect = (
                   event.currentTarget as HTMLDivElement
                 ).getBoundingClientRect();
-                setDropState({
-                  key: statementKey,
-                  place:
-                    event.clientY < rect.top + rect.height / 2
-                      ? "before"
-                      : "after",
+                setReorder({
+                  ...dragged,
+                  drop: {
+                    key: statementKey,
+                    place:
+                      event.clientY < rect.top + rect.height / 2
+                        ? "before"
+                        : "after",
+                  },
                 });
               }}
             >
-              {dropState?.key === statementKey && (
+              {dragged?.drop?.key === statementKey && (
                 <div
                   className="absolute left-0 right-0 h-0.5 bg-sky-500 z-20"
                   style={{
-                    [dropState.place === "before" ? "top" : "bottom"]: -8,
+                    [dragged.drop.place === "before" ? "top" : "bottom"]: -8,
                   }}
                 />
               )}

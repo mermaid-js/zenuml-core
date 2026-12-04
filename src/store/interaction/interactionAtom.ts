@@ -3,9 +3,7 @@ import {
   createMessageDragAtom,
   enableParticipantStyleEditingAtom,
   enableWritingAnimationAtom,
-  messageReorderDragAtom,
-  messageReorderDropAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
   modeAtom,
   renderCodeAtom,
   RenderMode,
@@ -60,8 +58,7 @@ export const derivedInteractionAtom = atom<InteractionState | null>((get) => {
   const createDrag = get(createMessageDragAtom);
   if (createDrag) return { kind: "createDrag", source: createDrag.source };
 
-  const reorderKey =
-    get(messageReorderDragAtom) ?? get(messageReorderPendingAtom)?.key;
+  const reorderKey = get(messageReorderAtom)?.key;
   if (reorderKey) return { kind: "reorderDrag", key: reorderKey };
 
   const selected = get(selectedAtom);
@@ -117,9 +114,7 @@ export const exitInteractionAtom = atom(
         set(selectedAtom, []);
         break;
       case "reorderDrag":
-        set(messageReorderPendingAtom, null);
-        set(messageReorderDragAtom, null);
-        set(messageReorderDropAtom, null);
+        set(messageReorderAtom, null);
         break;
     }
   },

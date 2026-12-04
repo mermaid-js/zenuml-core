@@ -6,9 +6,8 @@ import {
   codeAtom,
   diagramElementAtom,
   enableMessageReorderAtom,
-  messageReorderDragAtom,
-  messageReorderDropAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
+  type MessageDrop,
 } from "@/store/Store";
 import { reorderMessageInDsl } from "@/utils/messageReorderTransform";
 import { canAtom } from "@/store/interaction/interactionAtom";
@@ -25,7 +24,7 @@ const DRAG_THRESHOLD = 4;
 export const rowUnderPointer = (
   event: PointerEvent,
   diagramElement: HTMLElement | null | undefined,
-): { key: string; place: "before" | "after" } | null => {
+): MessageDrop | null => {
   const hit =
     event.pointerType === "touch"
       ? document.elementFromPoint(event.clientX, event.clientY)
@@ -55,17 +54,11 @@ export const rowUnderPointer = (
 export const useMessageReorderDrag = () => {
   const store = useStore();
   const commitCode = useCommitCode();
-  const drag = useAtomValue(messageReorderDragAtom);
-  const pending = useAtomValue(messageReorderPendingAtom);
-  const active = Boolean(drag || pending);
+  const active = Boolean(useAtomValue(messageReorderAtom));
   const canReorder = useAtomValue(canAtom("reorder"));
 
   useEffect(() => {
-    const clear = () => {
-      store.set(messageReorderPendingAtom, null);
-      store.set(messageReorderDragAtom, null);
-      store.set(messageReorderDropAtom, null);
-    };
+    const clear = () => store.set(messageReorderAtom, null);
     if (!canReorder) {
       clear();
       return;
@@ -80,38 +73,48 @@ export const useMessageReorderDrag = () => {
     const cleanup = listenToPointerDrag(
       (event) => {
         if (!enabled()) return;
-        const source = store.get(messageReorderDragAtom);
-        const pending = store.get(messageReorderPendingAtom);
-        if (!source) {
-          if (
-            !pending ||
-            Math.max(
-              Math.abs(event.clientX - pending.startX),
-              Math.abs(event.clientY - pending.startY),
-            ) < DRAG_THRESHOLD
-          )
-            return;
-          store.set(messageReorderDragAtom, pending.key);
-          store.set(messageReorderPendingAtom, null);
-        }
+        const session = store.get(messageReorderAtom);
+        if (!session) return;
+        if (
+          session.phase === "pending" &&
+          Math.max(
+            Math.abs(event.clientX - session.startX),
+            Math.abs(event.clientY - session.startY),
+          ) < DRAG_THRESHOLD
+        )
+          return;
 
         const row = rowUnderPointer(event, store.get(diagramElementAtom));
-        const from = source ?? pending?.key;
         // Mouse rows publish the drop through their bubbling handler. Touch
         // cannot, because its handle captured the pointer at press time.
-        if (event.pointerType === "touch") {
-          store.set(messageReorderDropAtom, row?.key !== from ? row : null);
-        } else if (source && (!row || row.key === from)) {
-          store.set(messageReorderDropAtom, null);
+        const touch = event.pointerType === "touch";
+        const drop = row?.key !== session.key && touch ? row : null;
+        if (
+          session.phase === "pending" ||
+          touch ||
+          !row ||
+          row.key === session.key
+        ) {
+          if (session.phase === "pending" || session.drop !== drop)
+            store.set(messageReorderAtom, {
+              phase: "dragging",
+              key: session.key,
+              drop,
+            });
         }
       },
       () => {
-        const source = store.get(messageReorderDragAtom);
-        const drop = store.get(messageReorderDropAtom);
-        if (enabled() && source && drop && drop.key !== source) {
+        const session = store.get(messageReorderAtom);
+        if (
+          enabled() &&
+          session?.phase === "dragging" &&
+          session.drop &&
+          session.drop.key !== session.key
+        ) {
+          const { key, drop } = session;
           const next = reorderMessageInDsl({
             code: store.get(codeAtom),
-            sourceRange: parseStatementKey(source),
+            sourceRange: parseStatementKey(key),
             targetRange: parseStatementKey(drop.key),
             place: drop.place,
           });

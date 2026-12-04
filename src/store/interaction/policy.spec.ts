@@ -1,8 +1,7 @@
 import {
   createMessageDragAtom,
   enableParticipantStyleEditingAtom,
-  messageReorderDragAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
   modeAtom,
   RenderMode,
   activeTextEditorsAtom,
@@ -123,10 +122,18 @@ describe("interactionAtom (derived from existing atoms in P1)", () => {
 
   it("is reorderDrag while a reorder press is pending or dragging", () => {
     const store = createStore();
-    store.set(messageReorderPendingAtom, { key: "1-2", startX: 0, startY: 0 });
+    store.set(messageReorderAtom, {
+      phase: "pending",
+      key: "1-2",
+      startX: 0,
+      startY: 0,
+    });
     expect(store.get(interactionAtom).kind).toBe("reorderDrag");
-    store.set(messageReorderPendingAtom, null);
-    store.set(messageReorderDragAtom, "1-2");
+    store.set(messageReorderAtom, {
+      phase: "dragging",
+      key: "1-2",
+      drop: null,
+    });
     expect(store.get(interactionAtom).kind).toBe("reorderDrag");
   });
 

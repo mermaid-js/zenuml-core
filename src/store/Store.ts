@@ -237,18 +237,13 @@ export const beginMessageDragAtom = atom(
   },
 );
 
-export const messageReorderDragAtom = atom<string | null>(null);
+export type MessageDrop = { key: string; place: "before" | "after" };
 
-export const messageReorderPendingAtom = atom<{
-  key: string;
-  startX: number;
-  startY: number;
-} | null>(null);
-
-export const messageReorderDropAtom = atom<{
-  key: string;
-  place: "before" | "after";
-} | null>(null);
+export const messageReorderAtom = atom<
+  | { phase: "pending"; key: string; startX: number; startY: number }
+  | { phase: "dragging"; key: string; drop: MessageDrop | null }
+  | null
+>(null);
 
 export const lifelineReadyAtom = atom<string[]>([]);
 
