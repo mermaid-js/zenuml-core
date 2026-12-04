@@ -1,3 +1,4 @@
+import type { MessageEdit } from "@/utils/messageEdit";
 import {
   enableMessageReorderAtom,
   onMessageClickAtom,
@@ -8,11 +9,11 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { useRef } from "react";
 
 export function useMessageSelection(
-  context: unknown,
-  [start, end]: [number | undefined, number | undefined],
+  edit: MessageEdit,
   allowReorder = true,
-  canSetRange = start != null && end != null,
+  canSetRange = edit.inlineLabel.every((value) => value != null),
 ) {
+  const [start, end] = edit.inlineLabel;
   const ref = useRef<HTMLDivElement>(null);
   const notify = useAtomValue(onMessageClickAtom);
   const selected = useAtomValue(selectedMessageAtom);
@@ -32,7 +33,7 @@ export function useMessageSelection(
       select(
         canSetRange ? { start: start!, end: end!, token: Date.now() } : null,
       );
-      notify(context, ref.current);
+      notify(edit, ref.current);
     },
   };
 }

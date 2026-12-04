@@ -1,3 +1,4 @@
+import { describeMessageEdit } from "@/utils/messageEdit";
 import type CommentClass from "@/components/Comment/Comment";
 import { CodeRange } from "@/parser/CodeRange";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
@@ -47,13 +48,6 @@ function Call({
   const target = async
     ? to?.name?.()?.getFormattedText() || to?.getFormattedText()
     : message?.Owner() || _STARTER_;
-  const content = async
-    ? message?.content()
-    : message?.messageBody().func()?.signature()[0];
-  const signature = async
-    ? content?.getFormattedText()
-    : message?.SignatureText();
-  const span: [number, number] = [content?.start?.start, content?.stop?.stop];
   const highlight = async
     ? cursor != null &&
       cursor >= message.start.start &&
@@ -69,6 +63,10 @@ function Call({
     isSelf,
   } = useArrow({ context, origin, source, target });
 
+  const edit = describeMessageEdit(type, message, isSelf ? "self" : undefined);
+  const signature = async
+    ? edit.payload?.getFormattedText()
+    : message?.SignatureText();
   const styles = commentObj?.messageStyle;
   const classes = commentObj?.messageClassNames;
 
@@ -111,6 +109,8 @@ function Call({
           classNames={async ? cn(classes) : classes}
           textStyle={styles}
           context={message}
+          edit={edit}
+          signature={signature}
           number={number}
           type={type}
         />
@@ -118,15 +118,14 @@ function Call({
         <Message
           className={cn(classes)}
           textStyle={styles}
-          context={message}
-          selectionRange={span}
+          edit={edit}
           rtl={rightToLeft}
           type={type}
           number={number}
         >
           <MessageLabel
             labelText={signature}
-            labelPosition={span}
+            labelPosition={edit.inlineLabel}
             normalizeText={
               async ? asyncMessageNormalizer : syncMessageNormalizer
             }

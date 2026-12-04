@@ -1,3 +1,4 @@
+import { describeMessageEdit } from "@/utils/messageEdit";
 import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { CollapseButton } from "./CollapseButton";
 import { useEffect, useState } from "react";
@@ -176,7 +177,7 @@ export const Occurrence = (props: {
                 "return transform -translate-y-full pointer-events-auto",
                 props.messageClassNames,
               )}
-              context={props.context}
+              edit={describeMessageEdit("return", props.context, "assignment")}
               rtl={!props.rtl}
               type="return"
               number={statementNumber}

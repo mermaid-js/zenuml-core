@@ -1,4 +1,5 @@
-import { CSSProperties, useMemo } from "react";
+import type { CSSProperties } from "react";
+import type { MessageEdit } from "@/utils/messageEdit";
 import { useMessageSelection } from "../../Message/useMessageSelection";
 import { Numbering } from "../../../../Numbering";
 import { MessageLabel } from "../../../../MessageLabel";
@@ -11,6 +12,8 @@ import {
 
 export const SelfInvocation = (props: {
   context?: any;
+  edit: MessageEdit;
+  signature?: string;
   number?: string;
   textStyle?: CSSProperties;
   classNames?: any;
@@ -20,24 +23,12 @@ export const SelfInvocation = (props: {
   // `messageBody()` only exist on sync ones. Every context accessor
   // below must stay behind the matching branch.
   const isAsync = props.type === "async";
-  const content = isAsync ? props.context?.content() : undefined;
   const assignee = isAsync ? "" : props.context?.Assignment()?.getText() || "";
 
-  const labelPosition: [number, number] = useMemo(() => {
-    if (isAsync) {
-      if (!content) return [-1, -1];
-      return [content.start.start, content.stop.stop];
-    }
-    const func = props.context?.messageBody().func();
-    if (!func) return [-1, -1];
-    return [func.start.start, func.stop.stop];
-  }, [props.context, isAsync, content]);
-
   const { ref, onClick, isSelected, reorderEnabled } = useMessageSelection(
-    props.context,
-    labelPosition,
+    props.edit,
     true,
-    labelPosition[0] !== -1,
+    props.edit.inlineLabel[0] !== -1,
   );
 
   return (
@@ -70,12 +61,8 @@ export const SelfInvocation = (props: {
           )}
           <MessageLabel
             className={props.classNames}
-            labelText={
-              isAsync
-                ? content?.getFormattedText()
-                : props.context?.SignatureText()
-            }
-            labelPosition={labelPosition}
+            labelText={props.signature!}
+            labelPosition={props.edit.inlineLabel}
             normalizeText={
               isAsync ? asyncMessageNormalizer : syncMessageNormalizer
             }

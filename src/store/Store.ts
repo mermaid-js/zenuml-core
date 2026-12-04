@@ -1,3 +1,4 @@
+import type { MessageEdit } from "@/utils/messageEdit";
 import { atom } from "jotai";
 import { atomWithLocalStorage, atomWithFunctionValue } from "./utils.ts";
 import { RootContext, Participants } from "@/parser";
@@ -177,7 +178,7 @@ export const onElementClickAtom = atomWithFunctionValue<
 >(() => {});
 
 export const onMessageClickAtom = atomWithFunctionValue<
-  (context: any, element: HTMLElement) => void
+  (edit: MessageEdit, element: HTMLElement) => void
 >(() => {});
 
 export const selectedMessageAtom = atom<{

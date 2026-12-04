@@ -1,3 +1,4 @@
+import type { MessageEdit } from "@/utils/messageEdit";
 import { modeAtom, RenderMode } from "@/store/Store";
 import { CSSProperties, ReactNode } from "react";
 import { useAtomValue } from "jotai";
@@ -6,11 +7,8 @@ import { MessageView } from "./MessageView";
 import { cn } from "@/utils.ts";
 import { MessageReorderHandle } from "./MessageReorderHandle";
 
-type Context = any;
-
 export const Message = (props: {
-  context?: Context;
-  selectionRange?: [number, number];
+  edit: MessageEdit;
   rtl?: string | boolean;
   type?: string;
   textStyle?: CSSProperties;
@@ -21,8 +19,7 @@ export const Message = (props: {
   children: ReactNode;
 }) => {
   const {
-    context,
-    selectionRange,
+    edit,
     rtl,
     type = "",
     textStyle,
@@ -34,8 +31,7 @@ export const Message = (props: {
   } = props;
   const stylable = useAtomValue(modeAtom) !== RenderMode.Static;
   const { ref, onClick, isSelected, reorderEnabled } = useMessageSelection(
-    context,
-    selectionRange ?? [context?.start?.start, context?.stop?.stop],
+    edit,
     allowReorder,
   );
 

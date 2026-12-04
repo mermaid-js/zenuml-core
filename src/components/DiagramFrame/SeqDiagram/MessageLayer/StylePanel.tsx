@@ -147,14 +147,9 @@ export const StylePanel = () => {
     [exitMenu],
   );
   const [existingStyles, setExistingStyles] = useState<string[]>([]);
-  const [hasMessageContext, setHasMessageContext] = useState(false);
-
-  const updateCode = (newCode: string) => {
-    commitCode(newCode);
-  };
 
   const messageData = useRef({
-    start: 0,
+    start: -1,
     lineHead: 0,
     line: "",
     currentType: "sync" as MessageArrowType,
@@ -174,8 +169,8 @@ export const StylePanel = () => {
 
   const handleClick = (style: string) => {
     closeMenu();
-    if (!hasMessageContext) return;
-    updateCode(
+    if (messageData.current.start < 0) return;
+    commitCode(
       toggleMessageStyle({
         code,
         messageStart: messageData.current.start,
@@ -199,7 +194,7 @@ export const StylePanel = () => {
       lineHead: message.lineHead,
     });
     if (!next) return;
-    updateCode(next.code);
+    commitCode(next.code);
     message.currentType = targetType;
     message.line = next.line;
     if (next.labelPosition) {
@@ -214,7 +209,7 @@ export const StylePanel = () => {
     const message = messageData.current;
     // Disabled for a message with no label: aria-disabled keeps the control
     // focusable and its title readable, so the click itself does nothing.
-    if (message.labelStart < 0 || message.labelEnd < 0) {
+    if (renameDisabled) {
       return;
     }
     closeMenu();
@@ -230,7 +225,7 @@ export const StylePanel = () => {
       lineHead: message.lineHead,
       type,
     });
-    updateCode(next.code);
+    commitCode(next.code);
     setSelectedMessage(null);
     requestInlineEdit(next.conditionPosition[0], next.conditionPosition[1]);
   };
@@ -240,13 +235,14 @@ export const StylePanel = () => {
   // selection, keeping it when the press lands on the selected message.
 
   useEffect(() => {
-    setOnMessageClick((context: any, element: HTMLElement) => {
+    setOnMessageClick(({ type, statement, menuLabel }, element) => {
       // make sure this is triggered after the outsideclicking
       setTimeout(() => {
         // A quick double click can begin editing before this callback runs.
         if (store.get(textEditingAtom)) return;
         const message = messageData.current;
-        message.start = context.start.start;
+        if (statement[0] === undefined) return;
+        message.start = statement[0];
         message.lineHead = getLineHead(code, message.start);
         const lineTail = code.indexOf("\n", message.lineHead);
         message.line =
@@ -257,37 +253,23 @@ export const StylePanel = () => {
           parseStyleComment(getPrevLine(code, message.start)).styles,
         );
         const interactionElement = element.closest(".interaction");
-        const classList = interactionElement?.classList;
-        message.currentType = classList?.contains("creation")
-          ? "creation"
-          : classList?.contains("return")
-            ? "return"
-            : classList?.contains("async")
-              ? "async"
-              : "sync";
+        message.currentType = type;
         message.source = interactionElement?.getAttribute("data-source") || "";
         message.target = interactionElement?.getAttribute("data-target") || "";
         message.signature =
           interactionElement?.getAttribute("data-signature") || "";
-        const editable = {
-          creation: () => context?.creationBody?.()?.parameters?.(),
-          async: () => context?.content?.(),
-          return: () => context,
-          sync: () => context?.messageBody?.()?.func?.()?.signature?.()?.[0],
-        }[message.currentType]();
-        message.labelStart = editable?.start?.start ?? -1;
-        message.labelEnd = editable?.stop?.stop ?? -1;
+        message.labelStart = menuLabel[0] ?? -1;
+        message.labelEnd = menuLabel[1] ?? -1;
         const range = {
           start: message.labelStart >= 0 ? message.labelStart : message.start,
           end:
             message.labelEnd >= 0
               ? message.labelEnd
-              : (context?.stop?.stop ?? message.start),
+              : (statement[1] ?? message.start),
         };
         setSelectedParticipants([]);
         setSelectedMessage({ ...range, token: Date.now() });
         refs.setReference(element);
-        setHasMessageContext(Boolean(context));
         enterMenu({ kind: "messageMenu", ...range });
       }, 0);
     });
