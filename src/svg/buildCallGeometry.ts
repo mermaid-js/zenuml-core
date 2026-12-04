@@ -1,3 +1,4 @@
+import { activation, type Activation } from "./activation";
 /**
  * Geometry for one sync or async message statement: the arrow (or self-call
  * loop), the target's occurrence bar, and the assignment return.
@@ -13,26 +14,15 @@ import {
   SELF_MESSAGE_HEIGHT,
 } from "@/positioning/vertical/LayoutMetrics";
 import Anchor2 from "@/positioning/Anchor2";
-import type {
-  MessageGeometry,
-  SelfCallGeometry,
-  OccurrenceGeometry,
-  ReturnGeometry,
-} from "./geometry";
+import type { MessageGeometry, SelfCallGeometry } from "./geometry";
 import type { StatementInfo } from "./walkStatements";
 import type { StatementContext } from "./statementContext";
 
-export interface CallGeometry {
+export interface CallGeometry extends Activation {
   /** Set for a non-self call. */
   message?: MessageGeometry;
   /** Set for a self call. */
   selfCall?: SelfCallGeometry;
-  /** Set for a sync call whose occurrence has height. */
-  occurrence?: OccurrenceGeometry;
-  /** Assignment return, e.g. `ret0 = C.method() { ... }`. */
-  assignmentReturn?: ReturnGeometry;
-  /** Lowest point the assignment return needs below it; unset without one. */
-  returnBottom?: number;
 }
 
 export function buildCallGeometry(
@@ -101,7 +91,6 @@ export function buildCallGeometry(
   if (info.kind === "sync") {
     const { assignment } = info;
     const assignee = info.isSelf ? undefined : assignment?.assignee;
-    const occX = toX - OCCURRENCE_BAR_SIDE_WIDTH;
     const occY = messageY - 1.5;
     // Stroke is centered; block returns need the remaining 4px of CSS height.
     const occHeight =
@@ -111,16 +100,9 @@ export function buildCallGeometry(
       2 +
       (adjustMap.get(`inner:${info.key}`) || 0) +
       (assignee && info.hasBlock ? 4 : 0);
-    const returnArrowY = occY + occHeight - 2;
-    if (occHeight > 0) {
-      result.occurrence = {
-        x: occX,
-        y: occY,
-        width: OCCURRENCE_WIDTH,
-        height: occHeight,
-        participantName: info.to,
-      };
-      if (assignee) {
+    return {
+      ...result,
+      ...activation(info, ctx, toX, occY, occHeight, () => {
         // SVG endpoints include the lifeline or activation stroke.
         let senderX = fromX;
         if (info.senderOccurrenceDepth === 0) {
@@ -128,21 +110,9 @@ export function buildCallGeometry(
         } else if (toRight) {
           senderX += 2;
         }
-        const assignReturnNumber = info.number
-          ? `${info.number}.${(ctx.blockChildCount.get(info.number) || 0) + 1}`
-          : undefined;
-        result.assignmentReturn = {
-          fromX: targetWall + 1,
-          toX: senderX,
-          y: returnArrowY,
-          label: assignee,
-          isReverse: toRight,
-          isSelf: false,
-          number: assignReturnNumber,
-        };
-        result.returnBottom = returnArrowY + 46;
-      }
-    }
+        return { fromX: targetWall + 1, toX: senderX, isReverse: toRight };
+      }),
+    };
   }
   return result;
 }

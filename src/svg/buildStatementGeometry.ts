@@ -1,3 +1,4 @@
+import type { Activation } from "./activation";
 /**
  * Builds message, occurrence, creation, fragment, return, divider, and comment
  * geometry from the statement tree walker output and positioning engine.
@@ -169,11 +170,7 @@ function commentMetrics(
 function addCall(out: BuildMessagesResult, call: CallGeometry): void {
   if (call.selfCall) out.selfCalls.push(call.selfCall);
   if (call.message) out.messages.push(call.message);
-  if (call.occurrence) out.occurrences.push(call.occurrence);
-  if (call.assignmentReturn) out.returns.push(call.assignmentReturn);
-  if (call.returnBottom !== undefined) {
-    out.maxReturnBottom = Math.max(out.maxReturnBottom, call.returnBottom);
-  }
+  addActivation(out, call);
 }
 
 function addCreation(
@@ -181,10 +178,14 @@ function addCreation(
   created: CreationStatementGeometry,
 ): void {
   if (created.creation) out.creations.push(created.creation);
-  if (created.occurrence) out.occurrences.push(created.occurrence);
-  if (created.assignmentReturn) out.returns.push(created.assignmentReturn);
-  if (created.returnBottom !== undefined) {
-    out.maxReturnBottom = Math.max(out.maxReturnBottom, created.returnBottom);
+  addActivation(out, created);
+}
+
+function addActivation(out: BuildMessagesResult, geometry: Activation): void {
+  if (geometry.occurrence) out.occurrences.push(geometry.occurrence);
+  if (geometry.assignmentReturn) out.returns.push(geometry.assignmentReturn);
+  if (geometry.returnBottom !== undefined) {
+    out.maxReturnBottom = Math.max(out.maxReturnBottom, geometry.returnBottom);
   }
 }
 

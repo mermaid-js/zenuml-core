@@ -1,30 +1,21 @@
+import { activation, type Activation } from "./activation";
 /**
  * Geometry for one creation statement (`new B`): the creation arrow, the
  * created participant's occurrence bar, and the assignment return.
  */
 import {
-  OCCURRENCE_WIDTH,
   OCCURRENCE_BAR_SIDE_WIDTH,
   OCCURRENCE_EMPTY_HEIGHT,
 } from "@/positioning/Constants";
 import { CREATION_MESSAGE_HEIGHT } from "@/positioning/vertical/LayoutMetrics";
-import type {
-  CreationGeometry,
-  OccurrenceGeometry,
-  ReturnGeometry,
-} from "./geometry";
+import type { CreationGeometry } from "./geometry";
 import { PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
 import type { StatementInfo } from "./walkStatements";
 import type { StatementContext } from "./statementContext";
 
-export interface CreationStatementGeometry {
+export interface CreationStatementGeometry extends Activation {
   /** Unset when the created participant has no geometry. */
   creation?: CreationGeometry;
-  occurrence?: OccurrenceGeometry;
-  /** Assignment return, e.g. `b = new B()`. */
-  assignmentReturn?: ReturnGeometry;
-  /** Lowest point the assignment return needs below it; unset without one. */
-  returnBottom?: number;
 }
 
 export function buildCreationGeometry(
@@ -33,7 +24,8 @@ export function buildCreationGeometry(
 ): CreationStatementGeometry {
   const { coord, messageStyle, coordinates, participants } = ctx;
   const result: CreationStatementGeometry = {};
-  let fromX = coordinates.getPosition(info.from);
+  const rawFromX = coordinates.getPosition(info.from);
+  let fromX = rawFromX;
   const toX = coordinates.getPosition(info.to);
 
   // When sender has an active occurrence, arrow starts from its near edge
@@ -70,7 +62,6 @@ export function buildCreationGeometry(
   }
 
   // Creation always reserves occurrence space
-  const occX = toX - OCCURRENCE_BAR_SIDE_WIDTH;
   // -2px matches HTML's Occurrence mt-[-2px]
   const occY = targetParticipant
     ? targetParticipant.y + PARTICIPANT_VISUAL_HEIGHT - 2
@@ -81,60 +72,20 @@ export function buildCreationGeometry(
     coord.top + coord.height - occY,
     OCCURRENCE_EMPTY_HEIGHT,
   );
-  if (occHeight > 0) {
-    result.occurrence = {
-      x: occX,
-      y: occY,
-      width: OCCURRENCE_WIDTH,
-      height: occHeight,
-      participantName: info.to,
-    };
-
-    // Assignment return for creation: e.g. `b = new B()`
-    // Creation occurrences have minimal extra height in HTML (no block content gap),
-    // so the return line sits right at occurrence bottom — no +5 offset needed
-    // (contrast with sync assignment returns which need +5 to compensate for
-    // HTML occurrence being taller due to the return container's my-4 margins).
-    const creationCtx = info.statNode?.creation?.();
-    const creationAssign = creationCtx?.Assignment?.();
-    if (creationAssign?.assignee) {
-      // -2 aligns with HTML return position: -1 for SVG stroke inset (occurrence.ts),
-      // -1 because HTML return sits 1px above occurrence bottom
-      const occBottom = occY + occHeight - 2;
-      // Compute both endpoints from raw lifeline centers.
-      // HTML return line starts 1px beyond sender occurrence edge (CSS gap),
-      // and ends at the created occurrence edge.
-      const rawFromX = coordinates.getPosition(info.from);
+  return {
+    ...result,
+    ...activation(info, ctx, toX, occY, occHeight, () => {
+      // The created lifeline is not shifted by earlier activations. The sender
+      // endpoint uses its nested activation wall and the SVG stroke inset.
       const isLTR = rawFromX < toX;
-      const occHalf = OCCURRENCE_BAR_SIDE_WIDTH;
-      // Sender (A) side: occurrence near edge facing the created participant.
-      // LTR: sender's right edge = rawFromX + occHalf + 1 (center pixel).
-      // RTL: sender's left edge = rawFromX - occHalf.
-      const senderNest =
-        Math.max(info.senderOccurrenceDepth - 1, 0) * OCCURRENCE_BAR_SIDE_WIDTH;
-      const senderRetX =
+      const side = OCCURRENCE_BAR_SIDE_WIDTH;
+      const senderNest = Math.max(info.senderOccurrenceDepth - 1, 0) * side;
+      const sender =
         info.senderOccurrenceDepth >= 1
-          ? rawFromX + senderNest + (isLTR ? occHalf + 2 : -occHalf)
+          ? rawFromX + senderNest + (isLTR ? side + 2 : -side)
           : rawFromX;
-      // Created (B) side: occurrence near edge facing the sender.
-      // LTR: created's left edge + 1 (HTML starts 1px past border).
-      // RTL: created's right edge = toX + occHalf + 1 (center pixel).
-      const createdRetX = isLTR ? toX - occHalf + 1 : toX + occHalf + 1;
-      // fromX = line start (created side), toX = arrow tip (sender side)
-      // renderReturn places arrow head at toX
-      result.assignmentReturn = {
-        fromX: createdRetX,
-        toX: senderRetX,
-        y: occBottom,
-        label: creationAssign.assignee,
-        isReverse: createdRetX > senderRetX,
-        isSelf: false,
-        number: info.number
-          ? `${info.number}.${(ctx.blockChildCount.get(info.number) || 0) + 1}`
-          : undefined,
-      };
-      result.returnBottom = occBottom + 46;
-    }
-  }
-  return result;
+      const created = isLTR ? toX - side + 1 : toX + side + 1;
+      return { fromX: created, toX: sender, isReverse: created > sender };
+    }),
+  };
 }
