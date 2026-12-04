@@ -44,11 +44,7 @@ import type {
   TokenizeOptions,
   ValueType,
 } from "langium";
-import {
-  applyHeaderRecovery,
-  isEmptyPlan,
-  planHeaderRecovery,
-} from "../parser/headerRecovery";
+import { planHeaderRecovery } from "../parser/headerRecovery";
 import {
   ZenUmlGeneratedModule,
   ZenUmlGeneratedSharedModule,
@@ -103,7 +99,7 @@ class ZenLexer extends DefaultLexer {
       })),
       { kind: "EOF", line: 0 },
     ]);
-    if (isEmptyPlan(plan)) return result;
+    if (plan.empty) return result;
 
     const errors = plan.errors.map(({ at, expected }) => {
       const offending = tokens[at];
@@ -116,42 +112,37 @@ class ZenLexer extends DefaultLexer {
       };
     });
 
-    const recovered = applyHeaderRecovery(tokens, plan, {
-      merge: (first, last) => this.mergedToken(text, first, last),
-      retype: (token, kind) => this.retypedToken(kind, token),
-      insertAfter: (token, kind) => this.emptyTokenAfter(kind, token),
-    });
     return {
       ...result,
-      tokens: recovered,
+      tokens: plan.apply(
+        tokens,
+        (index) => index,
+        (token, kind) => this.emptyTokenAfter(kind, token),
+        (token, kind, last) => this.rewrite(text, token, kind, last),
+      ),
       errors: [...result.errors, ...errors],
     };
   }
 
-  private mergedToken(text: string, first: IToken, last: IToken): IToken {
+  // Retype without changing source spelling; a merge reads the whole range.
+  private rewrite(
+    text: string,
+    token: IToken,
+    kind?: string,
+    last?: IToken,
+  ): IToken {
+    const end = last ?? token;
     return createTokenInstance(
-      (this.definition as Record<string, TokenType>).ID,
-      text.slice(first.startOffset, (last.endOffset ?? 0) + 1),
-      first.startOffset,
-      last.endOffset ?? 0,
-      first.startLine ?? 0,
-      last.endLine ?? 0,
-      first.startColumn ?? 0,
-      last.endColumn ?? 0,
-    );
-  }
-
-  // Same text and source range, another kind (ADR 0007: `return` as `@return`).
-  private retypedToken(kind: string, token: IToken): IToken {
-    return createTokenInstance(
-      (this.definition as Record<string, TokenType>)[kind],
-      token.image,
+      (this.definition as Record<string, TokenType>)[last ? "ID" : kind!],
+      last
+        ? text.slice(token.startOffset, (end.endOffset ?? 0) + 1)
+        : token.image,
       token.startOffset,
-      token.endOffset ?? 0,
+      end.endOffset ?? 0,
       token.startLine ?? 0,
-      token.endLine ?? 0,
+      end.endLine ?? 0,
       token.startColumn ?? 0,
-      token.endColumn ?? 0,
+      end.endColumn ?? 0,
     );
   }
 

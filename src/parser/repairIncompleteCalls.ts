@@ -1,4 +1,5 @@
 import antlr4 from "antlr4";
+import { TokenEdits } from "./tokenEdits";
 import sequenceParser from "../generated-parser/sequenceParser";
 
 // ANTLR's token and token-stream types are not declared by the JS-inferred
@@ -54,7 +55,16 @@ export interface RepairError {
 export function repairIncompleteCalls(stream: Token): RepairError[] {
   stream.fill();
   const errors: RepairError[] = [];
-  const toRemove = new Set<Token>();
+  const edits = new TokenEdits<number, ")" | ";">();
+  const remove = (token: Token) => edits.remove(token.tokenIndex);
+  const report = (token: Token, msg: string, columnOffset = 0) => {
+    errors.push({ line: token.line, column: token.column + columnOffset, msg });
+  };
+  const removeEmoji = (emoji: Token[] | null, message: string) => {
+    if (!emoji) return;
+    emoji.forEach(remove);
+    report(emoji[0], message);
+  };
 
   // An emoji begun after a dot but not followed by its method name yet
   // (`A.[`, `A.[lo`, `A.[lock]`) is dropped, so the message draws as `A.`.
@@ -62,65 +72,42 @@ export function repairIncompleteCalls(stream: Token): RepairError[] {
   const all: Token[] = stream.tokens.filter(
     (t: Token) => t.channel === DEFAULT_CHANNEL,
   );
-  all.forEach((_token, index) => {
-    const emoji = incompleteEmojiAfterDot(all, index);
-    if (!emoji) return;
-    emoji.forEach((t) => toRemove.add(t));
-    errors.push({
-      line: emoji[0].line,
-      column: emoji[0].column,
-      msg: "incomplete emoji: the method name is missing",
-    });
-  });
-  const visible = all.filter((t) => !toRemove.has(t));
-
-  const toCloseAfter: Token[] = [];
-  const toTerminateAfter: Token[] = [];
+  all.forEach((_token, index) =>
+    removeEmoji(
+      incompleteEmojiAfterDot(all, index),
+      "incomplete emoji: the method name is missing",
+    ),
+  );
+  const visible = all.filter((t) => !edits.removed(t.tokenIndex));
 
   for (const index of unclosedCallParens(visible)) {
     const open = visible[index];
     const last = lastArgumentToken(visible, index);
     // `b(x,` and `b(x.` have a separator with nothing after it.
     const separator = last > index && isSeparator(visible[last]);
-    if (separator) toRemove.add(visible[last]);
-    toCloseAfter.push(visible[separator ? last - 1 : last]);
-    errors.push({
-      line: open.line,
-      column: open.column + 1,
-      msg: "missing ')' for the '(' of this call",
-    });
+    if (separator) remove(visible[last]);
+    edits.insertAfter(visible[separator ? last - 1 : last].tokenIndex, ")");
+    report(open, "missing ')' for the '(' of this call", 1);
   }
 
   visible.forEach((token, index) => {
     if (isDanglingChainDot(visible, index)) {
-      toRemove.add(token);
-      errors.push({
-        line: token.line,
-        column: token.column,
-        msg: "extraneous '.' at the end of this call",
-      });
+      remove(token);
+      report(token, "extraneous '.' at the end of this call");
     }
   });
 
-  visible.forEach((_token, index) => {
-    const emoji = incompleteEmojiInCondition(visible, index);
-    if (!emoji) return;
-    emoji.forEach((t) => toRemove.add(t));
-    errors.push({
-      line: emoji[0].line,
-      column: emoji[0].column,
-      msg: "incomplete emoji in the condition",
-    });
-  });
+  visible.forEach((_token, index) =>
+    removeEmoji(
+      incompleteEmojiInCondition(visible, index),
+      "incomplete emoji in the condition",
+    ),
+  );
 
   visible.forEach((token, index) => {
     if (isDotBeforeCloseParen(visible, index)) {
-      toRemove.add(token);
-      errors.push({
-        line: token.line,
-        column: token.column,
-        msg: "extraneous '.' before ')'",
-      });
+      remove(token);
+      report(token, "extraneous '.' before ')'");
     }
   });
 
@@ -130,24 +117,15 @@ export function repairIncompleteCalls(stream: Token): RepairError[] {
     else if (token.type === P.CPAR) depth = Math.max(0, depth - 1);
     if (depth === 0 && isDanglingTargetDot(visible, index)) {
       // `A.b.` names a chain member, not the target: drop the dot, as in `b(x).`.
-      if (visible[index - 2]?.type === P.DOT) toRemove.add(token);
-      else toTerminateAfter.push(token);
-      errors.push({
-        line: token.line,
-        column: token.column,
-        msg: "extraneous '.' at the end of this line",
-      });
+      if (visible[index - 2]?.type === P.DOT) remove(token);
+      else edits.insertAfter(token.tokenIndex, ";");
+      report(token, "extraneous '.' at the end of this line");
     }
   });
 
   if (errors.length === 0) return errors;
 
-  stream.tokens = rebuild(
-    stream.tokens,
-    toCloseAfter,
-    toRemove,
-    toTerminateAfter,
-  );
+  stream.tokens = edits.apply(stream.tokens, (index) => index, emptyToken);
   stream.tokens.forEach((t: Token, i: number) => {
     t.tokenIndex = i;
   });
@@ -309,38 +287,11 @@ function startsNextLineWithDot(visible: Token[], index: number): boolean {
   );
 }
 
-function rebuild(
-  tokens: Token[],
-  closeAfter: Token[],
-  remove: Set<Token>,
-  terminateAfter: Token[],
-) {
-  const result: Token[] = [];
-  for (const token of tokens) {
-    if (!remove.has(token)) result.push(token);
-    for (const anchor of closeAfter) {
-      if (anchor === token) result.push(closingParen(token));
-    }
-    for (const anchor of terminateAfter) {
-      if (anchor === token) result.push(statementEnd(token));
-    }
-  }
-  return result;
-}
-
-/** A `;` with an empty range after `previous`, so the message ends there. */
-function statementEnd(previous: Token): Token {
-  const token = closingParen(previous);
-  token.type = P.SCOL;
-  token.text = ";";
-  return token;
-}
-
-/** An empty range at the end of `previous`, so source offsets stay real. */
-function closingParen(previous: Token): Token {
+/** An empty range at the end of the anchor, so source offsets stay real. */
+function emptyToken(previous: Token, text: ")" | ";"): Token {
   const token = previous.clone();
-  token.type = P.CPAR;
-  token.text = ")";
+  token.type = text === ")" ? P.CPAR : P.SCOL;
+  token.text = text;
   token.channel = DEFAULT_CHANNEL;
   token.start = previous.stop + 1;
   token.stop = previous.stop;

@@ -168,6 +168,18 @@ describe("rendering", () => {
   });
 });
 
+function projectHeader(
+  plan: ReturnType<typeof planHeaderRecovery>,
+  sample: string[],
+) {
+  return plan.apply(
+    sample,
+    (i) => i,
+    (_token, kind) => kind,
+    (token, kind) => kind ?? token,
+  );
+}
+
 describe("planHeaderRecovery: return rules", () => {
   const tok = (kind: string, line: number) => ({ kind, line });
 
@@ -180,7 +192,7 @@ describe("planHeaderRecovery: return rules", () => {
       tok("COL", 1),
       tok("EOF", 0),
     ]);
-    expect([...plan.retypes]).toEqual([[0, "ANNOTATION_RET"]]);
+    expect(projectHeader(plan, ["RETURN"])).toEqual(["ANNOTATION_RET"]);
     expect(plan.errors).toEqual([]);
   });
 
@@ -192,7 +204,7 @@ describe("planHeaderRecovery: return rules", () => {
       tok("ID", 1),
       tok("EOF", 0),
     ]);
-    expect([...plan.retypes]).toEqual([[0, "ANNOTATION_RET"]]);
+    expect(projectHeader(plan, ["RETURN"])).toEqual(["ANNOTATION_RET"]);
   });
 
   it("leaves return alone when the : is on the next line", () => {
@@ -202,7 +214,7 @@ describe("planHeaderRecovery: return rules", () => {
       tok("COL", 2),
       tok("EOF", 0),
     ]);
-    expect(plan.retypes.size).toBe(0);
+    expect(projectHeader(plan, ["RETURN"])).toEqual(["RETURN"]);
   });
 
   it("ends a return at the end of its line", () => {
@@ -211,7 +223,7 @@ describe("planHeaderRecovery: return rules", () => {
       tok("ID", 2),
       tok("EOF", 0),
     ]);
-    expect([...plan.insertions]).toEqual([[0, ["SCOL"]]]);
+    expect(projectHeader(plan, ["RETURN"])).toEqual(["RETURN", "SCOL"]);
     expect(plan.errors).toEqual([]);
   });
 
@@ -225,7 +237,6 @@ describe("planHeaderRecovery: return rules", () => {
     ],
   ])("leaves return alone before %s", (_label, tokens) => {
     const plan = planHeaderRecovery(tokens);
-    expect(plan.insertions.size).toBe(0);
-    expect(plan.retypes.size).toBe(0);
+    expect(plan.empty).toBe(true);
   });
 });

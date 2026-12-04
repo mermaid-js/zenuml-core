@@ -15,6 +15,8 @@
 // HeaderRecoveringLexer (ANTLR) and ZenLexer (Langium). This file imports
 // neither, so the browser bundle of one engine does not pull in the other.
 
+import { TokenEdits } from "./tokenEdits";
+
 /** A token the parser sees. Comments and whitespace are not part of the list. */
 export interface HeaderToken {
   /** Token name, the same in both engines. The list ends with kind `EOF`. */
@@ -22,15 +24,9 @@ export interface HeaderToken {
   line: number;
 }
 
-export interface HeaderRecoveryPlan {
-  /** Replace tokens `first`..`last` with one ID holding their source text. */
-  merges: { first: number; last: number }[];
-  /** Token kinds to add, with no width and no text, after a token index. */
-  insertions: Map<number, string[]>;
-  /** A new kind for the token at an index. Its text and position stay. */
-  retypes: Map<number, string>;
+class HeaderRecoveryPlan extends TokenEdits<number, string> {
   /** Syntax errors to report: `missing <expected> at <token at index>`. */
-  errors: { at: number; expected: string }[];
+  readonly errors: { at: number; expected: string }[] = [];
 }
 
 interface HeaderRule {
@@ -108,18 +104,7 @@ function matchingClose(tokens: readonly HeaderToken[], open: number): number {
 export function planHeaderRecovery(
   tokens: readonly HeaderToken[],
 ): HeaderRecoveryPlan {
-  const plan: HeaderRecoveryPlan = {
-    merges: [],
-    insertions: new Map(),
-    retypes: new Map(),
-    errors: [],
-  };
-  const insertAfter = (index: number, ...kinds: string[]) => {
-    plan.insertions.set(index, [
-      ...(plan.insertions.get(index) ?? []),
-      ...kinds,
-    ]);
-  };
+  const plan = new HeaderRecoveryPlan();
 
   // Ends an unclosed header at the end of its line. Returns the index of the
   // last header token, or -1 when nothing follows or the line has its block.
@@ -140,7 +125,7 @@ export function planHeaderRecovery(
     if (isRef) {
       // A ref header is a list of names, not free text: `ref(x,` is complete
       // once closed. The grammar requires one name and a `)`.
-      insertAfter(end, ...(end === open ? ["ID", "CPAR"] : ["CPAR"]));
+      plan.insertAfter(end, ...(end === open ? ["ID", "CPAR"] : ["CPAR"]));
       plan.errors.push({ at: end + 1, expected: "')'" });
       return end;
     }
@@ -150,9 +135,9 @@ export function planHeaderRecovery(
       // `a ==` has no expression form, and `)` would not end it: ANTLR would
       // drop that `)` and take the next line as the right operand. The text of
       // an unfinished line becomes one free-text name.
-      plan.merges.push({ first: open + 1, last: end });
+      plan.merge(open + 1, end);
     }
-    insertAfter(end, "CPAR");
+    plan.insertAfter(end, "CPAR");
     return end;
   };
 
@@ -196,7 +181,7 @@ export function planHeaderRecovery(
     } else if (rule.parenRequired) {
       // `if x {` on one line keeps the grammar's own recovery.
       if (next.line === keyword.line) continue;
-      insertAfter(
+      plan.insertAfter(
         index,
         ...(keyword.kind === "REF" ? ["OPAR", "ID", "CPAR"] : ["OPAR", "CPAR"]),
       );
@@ -208,15 +193,15 @@ export function planHeaderRecovery(
     const following = tokens[headerEnd + 1];
     const bodyMissing = following.kind !== "EOF" && following.kind !== "OBRACE";
     if (bodyMissing && takeUnmatchedCloseAfter(headerEnd)) {
-      insertAfter(headerEnd, "OBRACE");
+      plan.insertAfter(headerEnd, "OBRACE");
       plan.errors.push({ at: headerEnd + 1, expected: "'{'" });
     } else if (needsBody && bodyMissing) {
-      insertAfter(headerEnd, "OBRACE", "CBRACE");
+      plan.insertAfter(headerEnd, "OBRACE", "CBRACE");
       plan.errors.push({ at: headerEnd + 1, expected: "'{'" });
     }
     index = headerEnd;
   }
-  planReturnLines(tokens, plan, insertAfter);
+  planReturnLines(tokens, plan);
   return plan;
 }
 
@@ -232,10 +217,9 @@ const NAME_KINDS = new Set(["ID", "DIGIT_LEADING_NAME", "CSTRING", "USTRING"]);
 function planReturnLines(
   tokens: readonly HeaderToken[],
   plan: HeaderRecoveryPlan,
-  insertAfter: (index: number, ...kinds: string[]) => void,
 ): void {
   const merged = new Set<number>();
-  for (const { first, last } of plan.merges) {
+  for (const [first, last] of plan.merges) {
     for (let index = first; index <= last; index++) merged.add(index);
   }
   const onLine = (index: number, line: number) =>
@@ -258,7 +242,7 @@ function planReturnLines(
       const isCall =
         onLine(afterTo, line) &&
         (tokens[afterTo].kind === "DOT" || tokens[afterTo].kind === "OPAR");
-      if (!isCall) plan.retypes.set(index, "ANNOTATION_RET");
+      if (!isCall) plan.retype(index, "ANNOTATION_RET");
       return;
     }
 
@@ -269,59 +253,11 @@ function planReturnLines(
       onLine(index + 2, line) &&
       tokens[index + 2].kind === "COL"
     ) {
-      plan.retypes.set(index, "ANNOTATION_RET");
+      plan.retype(index, "ANNOTATION_RET");
       return;
     }
 
     if (next.kind === "CBRACE" || next.kind === "SCOL") return;
-    if (next.line !== line) insertAfter(index, "SCOL");
+    if (next.line !== line) plan.insertAfter(index, "SCOL");
   });
-}
-
-/** Whether the plan changes the token list at all. */
-export function isEmptyPlan(plan: HeaderRecoveryPlan): boolean {
-  return (
-    plan.merges.length === 0 &&
-    plan.insertions.size === 0 &&
-    plan.retypes.size === 0
-  );
-}
-
-/** Apply plan edits while preserving the original order of untouched tokens. */
-export function applyHeaderRecovery<T>(
-  tokens: readonly T[],
-  plan: HeaderRecoveryPlan,
-  ops: {
-    merge(first: T, last: T): T;
-    retype(token: T, kind: string): T;
-    insertAfter(token: T, kind: string): T;
-  },
-  rawIndex = (index: number) => index,
-): T[] {
-  // The plan indexes visible tokens. The ANTLR stream also contains hidden tokens.
-  const merges = new Map(
-    plan.merges.map(({ first, last }) => [rawIndex(first), rawIndex(last)]),
-  );
-  const retypes = new Map(
-    [...plan.retypes].map(([index, kind]) => [rawIndex(index), kind]),
-  );
-  const insertions = new Map(
-    [...plan.insertions].map(([index, kinds]) => [rawIndex(index), kinds]),
-  );
-  const recovered: T[] = [];
-  for (let index = 0; index < tokens.length; index++) {
-    const token = tokens[index];
-    const last = merges.get(index);
-    const kind = retypes.get(index);
-    if (last !== undefined) {
-      recovered.push(ops.merge(token, tokens[last]));
-      index = last;
-    } else {
-      recovered.push(kind ? ops.retype(token, kind) : token);
-    }
-    for (const kind of insertions.get(index) ?? []) {
-      recovered.push(ops.insertAfter(tokens[index], kind));
-    }
-  }
-  return recovered;
 }

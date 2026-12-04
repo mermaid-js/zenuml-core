@@ -1,9 +1,5 @@
 import { default as sequenceLexer } from "../generated-parser/sequenceLexer";
-import {
-  applyHeaderRecovery,
-  isEmptyPlan,
-  planHeaderRecovery,
-} from "./headerRecovery";
+import { planHeaderRecovery } from "./headerRecovery";
 
 // Applies the plan from ./headerRecovery to the ANTLR token list: see that file
 // for the reason. The parser and its grammar stay as they are.
@@ -60,42 +56,23 @@ class RecoveringLexer extends lexerClass {
         null,
       );
     }
-    if (isEmptyPlan(plan)) return tokens;
-
-    return applyHeaderRecovery(
+    return plan.apply(
       tokens,
-      plan,
-      {
-        merge: (first, last) => this.mergedToken(first, last),
-        retype: (token, kind) => this.retypedToken(token, kind),
-        insertAfter: (token, kind) => this.emptyTokenAfter(kind, token),
-      },
       (index) => positions[index],
+      (token, kind) => this.emptyTokenAfter(kind, token),
+      (token, kind, last) => this.rewrite(token, kind, last),
     );
   }
 
-  private mergedToken(first: Token, last: Token): Token {
-    return this._factory.create(
-      first.source,
-      lexerClass.ID,
-      this._input.getText(first.start, last.stop),
-      0,
-      first.start,
-      last.stop,
-      first.line,
-      first.column,
-    );
-  }
-
-  // Same text and source range, another kind (ADR 0007: `return` as `@return`).
-  private retypedToken(token: Token, kind: string): Token {
+  // Retype without changing source spelling; a merge reads the whole range.
+  private rewrite(token: Token, kind?: string, last?: Token): Token {
     return this._factory.create(
       token.source,
-      lexerClass[kind],
-      token.text,
+      last ? lexerClass.ID : lexerClass[kind!],
+      last ? this._input.getText(token.start, last.stop) : token.text,
       token.channel,
       token.start,
-      token.stop,
+      last ? last.stop : token.stop,
       token.line,
       token.column,
     );
