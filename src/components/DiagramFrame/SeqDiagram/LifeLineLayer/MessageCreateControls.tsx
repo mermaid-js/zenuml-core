@@ -11,12 +11,38 @@ import {
   selectedAtom,
 } from "@/store/Store";
 import { useCan } from "@/store/interaction/useCan";
+import { canAtom } from "@/store/interaction/interactionAtom";
 import { elementScale, rectToLocal } from "@/utils/diagramCoords";
 import { insertMessageInDsl } from "@/utils/insertMessageInDsl";
-import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
+import { useAtomValue, useStore } from "jotai";
 import { useEffect, useId, useMemo, useRef } from "react";
 
 const DRAG_THRESHOLD = 6;
+
+function nearestTarget(
+  centers: ReadonlyMap<string, number>,
+  x: number,
+  source: string,
+  scale: number,
+) {
+  let nearest: string | null = null;
+  let minDist = Infinity;
+  for (const [name, center] of centers) {
+    const distance = Math.abs(x - center);
+    if (distance < minDist) {
+      minDist = distance;
+      nearest = name;
+    }
+  }
+  if (!nearest || nearest === source) return null;
+  const nearestX = centers.get(nearest)!;
+  const neighborDistance = Math.min(
+    ...Array.from(centers.values())
+      .filter((center) => center !== nearestX)
+      .map((center) => Math.abs(center - nearestX)),
+  );
+  return minDist <= Math.max(24 * scale, neighborDistance / 2) ? nearest : null;
+}
 
 export const MessageCreateControls = () => {
   const store = useStore();
@@ -27,14 +53,9 @@ export const MessageCreateControls = () => {
   const diagramElement = useAtomValue(diagramElementAtom);
   const rootContext = useAtomValue(rootContextAtom);
   const requestInlineEdit = useRequestInlineEdit();
-  const [, setSelectedParticipants] = useAtom(selectedAtom);
-  const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
-  const [dragState, setDragState] = useAtom(createMessageDragAtom);
-  const isCreatingMessage = Boolean(dragState);
-  const dragStateRef = useRef<typeof dragState>(null);
-  const dragHandledRef = useRef(false);
-  const participantScreenXRef = useRef<Map<string, number>>(new Map());
+  const dragState = useAtomValue(createMessageDragAtom);
+  const active = Boolean(dragState);
   const containerRef = useRef<HTMLDivElement>(null);
   const arrowId = useId();
 
@@ -47,166 +68,87 @@ export const MessageCreateControls = () => {
   );
 
   useEffect(() => {
-    dragStateRef.current = dragState;
-  }, [dragState]);
+    if (!canCreate && active) store.set(createMessageDragAtom, null);
+    if (!active || !diagramElement || !canCreate) return;
+    if (enabled) diagramElement.dataset.messageCreateDragging = "true";
 
-  // A drag that loses its capability (a text edit started) ends.
-  useEffect(() => {
-    if (!canCreate && dragState) setDragState(null);
-  }, [canCreate, dragState, setDragState]);
-
-  useEffect(() => {
-    if (!diagramElement) return;
-    if (isCreatingMessage && enabled && canCreate) {
-      diagramElement.dataset.messageCreateDragging = "true";
-    } else {
-      delete diagramElement.dataset.messageCreateDragging;
-    }
-    return () => {
-      delete diagramElement.dataset.messageCreateDragging;
-    };
-  }, [canCreate, diagramElement, enabled, isCreatingMessage]);
-
-  useEffect(() => {
-    if (!dragState || !diagramElement || !canCreate) {
-      dragHandledRef.current = false;
-      participantScreenXRef.current = new Map();
-      return;
+    const centers = new Map<string, number>();
+    for (const { name } of participants) {
+      const box = diagramElement
+        .querySelector(`[data-participant-id="${CSS.escape(name)}"]`)
+        ?.getBoundingClientRect();
+      if (box) centers.set(name, box.left + box.width / 2);
     }
 
-    if (participantScreenXRef.current.size === 0) {
-      const map = new Map<string, number>();
-      for (const p of participants) {
-        const el = diagramElement.querySelector(
-          `[data-participant-id="${p.name}"]`,
-        ) as HTMLElement | null;
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          map.set(p.name, rect.left + rect.width / 2);
-        }
-      }
-      participantScreenXRef.current = map;
-    }
-
-    const rect = diagramElement.getBoundingClientRect();
-    const scale = elementScale(diagramElement, rect);
-    const movedEnough = (
-      clientX: number,
-      clientY: number,
-      sourceX: number,
-      sourceY: number,
-    ) =>
-      Math.hypot(
-        clientX - (rect.left + sourceX * scale),
-        clientY - (rect.top + sourceY * scale),
-      ) >= DRAG_THRESHOLD;
-
-    const findTarget = (
-      clientX: number,
-      clientY: number,
-      source: string,
-    ): string | null => {
-      if (
-        clientX < rect.left ||
-        clientX > rect.right ||
-        clientY < rect.top ||
-        clientY > rect.bottom
-      )
-        return null;
-      let nearest: string | null = null;
-      let minDist = Infinity;
-      for (const [name, cx] of participantScreenXRef.current) {
-        const dist = Math.abs(clientX - cx);
-        if (dist < minDist) {
-          minDist = dist;
-          nearest = name;
-        }
-      }
-      if (!nearest || nearest === source) return null;
-      const nearestX = participantScreenXRef.current.get(nearest)!;
-      const neighborDistance = Math.min(
-        ...Array.from(participantScreenXRef.current.values())
-          .filter((x) => x !== nearestX)
-          .map((x) => Math.abs(x - nearestX)),
-      );
-      if (minDist > Math.max(24 * scale, neighborDistance / 2)) return null;
-      return nearest;
-    };
-
-    const targetAt = (
-      event: PointerEvent,
+    const locate = (
+      { clientX, clientY }: PointerEvent,
       current: NonNullable<typeof dragState>,
-    ) =>
-      movedEnough(
-        event.clientX,
-        event.clientY,
-        current.sourceX,
-        current.sourceY,
-      )
-        ? findTarget(event.clientX, event.clientY, current.source)
-        : null;
-
-    const onPointerMove = (event: PointerEvent) => {
-      const current = dragStateRef.current;
-      if (!current) return;
-
-      const target = targetAt(event, current);
-
-      setDragState((prev) =>
-        prev
-          ? {
-              ...prev,
-              pointerX: (event.clientX - rect.left) / scale,
-              pointerY: (event.clientY - rect.top) / scale,
-              hoverTarget: target,
-            }
-          : prev,
-      );
+    ) => {
+      const rect = diagramElement.getBoundingClientRect();
+      const scale = elementScale(diagramElement, rect);
+      const x = (clientX - rect.left) / scale;
+      const y = (clientY - rect.top) / scale;
+      const target =
+        Math.hypot(
+          clientX - (rect.left + current.sourceX * scale),
+          clientY - (rect.top + current.sourceY * scale),
+        ) >= DRAG_THRESHOLD &&
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom
+          ? nearestTarget(centers, clientX, current.source, scale)
+          : null;
+      return { pointerX: x, pointerY: y, hoverTarget: target };
     };
 
-    const onPointerUp = (event: PointerEvent) => {
-      // Read the store, not this render: Escape can cancel the drag after
-      // this listener was installed and before React re-renders.
-      const current = store.get(createMessageDragAtom)
-        ? dragStateRef.current
+    const currentDrag = () =>
+      store.get(canAtom("createMessage"))
+        ? store.get(createMessageDragAtom)
         : null;
-      if (!current || dragHandledRef.current || !canCreate) {
-        setDragState(null);
-        return;
-      }
-      dragHandledRef.current = true;
-
-      const target = targetAt(event, current);
-      if (target) {
-        const next = insertMessageInDsl({
-          code,
-          from: current.source,
-          to: target,
-          blockContext: current.blockContext,
-          hostContext: current.hostContext,
-          insertIndex: current.insertIndex,
-        });
-        commitCode(next.code, { action: "message_inserted" });
-        requestInlineEdit(next.labelPosition[0], next.labelPosition[1]);
-      }
-      setDragState(null);
-      setSelectedParticipants([]);
+    const cleanup = listenToPointerDrag(
+      (event) => {
+        const current = currentDrag();
+        if (current)
+          store.set(createMessageDragAtom, {
+            ...current,
+            ...locate(event, current),
+          });
+      },
+      (event) => {
+        const current = currentDrag();
+        if (current) {
+          const { hoverTarget } = locate(event, current);
+          if (hoverTarget) {
+            const next = insertMessageInDsl({
+              code: store.get(codeAtom),
+              from: current.source,
+              to: hoverTarget,
+              blockContext: current.blockContext,
+              hostContext: current.hostContext,
+              insertIndex: current.insertIndex,
+            });
+            commitCode(next.code, { action: "message_inserted" });
+            requestInlineEdit(...next.labelPosition);
+          }
+        }
+        store.set(createMessageDragAtom, null);
+        if (current) store.set(selectedAtom, []);
+      },
+    );
+    return () => {
+      cleanup();
+      delete diagramElement.dataset.messageCreateDragging;
     };
-
-    // Escape cancels through the interaction state (ADR 0002, P3): clearing
-    // the drag removes these listeners before the pointer is released.
-    return listenToPointerDrag(onPointerMove, onPointerUp);
   }, [
-    code,
-    diagramElement,
-    dragState,
-    participants,
-    commitCode,
-    requestInlineEdit,
-    setDragState,
-    setSelectedParticipants,
-    store,
+    active,
     canCreate,
+    commitCode,
+    diagramElement,
+    enabled,
+    participants,
+    requestInlineEdit,
+    store,
   ]);
 
   if (!enabled || !canCreate || !diagramElement || participants.length === 0) {
@@ -299,36 +241,25 @@ export const MessageCreateControls = () => {
           />
         </>
       )}
-      {dragState &&
-        participants.map((participant) => {
-          const isTarget = participant.name === dragState.hoverTarget;
-          if (!isTarget) return null;
-          const element = diagramElement.querySelector(
-            `[data-participant-id="${participant.name}"]`,
-          ) as HTMLElement | null;
-          if (!element) {
-            return null;
-          }
-          const rect = element.getBoundingClientRect();
-          return (
-            <div
-              key={`highlight-${participant.name}`}
-              data-testid={`message-create-target-${participant.name}`}
-              className="absolute z-20 rounded-zu-md border-2 border-blue-600 pointer-events-none"
-              style={{
-                left:
-                  (rect.left - (containerRect?.left ?? diagramRect.left)) /
-                    scale -
-                  4,
-                top:
-                  (rect.top - (containerRect?.top ?? diagramRect.top)) / scale -
-                  4,
-                width: rect.width / scale + 8,
-                height: rect.height / scale + 8,
-              }}
-            />
-          );
-        })}
+      {dragState?.hoverTarget && targetRect && (
+        <div
+          key={`highlight-${dragState.hoverTarget}`}
+          data-testid={`message-create-target-${dragState.hoverTarget}`}
+          className="absolute z-20 rounded-zu-md border-2 border-blue-600 pointer-events-none"
+          style={{
+            left:
+              (targetRect.left - (containerRect?.left ?? diagramRect.left)) /
+                scale -
+              4,
+            top:
+              (targetRect.top - (containerRect?.top ?? diagramRect.top)) /
+                scale -
+              4,
+            width: targetRect.width / scale + 8,
+            height: targetRect.height / scale + 8,
+          }}
+        />
+      )}
       {dragState && targetRect && (
         <div
           data-testid="message-create-release-tooltip"
