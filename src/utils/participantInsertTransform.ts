@@ -1,5 +1,9 @@
 import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import { specialCharRegex } from "@/utils/messageNormalizers";
+import {
+  type ParticipantDeclaration,
+  printParticipantDeclaration,
+} from "./participantDeclaration";
 
 export type ParticipantInsertType =
   | "default"
@@ -31,34 +35,6 @@ const normalizeName = (text: string) => {
   return next;
 };
 
-const formatParticipantDeclaration = (participant: {
-  name: string;
-  label?: string;
-  type?: string;
-  stereotype?: string;
-  color?: string;
-  emoji?: string;
-}) => {
-  const parts: string[] = [];
-  if (participant.type) {
-    parts.push(`@${participant.type}`);
-  }
-  if (participant.stereotype) {
-    parts.push(`<<${participant.stereotype}>>`);
-  }
-  if (participant.emoji) {
-    parts.push(`[${participant.emoji}]`);
-  }
-  parts.push(normalizeName(participant.name));
-  if (participant.label && participant.label !== participant.name) {
-    parts.push(`as ${normalizeName(participant.label)}`);
-  }
-  if (participant.color) {
-    parts.push(participant.color);
-  }
-  return parts.join(" ");
-};
-
 const buildParticipantLines = (
   rootContext: any,
   insertIndex: number,
@@ -67,16 +43,9 @@ const buildParticipantLines = (
   materializeExisting: boolean,
   color?: string | null,
 ) => {
-  const current = OrderedParticipants(rootContext)
-    .filter((participant) => participant.name !== _STARTER_)
-    .map((participant) => ({
-      name: participant.name,
-      label: participant.label,
-      type: participant.type,
-      stereotype: participant.stereotype,
-      color: participant.color,
-      emoji: participant.emoji,
-    }));
+  const current: Omit<ParticipantDeclaration, "width">[] = OrderedParticipants(
+    rootContext,
+  ).filter((participant) => participant.name !== _STARTER_);
 
   const declaration = {
     name,
@@ -99,7 +68,18 @@ const buildParticipantLines = (
     current.splice(insertIndex, 0, declaration);
   }
 
-  return current.map(formatParticipantDeclaration).join("\n");
+  return current
+    .map(({ name, label, type, stereotype, color, emoji }) =>
+      printParticipantDeclaration({
+        type,
+        stereotype,
+        color,
+        emoji,
+        name: normalizeName(name),
+        label: label && label !== name ? normalizeName(label) : undefined,
+      }),
+    )
+    .join("\n");
 };
 
 export const insertParticipantIntoDsl = ({

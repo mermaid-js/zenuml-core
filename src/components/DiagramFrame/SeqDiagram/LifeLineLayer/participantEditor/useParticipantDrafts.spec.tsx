@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ParticipantDeclaration } from "@/utils/participantStyleTransform";
+import type { ParticipantDeclaration } from "@/utils/participantDeclaration";
 import { useParticipantDrafts } from "./useParticipantDrafts";
 
 type Props = {

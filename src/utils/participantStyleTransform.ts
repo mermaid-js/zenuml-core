@@ -5,6 +5,10 @@ import {
   sameDeclaration,
 } from "./dslRoundTrip";
 import { stereotypeName, stereotypeNameRange } from "@/parser/stereotypeName";
+import {
+  type ParticipantDeclaration,
+  printParticipantDeclaration,
+} from "./participantDeclaration";
 
 export type ParticipantUpdates = {
   color?: string | null; // null = remove color
@@ -21,29 +25,23 @@ const quoteIfNeeded = (text: string, force = false) =>
   !force && PLAIN_ID.test(text) ? text : `"${text.replace(/"/g, "")}"`;
 
 export const formatParticipantDeclaration = (
-  participant: {
-    name: string;
-    label?: string | null;
-    type?: string | null;
-    stereotype?: string | null;
-    color?: string | null;
-    emoji?: string;
-    width?: string;
-  },
+  participant: Omit<ParticipantDeclaration, keyof ParticipantUpdates> &
+    ParticipantUpdates,
   forceQuotes = false,
-): string => {
-  const parts: string[] = [];
-  if (participant.type) parts.push(`@${participant.type}`);
-  if (participant.stereotype)
-    parts.push(`<<${quoteIfNeeded(participant.stereotype, forceQuotes)}>>`);
-  if (participant.emoji) parts.push(`[${participant.emoji}]`);
-  parts.push(quoteIfNeeded(participant.name));
-  if (participant.width) parts.push(participant.width);
-  if (participant.label && participant.label !== participant.name)
-    parts.push(`as ${quoteIfNeeded(participant.label, forceQuotes)}`);
-  if (participant.color) parts.push(participant.color);
-  return parts.join(" ");
-};
+): string =>
+  printParticipantDeclaration({
+    ...participant,
+    type: participant.type || undefined,
+    color: participant.color || undefined,
+    name: quoteIfNeeded(participant.name),
+    stereotype: participant.stereotype
+      ? quoteIfNeeded(participant.stereotype, forceQuotes)
+      : undefined,
+    label:
+      participant.label && participant.label !== participant.name
+        ? quoteIfNeeded(participant.label, forceQuotes)
+        : undefined,
+  });
 
 const getParticipantCtx = (rootContext: any, name: string) => {
   const participants: any[] = rootContext?.head?.()?.participant?.() ?? [];
@@ -51,16 +49,6 @@ const getParticipantCtx = (rootContext: any, name: string) => {
     const ctxName = ctx?.name()?.getFormattedText();
     return ctxName === name || ctxName === name.split(":")[1];
   });
-};
-
-export type ParticipantDeclaration = {
-  name: string;
-  type?: string;
-  stereotype?: string;
-  emoji?: string;
-  width?: string;
-  label?: string;
-  color?: string;
 };
 
 export const readParticipantDeclaration = (
@@ -105,41 +93,35 @@ const buildStyle = (
   const existing = readParticipantDeclaration(rootContext, participantName);
   if (!ctx || !existing) return code;
 
-  const parts: string[] = [];
-  const touched = (key: keyof ParticipantUpdates) => key in updates;
-  const type = touched("type") ? (updates.type ?? undefined) : existing.type;
-  if (type) parts.push(`@${type}`);
-
-  if (touched("stereotype")) {
-    if (updates.stereotype)
-      parts.push(`<<${quoteIfNeeded(updates.stereotype, forceQuotes)}>>`);
-  } else if (existing.stereotype) {
-    const raw = rawOfRange(code, ...stereotypeNameRange(ctx.stereotype?.()));
-    parts.push(`<<${raw ?? quoteIfNeeded(existing.stereotype)}>>`);
-  }
-
-  if (existing.emoji)
-    parts.push(`[${rawOf(code, ctx.emoji?.()?.name?.()) ?? existing.emoji}]`);
-  parts.push(rawOf(code, ctx.name()) ?? quoteIfNeeded(existing.name));
-  if (existing.width) parts.push(rawOf(code, ctx.width?.()) ?? existing.width);
-
-  if (touched("label")) {
-    if (updates.label && updates.label !== existing.name)
-      parts.push(`as ${quoteIfNeeded(updates.label, forceQuotes)}`);
-  } else if (existing.label) {
-    const raw = rawOf(code, ctx.label?.()?.name?.());
-    parts.push(`as ${raw ?? quoteIfNeeded(existing.label)}`);
-  }
-
-  if (touched("color")) {
-    if (updates.color) parts.push(updates.color);
-  } else if (existing.color) {
-    parts.push(existing.color);
-  }
-
-  const start = ctx.start.start;
-  const end = ctx.stop.stop + 1;
-  return code.slice(0, start) + parts.join(" ") + code.slice(end);
+  const spelling = (
+    field: "label" | "stereotype",
+    original: () => string | undefined,
+  ): string | undefined => {
+    if (field in updates) {
+      const value = updates[field];
+      if (!value || (field === "label" && value === existing.name))
+        return undefined;
+      return quoteIfNeeded(value, forceQuotes);
+    }
+    const value = existing[field];
+    return value ? (original() ?? quoteIfNeeded(value)) : undefined;
+  };
+  const text = printParticipantDeclaration({
+    type: ("type" in updates ? updates.type : existing.type) ?? undefined,
+    color: ("color" in updates ? updates.color : existing.color) ?? undefined,
+    name: rawOf(code, ctx.name()) ?? quoteIfNeeded(existing.name),
+    width: existing.width
+      ? (rawOf(code, ctx.width?.()) ?? existing.width)
+      : undefined,
+    emoji: existing.emoji
+      ? (rawOf(code, ctx.emoji?.()?.name?.()) ?? existing.emoji)
+      : undefined,
+    label: spelling("label", () => rawOf(code, ctx.label?.()?.name?.())),
+    stereotype: spelling("stereotype", () =>
+      rawOfRange(code, ...stereotypeNameRange(ctx.stereotype?.())),
+    ),
+  });
+  return code.slice(0, ctx.start.start) + text + code.slice(ctx.stop.stop + 1);
 };
 
 export type StyleResult = { code: string } | { error: string };

@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type {
-  ParticipantDeclaration,
-  ParticipantUpdates,
-} from "@/utils/participantStyleTransform";
+import type { ParticipantDeclaration } from "@/utils/participantDeclaration";
+import type { ParticipantUpdates } from "@/utils/participantStyleTransform";
 import type { RenameResult } from "@/utils/participantRenameTransform";
 
 export type DraftField = "name" | "stereotype" | "label";
