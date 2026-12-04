@@ -33,110 +33,68 @@ export interface FragmentView {
   sections: FragmentSection[];
 }
 
-const blockOf = (ctx: any): BlockNode | undefined =>
-  ctx?.braceBlock?.()?.block?.();
+const guard = (context: any) => context?.parExpr?.()?.condition?.();
+const exception = (context: any) => context.invocation?.()?.parameters?.();
 
-const conditionOf = (ctx: any): any => ctx?.parExpr?.()?.condition?.();
+function section(
+  context: any,
+  isLeading: boolean,
+  guardKeyword?: string,
+  readGuard?: typeof guard,
+): FragmentSection {
+  const node = readGuard?.(context);
+  return {
+    context,
+    isLeading,
+    guardKeyword,
+    ...(readGuard && { condition: node?.getFormattedText?.() || "" }),
+    ...(readGuard === guard && { conditionContext: node }),
+    block: context?.braceBlock?.()?.block?.(),
+  };
+}
 
-const conditionText = (ctx: any): string =>
-  conditionOf(ctx)?.getFormattedText?.() || "";
+const MULTI_SECTION = {
+  alt: [
+    ["ifBlock", "if", guard],
+    ["elseIfBlock", "else if", guard],
+    ["elseBlock", "else"],
+  ],
+  tcf: [
+    ["tryBlock", "try"],
+    ["catchBlock", "catch", exception],
+    ["finallyBlock", "finally"],
+  ],
+} as const;
 
 export function fragmentOf(stat: StatNode): FragmentView | null {
   for (const kind of SINGLE_BLOCK_FRAGMENT_KINDS) {
-    const frag: any = stat[kind]?.();
-    if (frag) {
-      return {
-        kind,
-        context: frag,
-        sections: [
-          {
-            context: frag,
-            guardKeyword:
-              kind === "loop" ? frag.WHILE?.()?.getText?.() : undefined,
-            condition: conditionText(frag),
-            conditionContext: conditionOf(frag),
-            isLeading: true,
-            block: blockOf(frag),
-          },
-        ],
-      };
-    }
+    const context: any = stat[kind]?.();
+    if (!context) continue;
+    const keyword =
+      kind === "loop" ? context.WHILE?.()?.getText?.() : undefined;
+    return {
+      kind,
+      context,
+      sections: [section(context, true, keyword, guard)],
+    };
   }
 
-  const alt: any = stat.alt?.();
-  if (alt) {
-    const sections: FragmentSection[] = [];
-    const ifBlock = alt.ifBlock?.();
-    if (ifBlock) {
-      sections.push({
-        context: ifBlock,
-        guardKeyword: "if",
-        condition: conditionText(ifBlock),
-        conditionContext: conditionOf(ifBlock),
-        isLeading: true,
-        block: blockOf(ifBlock),
-      });
-    }
-    for (const elseIf of alt.elseIfBlock?.() || []) {
-      sections.push({
-        context: elseIf,
-        guardKeyword: "else if",
-        condition: conditionText(elseIf),
-        conditionContext: conditionOf(elseIf),
-        isLeading: false,
-        block: blockOf(elseIf),
-      });
-    }
-    const elseBlock = alt.elseBlock?.();
-    if (elseBlock) {
-      sections.push({
-        context: elseBlock,
-        guardKeyword: "else",
-        isLeading: false,
-        block: blockOf(elseBlock),
-      });
-    }
-    return { kind: "alt", context: alt, sections };
+  for (const kind of ["alt", "tcf"] as const) {
+    const context: any = stat[kind]?.();
+    if (!context) continue;
+    const sections = MULTI_SECTION[kind].flatMap(
+      ([rule, keyword, reader], index) => {
+        const child = context[rule]?.();
+        return child
+          ? (Array.isArray(child) ? child : [child]).map((node) =>
+              section(node, index === 0, keyword, reader),
+            )
+          : [];
+      },
+    );
+    return { kind, context, sections };
   }
 
-  const tcf: any = stat.tcf?.();
-  if (tcf) {
-    const sections: FragmentSection[] = [];
-    const tryBlock = tcf.tryBlock?.();
-    if (tryBlock) {
-      sections.push({
-        context: tryBlock,
-        guardKeyword: "try",
-        isLeading: true,
-        block: blockOf(tryBlock),
-      });
-    }
-    for (const catchBlock of tcf.catchBlock?.() || []) {
-      sections.push({
-        context: catchBlock,
-        guardKeyword: "catch",
-        condition:
-          catchBlock.invocation?.()?.parameters?.()?.getFormattedText?.() || "",
-        isLeading: false,
-        block: blockOf(catchBlock),
-      });
-    }
-    const finallyBlock = tcf.finallyBlock?.();
-    if (finallyBlock) {
-      sections.push({
-        context: finallyBlock,
-        guardKeyword: "finally",
-        isLeading: false,
-        block: blockOf(finallyBlock),
-      });
-    }
-    return { kind: "tcf", context: tcf, sections };
-  }
-
-  const ref: any = stat.ref?.();
-  if (ref) {
-    return { kind: "ref", context: ref, sections: [] };
-  }
-
-  return null;
+  const context = stat.ref?.();
+  return context ? { kind: "ref", context, sections: [] } : null;
 }

@@ -1,11 +1,5 @@
-import {
-  enableMessageReorderAtom,
-  onMessageClickAtom,
-  selectedMessageAtom,
-} from "@/store/Store";
-import { useCan, useCanReorderMessage } from "@/store/interaction/useCan";
-import { useAtomValue, useSetAtom } from "jotai";
-import { CSSProperties, useMemo, useRef } from "react";
+import { CSSProperties, useMemo } from "react";
+import { useMessageSelection } from "../../Message/useMessageSelection";
 import { Numbering } from "../../../../Numbering";
 import { MessageLabel } from "../../../../MessageLabel";
 import { ArrowHead } from "../../Message/ArrowHead";
@@ -26,13 +20,6 @@ export const SelfInvocation = (props: {
   // `messageBody()` only exist on sync ones. Every context accessor
   // below must stay behind the matching branch.
   const isAsync = props.type === "async";
-  const messageRef = useRef(null);
-  const onMessageClick = useAtomValue(onMessageClickAtom);
-  const selectedMessage = useAtomValue(selectedMessageAtom);
-  const setSelectedMessage = useSetAtom(selectedMessageAtom);
-  const messageReorderEnabled = useAtomValue(enableMessageReorderAtom);
-  const canSelect = useCan("select");
-
   const content = isAsync ? props.context?.content() : undefined;
   const assignee = isAsync ? "" : props.context?.Assignment()?.getText() || "";
 
@@ -46,27 +33,16 @@ export const SelfInvocation = (props: {
     return [func.start.start, func.stop.stop];
   }, [props.context, isAsync, content]);
 
-  const isSelected =
-    selectedMessage !== null &&
-    selectedMessage.start === labelPosition[0] &&
-    selectedMessage.end === labelPosition[1];
-  const canReorder = useCanReorderMessage(isSelected);
-  const reorderEnabled = messageReorderEnabled && canReorder;
-
-  const onClick = () => {
-    // ADR 0002: selection is the `select` capability (off in Static).
-    if (!canSelect) return;
-    setSelectedMessage(
-      labelPosition[0] !== -1
-        ? { start: labelPosition[0], end: labelPosition[1], token: Date.now() }
-        : null,
-    );
-    onMessageClick(props.context, messageRef.current!);
-  };
+  const { ref, onClick, isSelected, reorderEnabled } = useMessageSelection(
+    props.context,
+    labelPosition,
+    true,
+    labelPosition[0] !== -1,
+  );
 
   return (
     <div
-      ref={messageRef}
+      ref={ref}
       className={
         isAsync
           ? "message text-[15px] self flex items-start flex-col !border-none"

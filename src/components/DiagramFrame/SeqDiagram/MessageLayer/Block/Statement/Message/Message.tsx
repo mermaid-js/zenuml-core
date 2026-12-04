@@ -1,13 +1,7 @@
-import {
-  modeAtom,
-  onMessageClickAtom,
-  RenderMode,
-  selectedMessageAtom,
-  enableMessageReorderAtom,
-} from "@/store/Store";
-import { useCan, useCanReorderMessage } from "@/store/interaction/useCan";
-import { CSSProperties, ReactNode, useRef } from "react";
-import { useAtomValue, useSetAtom } from "jotai";
+import { modeAtom, RenderMode } from "@/store/Store";
+import { CSSProperties, ReactNode } from "react";
+import { useAtomValue } from "jotai";
+import { useMessageSelection } from "./useMessageSelection";
 import { MessageView } from "./MessageView";
 import { cn } from "@/utils.ts";
 import { MessageReorderHandle } from "./MessageReorderHandle";
@@ -38,34 +32,12 @@ export const Message = (props: {
     allowReorder = true,
     children,
   } = props;
-  const mode = useAtomValue(modeAtom);
-  const messageReorderEnabled = useAtomValue(enableMessageReorderAtom);
-  const onMessageClick = useAtomValue(onMessageClickAtom);
-  const selectedMessage = useAtomValue(selectedMessageAtom);
-  const setSelectedMessage = useSetAtom(selectedMessageAtom);
-  const messageRef = useRef<HTMLDivElement>(null);
-  const stylable = mode !== RenderMode.Static;
-  const [rangeStart, rangeEnd] = selectionRange ?? [
-    context?.start?.start,
-    context?.stop?.stop,
-  ];
-  const isSelected =
-    selectedMessage?.start === rangeStart && selectedMessage?.end === rangeEnd;
-  const canReorder = useCanReorderMessage(isSelected);
-  // ADR 0002: a click selects the message (and opens its menu) only while
-  // `select` is allowed; that also covers `RenderMode.Static`.
-  const canSelect = useCan("select");
-  const reorderEnabled = allowReorder && messageReorderEnabled && canReorder;
-
-  const onClick = () => {
-    if (!canSelect || !messageRef.current) return;
-    setSelectedMessage(
-      rangeStart != null && rangeEnd != null
-        ? { start: rangeStart, end: rangeEnd, token: Date.now() }
-        : null,
-    );
-    onMessageClick(context, messageRef.current);
-  };
+  const stylable = useAtomValue(modeAtom) !== RenderMode.Static;
+  const { ref, onClick, isSelected, reorderEnabled } = useMessageSelection(
+    context,
+    selectionRange ?? [context?.start?.start, context?.stop?.stop],
+    allowReorder,
+  );
 
   return (
     <MessageView
@@ -82,7 +54,7 @@ export const Message = (props: {
       number={number}
       rtl={rtl}
       onClick={onClick}
-      messageRef={messageRef}
+      messageRef={ref}
       data-selected={isSelected ? "true" : "false"}
       reorderHandle={reorderEnabled ? <MessageReorderHandle /> : undefined}
       title={
