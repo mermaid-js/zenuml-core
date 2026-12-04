@@ -55,7 +55,7 @@ export function buildFragmentGeometry(
     let sectionY = coord.top;
     for (let i = 0; i < info.fragmentSections.length; i++) {
       const section = info.fragmentSections[i];
-      const first = section.blockNode?.stat?.()?.[0];
+      const first = section.block?.stat?.()?.[0];
       const key = i > 0 && createStatementKey(first);
       const inner = key
         ? verticalCoordinates.getStatementCoordinate(key)
@@ -90,7 +90,7 @@ export function buildFragmentGeometry(
   // draws lines between them. The renderer iterates from sections[1] onwards, drawing
   // a separator line at each section.y, so we need a dummy first section + one per divider.
   if (info.fragmentKind === "par" && sections.length === 0) {
-    const parBlock = info.fragmentSections?.[0]?.blockNode;
+    const parBlock = info.fragmentSections?.[0]?.block;
     const innerStats = parBlock?.stat?.() || [];
     if (innerStats.length > 1) {
       // Dummy first section (renderer skips i=0)

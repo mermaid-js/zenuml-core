@@ -10,17 +10,12 @@ import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import type { Assignment } from "@/parser/Messages/Assignment";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import type { FragmentKind } from "./geometry";
-import { fragmentOf, type FragmentView } from "@/parser/fragmentOf";
+import {
+  fragmentOf,
+  type FragmentView,
+  type FragmentSection,
+} from "@/parser/fragmentOf";
 import type { RootContextNode, BlockNode, StatNode } from "@/parser/AntlrTypes";
-
-export interface FragmentSectionInfo {
-  /** if / else if / else (alt); try / catch / finally (tcf). Unset for single-block fragments, whose guard lives on the fragment. */
-  guardKeyword?: string;
-  /** Guard text: the condition of if / else if, the exception of catch. */
-  condition?: string;
-  /** The parse tree block node for this section (used for inner statement key lookups) */
-  blockNode: BlockNode | undefined;
-}
 
 export interface StatementInfo {
   key: string;
@@ -39,7 +34,7 @@ export interface StatementInfo {
   fragmentHeaderLabel?: string;
   guardKeyword?: string;
   /** For fragments: section info (for alt/tcf with multiple sections) */
-  fragmentSections?: FragmentSectionInfo[];
+  fragmentSections?: FragmentSection[];
   /** Inline comment text (e.g. // String line) */
   comment?: string;
   /** The ANTLR parse tree node — needed for local participant extraction */
@@ -249,20 +244,30 @@ function walkBlock(
     // so the SVG walk skips them too instead of inventing a spurious Loop (#367).
     const view = fragmentOf(stat);
     if (!view) continue;
-    const fragmentInfo = extractFragmentInfo(view);
+    const [first] = view.sections;
+    const label =
+      view.kind === "ref"
+        ? view.context.getFormattedText?.() || ""
+        : view.kind === "tcf" ||
+            (view.kind === "alt" && first?.guardKeyword !== "if")
+          ? ""
+          : (first?.condition ?? "");
     results.push({
       ...base,
       kind: "fragment",
       from: currentOrigin,
       to: "",
-      label: fragmentInfo.label,
+      label,
       isSelf: false,
       hasBlock: false,
-      fragmentKind: fragmentInfo.fragmentKind,
-      fragmentLabel: fragmentInfo.label,
-      fragmentHeaderLabel: fragmentInfo.headerLabel,
-      guardKeyword: fragmentInfo.guardKeyword,
-      fragmentSections: fragmentInfo.sections,
+      fragmentKind: view.kind,
+      fragmentLabel: label,
+      fragmentHeaderLabel: view.heading,
+      guardKeyword:
+        view.sections.length === 1 && view.kind !== "alt" && view.kind !== "tcf"
+          ? first?.guardKeyword
+          : undefined,
+      fragmentSections: view.sections,
       comment,
       statNode: stat,
       senderOccurrenceDepth: depthAt(currentOrigin),
@@ -278,51 +283,6 @@ function walkBlock(
   }
 
   return results;
-}
-
-interface FragmentExtract {
-  headerLabel?: string;
-  fragmentKind: FragmentKind;
-  label: string;
-  guardKeyword?: string;
-  sections: FragmentSectionInfo[];
-}
-
-function extractFragmentInfo(view: FragmentView): FragmentExtract {
-  switch (view.kind) {
-    case "ref":
-      return {
-        fragmentKind: "ref",
-        label: view.context.getFormattedText?.() || "",
-        sections: [],
-      };
-
-    case "alt":
-    case "tcf": {
-      const [first] = view.sections;
-      return {
-        fragmentKind: view.kind,
-        label: first?.guardKeyword === "if" ? (first.condition ?? "") : "",
-        sections: view.sections.map((section) => ({
-          guardKeyword: section.guardKeyword,
-          condition: section.condition,
-          blockNode: section.block,
-        })),
-      };
-    }
-
-    default: {
-      const [section] = view.sections;
-      const label = section.condition ?? "";
-      return {
-        fragmentKind: view.kind,
-        headerLabel: view.context.atom?.()?.getFormattedText?.(),
-        label,
-        guardKeyword: section.guardKeyword,
-        sections: [{ blockNode: section.block }],
-      };
-    }
-  }
 }
 
 function blockLength(block: BlockNode): number {

@@ -31,6 +31,7 @@ export interface FragmentView {
   context: any;
   /** Section blocks in source order. Empty for `ref`. */
   sections: FragmentSection[];
+  heading?: string;
 }
 
 const guard = (context: any) => context?.parExpr?.()?.condition?.();
@@ -66,7 +67,7 @@ const MULTI_SECTION = {
   ],
 } as const;
 
-export function fragmentOf(stat: StatNode): FragmentView | null {
+function readFragment(stat: StatNode): FragmentView | null {
   for (const kind of SINGLE_BLOCK_FRAGMENT_KINDS) {
     const context: any = stat[kind]?.();
     if (!context) continue;
@@ -76,6 +77,7 @@ export function fragmentOf(stat: StatNode): FragmentView | null {
       kind,
       context,
       sections: [section(context, true, keyword, guard)],
+      heading: context.atom?.()?.getFormattedText?.(),
     };
   }
 
@@ -97,4 +99,11 @@ export function fragmentOf(stat: StatNode): FragmentView | null {
 
   const context = stat.ref?.();
   return context ? { kind: "ref", context, sections: [] } : null;
+}
+
+const fragments = new WeakMap<StatNode, FragmentView | null>();
+
+export function fragmentOf(stat: StatNode): FragmentView | null {
+  if (!fragments.has(stat)) fragments.set(stat, readFragment(stat));
+  return fragments.get(stat) ?? null;
 }

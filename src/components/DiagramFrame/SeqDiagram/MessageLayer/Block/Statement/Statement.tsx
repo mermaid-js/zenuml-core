@@ -1,5 +1,5 @@
-import { FragmentMultiSection } from "./Fragment/FragmentMultiSection";
-import { FragmentSingleBlock } from "./Fragment/FragmentSingleBlock";
+import { FragmentBody } from "./Fragment/FragmentBody";
+import { fragmentOf } from "@/parser/fragmentOf";
 import { FragmentRef } from "./Fragment/FragmentRef";
 import { Creation } from "./Creation/Creation";
 import { Interaction } from "./Interaction/Interaction";
@@ -8,7 +8,6 @@ import { Divider } from "./Divider/Divider";
 import { Return } from "./Return/Return";
 import Comment from "../../../../../Comment/Comment";
 import { cn } from "@/utils";
-import { SINGLE_BLOCK_FRAGMENT_KINDS } from "@/positioning/vertical/StatementTypes";
 import { useMemo } from "react";
 
 export const Statement = (props: {
@@ -35,20 +34,16 @@ export const Statement = (props: {
     number: props.number,
   };
 
-  const singleBlockKind = SINGLE_BLOCK_FRAGMENT_KINDS.find((kind) =>
-    props.context[kind](),
-  );
-  if (singleBlockKind) {
-    return <FragmentSingleBlock {...subProps} kind={singleBlockKind} />;
+  const fragment = fragmentOf(props.context);
+  if (fragment) {
+    return fragment.kind === "ref" ? (
+      <FragmentRef {...subProps} />
+    ) : (
+      <FragmentBody key={fragment.kind} fragment={fragment} {...subProps} />
+    );
   }
 
   switch (true) {
-    case Boolean(props.context.alt()):
-      return <FragmentMultiSection key="alt" kind="alt" {...subProps} />;
-    case Boolean(props.context.tcf()):
-      return <FragmentMultiSection key="tcf" kind="tcf" {...subProps} />;
-    case Boolean(props.context.ref()):
-      return <FragmentRef {...subProps} />;
     case Boolean(props.context.creation()):
       return <Creation {...subProps} />;
     case Boolean(props.context.message()):
