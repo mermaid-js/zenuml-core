@@ -1,13 +1,4 @@
-/**
- * Participant-collection handlers shared by both parse-tree walkers:
- *  - the ANTLR listener in `ToCollector.ts` (production renderer);
- *  - the Langium facade visitor in `parser-langium/facade/visitors.ts` (LSP).
- *
- * The Langium facade exposes the same duck-typed API as the ANTLR contexts
- * (`name()`, `getFormattedText()`, `start.start`, `Owner()`, `Assignee()` ...),
- * so every handler body runs unchanged on both trees. Each walker keeps only
- * its own traversal (and blind-mode handling) and calls these functions with
- * its `CollectState`.
+/** Participant collection for the listener in `ToCollector.ts`.
  *
  * Rules:
  * 1. Later declaration wins
@@ -16,8 +7,7 @@
 import { Participants, type Position } from "./Participants";
 import { stereotypeName } from "./stereotypeName";
 
-// Parse-tree contexts reach the handlers as ANTLR-generated classes (or their
-// Langium facade twins) whose prototype augmentations (Owner, From, getComment,
+// Parse-tree contexts reach the handlers as ANTLR-generated classes whose prototype augmentations (Owner, From, getComment,
 // ...) are not visible to TypeScript (see AntlrTypes.AugmentedContext), so they
 // are typed loosely at this boundary.
 type Ctx = any;

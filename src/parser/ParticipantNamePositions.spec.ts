@@ -1,28 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { RootContext as AntlrRootContext } from "@/parser";
 import ToCollector from "@/parser/ToCollector";
-import {
-  LangiumToCollector,
-  RootContext as LangiumRootContext,
-} from "@/parser-langium/compat";
 
 // `GetNamePositions` lists every occurrence of a participant's name token.
 // Rename uses it; `GetPositions` keeps the display (label) ranges used by
 // inline canvas editing. Both collectors must record the same ranges.
-const engines = [
-  {
-    engine: "ANTLR",
-    collect: (code: string) =>
-      ToCollector.getParticipants(AntlrRootContext(code)),
-  },
-  {
-    engine: "Langium",
-    collect: (code: string) =>
-      LangiumToCollector.getParticipants(LangiumRootContext(code)),
-  },
-];
 
-describe.each(engines)("GetNamePositions ($engine)", ({ collect }) => {
+describe("GetNamePositions", () => {
+  const collect = (code: string) =>
+    ToCollector.getParticipants(AntlrRootContext(code));
   const names = (code: string, name: string) => {
     const ranges = [...(collect(code).GetNamePositions(name) ?? [])];
     return ranges

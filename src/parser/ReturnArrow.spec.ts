@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import sequenceParser from "@/generated-parser/sequenceParser";
-import { RootContext as langiumRoot } from "@/parser-langium/compat";
-import { StatContext as LangiumStat } from "@/parser-langium/facade/nodes";
 import { renderToSvg } from "@/svg/renderToSvg";
 import { planHeaderRecovery } from "./headerRecovery";
 import { parse } from "./index";
@@ -36,20 +34,12 @@ function statements(root: any, Stat: any): string[] {
   return out;
 }
 
-const PARSERS = [
-  [
-    "ANTLR",
-    (code: string) => parse(code).rootContext,
-    sequenceParser.StatContext,
-  ],
-  ["Langium", (code: string) => langiumRoot(code), LangiumStat],
-] as const;
-
 const inBlock = (...lines: string[]) =>
   `A.m() {\n${lines.map((l) => `  ${l}`).join("\n")}\n}`;
 
-describe.each(PARSERS)("return on one line (%s)", (_name, root, Stat) => {
-  const read = (code: string) => statements(root(code), Stat);
+describe("return on one line", () => {
+  const read = (code: string) =>
+    statements(parse(code).rootContext, sequenceParser.StatContext);
 
   describe("new readings", () => {
     it("return B->A: msg is an async return", () => {

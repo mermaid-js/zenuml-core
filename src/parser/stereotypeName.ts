@@ -1,4 +1,12 @@
-import type { NameContext, StereotypeContext } from "./ir/contract";
+interface NameContext {
+  getFormattedText(): string;
+  start: { start: number };
+  stop: { stop: number } | null;
+}
+
+interface StereotypeContext {
+  name(): NameContext[];
+}
 
 /**
  * The words of a `<<stereotype>>`, in source order. Empty for a bare `<<`,
