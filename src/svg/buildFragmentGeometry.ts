@@ -41,6 +41,7 @@ export function buildFragmentGeometry(
   commentYBase?: number,
 ): BuildFragmentResult | null {
   const statNode = info.statNode!;
+  const fragment = info.fragment!;
   const frame = contextFrame(statNode, coordinates);
   const fragWidth =
     frame.left && frame.right
@@ -50,11 +51,11 @@ export function buildFragmentGeometry(
 
   // Build section geometry for multi-section fragments (alt, tcf)
   const sections: FragmentSectionGeometry[] = [];
-  if (info.fragmentSections && info.fragmentSections.length > 1) {
+  if (fragment.sections.length > 1) {
     // For multi-section fragments, compute section positions from inner block coordinates
     let sectionY = coord.top;
-    for (let i = 0; i < info.fragmentSections.length; i++) {
-      const section = info.fragmentSections[i];
+    for (let i = 0; i < fragment.sections.length; i++) {
+      const section = fragment.sections[i];
       const first = section.block?.stat?.()?.[0];
       const key = i > 0 && createStatementKey(first);
       const inner = key
@@ -62,13 +63,13 @@ export function buildFragmentGeometry(
         : undefined;
       if (inner) {
         const guardHeight = sectionGuardHeight(
-          info.fragmentKind === "alt" ? "alt" : "tcf",
+          fragment.kind === "alt" ? "alt" : "tcf",
         );
         sectionY = inner.top - guardHeight - SECTION_SEPARATOR_HEIGHT - 8;
       }
 
       const sectionHeight =
-        i < info.fragmentSections.length - 1
+        i < fragment.sections.length - 1
           ? 0 // Height computed by renderer from next section's Y
           : coord.top + coord.height - sectionY;
 
@@ -89,8 +90,8 @@ export function buildFragmentGeometry(
   // The par block has a flat list of statements; add separator sections so the renderer
   // draws lines between them. The renderer iterates from sections[1] onwards, drawing
   // a separator line at each section.y, so we need a dummy first section + one per divider.
-  if (info.fragmentKind === "par" && sections.length === 0) {
-    const parBlock = info.fragmentSections?.[0]?.block;
+  if (fragment.kind === "par" && sections.length === 0) {
+    const parBlock = fragment.sections[0]?.block;
     const innerStats = parBlock?.stat?.() || [];
     if (innerStats.length > 1) {
       // Dummy first section (renderer skips i=0)
@@ -133,12 +134,15 @@ export function buildFragmentGeometry(
 
   return {
     fragment: {
-      kind: info.fragmentKind!,
-      headerLabel: info.fragmentHeaderLabel,
-      label: info.fragmentLabel || "",
-      guardKeyword: info.guardKeyword,
-      labelWidth: info.fragmentLabel
-        ? measureSvgFragmentLabelWidth(resolveEmojiInText(info.fragmentLabel))
+      kind: fragment.kind,
+      headerLabel: fragment.heading,
+      label: fragment.label || "",
+      guardKeyword:
+        fragment.kind === "loop"
+          ? fragment.sections[0]?.guardKeyword
+          : undefined,
+      labelWidth: fragment.label
+        ? measureSvgFragmentLabelWidth(resolveEmojiInText(fragment.label))
         : undefined,
       x: fragX,
       y: coord.top,

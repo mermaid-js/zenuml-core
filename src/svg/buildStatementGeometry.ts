@@ -195,7 +195,7 @@ function addFragment(
   verticalCoordinates: VerticalCoordinates,
   commentObj: CommentClass | undefined,
 ): void {
-  if (!info.fragmentKind) return;
+  if (!info.fragment) return;
   const { coord, adjust } = ctx;
   const fragmentResult = buildFragmentGeometry(
     info,
@@ -219,7 +219,9 @@ function addFragment(
  * Block child count: how many direct children each parent number has.
  * Used to compute assignment return seq numbers (e.g. block with 3 children → return is N.4)
  */
-function countBlockChildren(statements: readonly StatementInfo[]): Map<string, number> {
+function countBlockChildren(
+  statements: readonly StatementInfo[],
+): Map<string, number> {
   const blockChildCount = new Map<string, number>();
   for (const s of statements) {
     if (s.number) {

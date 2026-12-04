@@ -10,8 +10,7 @@ import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import type { Assignment } from "@/parser/Messages/Assignment";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
-import type { FragmentKind } from "./geometry";
-import { type FragmentView, type FragmentSection } from "@/parser/fragmentOf";
+import { type FragmentView } from "@/parser/fragmentOf";
 import type { RootContextNode, BlockNode, StatNode } from "@/parser/AntlrTypes";
 
 export interface StatementInfo {
@@ -24,14 +23,8 @@ export interface StatementInfo {
   /** Whether this statement has a block body (creates an occurrence on the target) */
   hasBlock: boolean;
   assignment?: Assignment;
-  /** For fragments: specific fragment type */
-  fragmentKind?: FragmentKind;
-  /** For fragments: condition/label text */
-  fragmentLabel?: string;
-  fragmentHeaderLabel?: string;
-  guardKeyword?: string;
-  /** For fragments: section info (for alt/tcf with multiple sections) */
-  fragmentSections?: FragmentSection[];
+  /** Shared fragment data, including its comments' source context. */
+  fragment?: FragmentView;
   /** Inline comment text (e.g. // String line) */
   comment?: string;
   /** The ANTLR parse tree node — needed for local participant extraction */
@@ -205,28 +198,13 @@ function walkBlock(
     // `[rocket]`). The HTML renderer drops these (Statement.tsx renders nothing),
     // so the SVG walk skips them too instead of inventing a spurious Loop (#367).
     const view = scene.fragment;
-    const [first] = view.sections;
-    const label =
-      view.kind === "ref"
-        ? view.context.getFormattedText?.() || ""
-        : view.kind === "tcf" ||
-            (view.kind === "alt" && first?.guardKeyword !== "if")
-          ? ""
-          : (first?.condition ?? "");
     results.push({
       ...base,
       kind: "fragment",
       from: currentOrigin,
       to: "",
-      label,
-      fragmentKind: view.kind,
-      fragmentLabel: label,
-      fragmentHeaderLabel: view.heading,
-      guardKeyword:
-        view.sections.length === 1 && view.kind !== "alt" && view.kind !== "tcf"
-          ? first?.guardKeyword
-          : undefined,
-      fragmentSections: view.sections,
+      label: view.label,
+      fragment: view,
       statNode: stat,
       senderOccurrenceDepth: depthAt(currentOrigin),
     });

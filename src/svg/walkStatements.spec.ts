@@ -5,7 +5,8 @@ import { statementInfosOf, walkStatements } from "./walkStatements";
 function spuriousLoops(dsl: string): number {
   const root = RootContext(dsl) as any;
   return walkStatements(root).filter(
-    (s) => s.kind === "fragment" && s.fragmentKind === "loop" && s.label === "",
+    (s) =>
+      s.kind === "fragment" && s.fragment?.kind === "loop" && s.label === "",
   ).length;
 }
 
@@ -25,7 +26,7 @@ describe("walkStatements — stray icon tokens do not create spurious Loop fragm
   it("still emits a real Loop fragment for a genuine while/loop", () => {
     const root = RootContext("while(x) {\n  A.m()\n}") as any;
     const loops = walkStatements(root).filter(
-      (s) => s.kind === "fragment" && s.fragmentKind === "loop",
+      (s) => s.kind === "fragment" && s.fragment?.kind === "loop",
     );
     expect(loops.length).toBe(1);
     expect(loops[0].label).toBe("x");
@@ -36,7 +37,7 @@ describe("walkStatements — fragment sections carry structured guards", () => {
   const guardsOf = (dsl: string) =>
     walkStatements(RootContext(dsl) as any)
       .find((s) => s.kind === "fragment")
-      ?.fragmentSections?.map((s) => [s.guardKeyword, s.condition]);
+      ?.fragment?.sections.map((s) => [s.guardKeyword, s.condition]);
 
   it("alt keeps the two-word else-if keyword apart from its condition", () => {
     expect(

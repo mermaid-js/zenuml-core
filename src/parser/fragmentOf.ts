@@ -32,6 +32,8 @@ export interface FragmentView {
   /** Section blocks in source order. Empty for `ref`. */
   sections: FragmentSection[];
   heading?: string;
+  /** Raw reference text or the leading condition used in the SVG labels. */
+  label: string;
 }
 
 const guard = (context: any) => context?.parExpr?.()?.condition?.();
@@ -73,10 +75,12 @@ function readFragment(stat: StatNode): FragmentView | null {
     if (!context) continue;
     const keyword =
       kind === "loop" ? context.WHILE?.()?.getText?.() : undefined;
+    const main = section(context, true, keyword, guard);
     return {
       kind,
       context,
-      sections: [section(context, true, keyword, guard)],
+      label: main.condition ?? "",
+      sections: [main],
       heading: context.atom?.()?.getFormattedText?.(),
     };
   }
@@ -94,11 +98,24 @@ function readFragment(stat: StatNode): FragmentView | null {
           : [];
       },
     );
-    return { kind, context, sections };
+    const first = sections[0];
+    return {
+      kind,
+      context,
+      sections,
+      label: first?.guardKeyword === "if" ? (first.condition ?? "") : "",
+    };
   }
 
   const context = stat.ref?.();
-  return context ? { kind: "ref", context, sections: [] } : null;
+  return context
+    ? {
+        kind: "ref",
+        context,
+        sections: [],
+        label: context.getFormattedText?.() ?? "",
+      }
+    : null;
 }
 
 const fragments = new WeakMap<StatNode, FragmentView | null>();

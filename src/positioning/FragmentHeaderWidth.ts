@@ -61,8 +61,8 @@ export const fragmentMinimumWidth = (
   infos: readonly import("@/svg/walkStatements").StatementInfo[],
   coordinates: Coordinates,
   enableNumbering: boolean,
-  headerLabel = own.fragmentHeaderLabel ??
-    fragmentHeaderLabel(own.fragmentKind!),
+  headerLabel = own.fragment?.heading ??
+    fragmentHeaderLabel(own.fragment?.kind ?? ""),
   headerNumber = own.number,
 ) => {
   const participants = coordinates.orderedParticipantNames();
@@ -74,8 +74,9 @@ export const fragmentMinimumWidth = (
   const ownLeft = leftEdge(own);
   let width = FRAGMENT_MIN_WIDTH;
   for (const info of infos) {
+    const fragment = info.fragment;
     if (
-      info.kind !== "fragment" ||
+      !fragment ||
       (info !== own && !info.number?.startsWith(`${own.number}.`))
     )
       continue;
@@ -89,14 +90,14 @@ export const fragmentMinimumWidth = (
           ownLeft +
           (info.depth - own.depth) * FRAGMENT_PADDING_X;
     const minimum = fragmentLabelMinimum(
-      info.fragmentKind!,
+      fragment.kind,
       info === own
         ? headerLabel
-        : (info.fragmentHeaderLabel ?? fragmentHeaderLabel(info.fragmentKind!)),
+        : (fragment.heading ?? fragmentHeaderLabel(fragment.kind)),
       enableNumbering ? number : undefined,
-      info.fragmentLabel,
-      info.guardKeyword,
-      info.fragmentSections ?? [],
+      fragment.label,
+      fragment.sections[0]?.guardKeyword,
+      fragment.sections,
     );
     width = Math.max(width, minimum + inset);
   }

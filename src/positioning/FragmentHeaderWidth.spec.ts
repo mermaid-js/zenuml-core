@@ -23,7 +23,7 @@ opt {
     const rootContext = RootContext(code);
     const coordinates = new Coordinates(rootContext, stubWidthProvider);
     const infos = walkStatements(rootContext);
-    const opt = infos.find((info) => info.fragmentKind === "opt")!;
+    const opt = infos.find((info) => info.fragment?.kind === "opt")!;
 
     expect(fragmentMinimumWidth(opt, infos, coordinates, false)).toBe(
       fragmentGuardWidth(label, fragmentGuardKeyword("loop")) +
