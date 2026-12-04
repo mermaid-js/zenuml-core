@@ -10,11 +10,11 @@ import {
   participantHasIcon,
   type IParticipantModel,
 } from "@/parser/IParticipantModel";
-import type { HeadNode } from "@/parser/AntlrTypes";
+import type { groupScene } from "@/parser/groupScene";
+import { GROUP_MARGIN, groupBounds } from "@/positioning/groupBounds";
 import { MARGIN, MIN_PARTICIPANT_WIDTH } from "@/positioning/Constants";
 import { TextType } from "@/positioning/Coordinate";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
-import { GroupContext, Participants } from "@/parser";
 import type {
   ParticipantGeometry,
   LifelineGeometry,
@@ -121,31 +121,6 @@ export function buildLifelines(
   }));
 }
 
-/** One `group` block from the DSL: its name ("" when unnamed) and members. */
-export interface GroupSpec {
-  name: string;
-  participantNames: string[];
-}
-
-/**
- * The `group` blocks of a diagram, in DSL order, read from the parse tree the
- * same way the HTML renderer's LifeLineLayer does. Unnamed groups are kept:
- * the parser gives them no groupId, so grouping by groupId would drop them.
- */
-export function collectGroupSpecs(
-  head: HeadNode | null | undefined,
-): GroupSpec[] {
-  return (head?.children ?? [])
-    .filter((c) => c instanceof GroupContext)
-    .map((g: any) => ({
-      // getFormattedText is installed on every context in src/parser/index.ts
-      name: g.name()?.getFormattedText() ?? "",
-      participantNames: Participants(g)
-        .Array()
-        .map((e: { name: string }) => e.name),
-    }));
-}
-
 /**
  * Build group geometry, one group per `group` block.
  * Each group gets a bounding box from leftmost to rightmost participant,
@@ -154,35 +129,24 @@ export function collectGroupSpecs(
 export function buildGroups(
   participants: ParticipantGeometry[],
   diagramHeight: number,
-  groupSpecs: GroupSpec[],
+  groupSpecs: ReturnType<typeof groupScene>[],
 ): GroupGeometry[] {
-  // Group outline extends 2px outside the participant bounding box on each side.
-  const GROUP_OUTLINE_MARGIN = -2;
-
   const byName = new Map(participants.map((p) => [p.name, p]));
   const groups: GroupGeometry[] = [];
   for (const spec of groupSpecs) {
-    const members = spec.participantNames
-      .map((n) => byName.get(n))
-      .filter((p): p is ParticipantGeometry => p !== undefined);
-    if (members.length === 0) continue;
-
-    // Find bounding box from leftmost to rightmost participant
-    let minLeft = Infinity;
-    let maxRight = -Infinity;
     let minY = Infinity;
-    for (const m of members) {
-      const left = m.x - m.width / 2;
-      const right = m.x + m.width / 2;
-      if (left < minLeft) minLeft = left;
-      if (right > maxRight) maxRight = right;
-      if (m.y < minY) minY = m.y;
-    }
-
-    // Group box: from leftmost participant left edge to rightmost participant right edge,
-    // with a small margin inset (matching HTML's outline positioning).
-    const x = minLeft + GROUP_OUTLINE_MARGIN;
-    const width = maxRight - minLeft - 2 * GROUP_OUTLINE_MARGIN;
+    const bounds = groupBounds(spec.members, (name) => {
+      const participant = byName.get(name);
+      if (!participant) return;
+      if (participant.y < minY) minY = participant.y;
+      return {
+        left: participant.x - participant.width / 2,
+        right: participant.x + participant.width / 2,
+      };
+    });
+    if (!bounds) continue;
+    const x = bounds.left - GROUP_MARGIN;
+    const width = bounds.right - bounds.left + 2 * GROUP_MARGIN;
     // The HTML group container starts at the top of the content region and uses an
     // absolutely-positioned title strip, so the outer outline should stop at the
     // content bottom rather than adding a separate header band to its height.

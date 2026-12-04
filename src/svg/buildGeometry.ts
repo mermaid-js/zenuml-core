@@ -1,3 +1,4 @@
+import { groupScenes } from "@/parser/groupScene";
 /**
  * Builds DiagramGeometry from parser output + positioning engine.
  * Pure function — no DOM, no React, no side effects.
@@ -23,7 +24,6 @@ import {
   buildParticipants,
   buildLifelines,
   buildGroups,
-  collectGroupSpecs,
 } from "./buildParticipantGeometry";
 import { buildMessages } from "./buildStatementGeometry";
 
@@ -221,7 +221,7 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   const groups = buildGroups(
     participants,
     diagramHeight,
-    collectGroupSpecs(rootContext?.head?.()),
+    groupScenes(rootContext?.head?.()),
   );
 
   return {

@@ -1,18 +1,17 @@
-import { Participants } from "@/parser";
+import { groupScene } from "@/parser/groupScene";
+import {
+  GROUP_MARGIN,
+  GROUP_STROKE_WIDTH,
+  GROUP_HALF_STROKE as GROUP_SW2,
+  GROUP_DASH_ARRAY,
+  groupBounds,
+} from "@/positioning/groupBounds";
 import { LifeLine } from "./LifeLine";
 import { useAtomValue } from "jotai";
 import { coordinatesAtom, diagramElementAtom } from "@/store/Store";
 import { useRef, useState, useLayoutEffect, useCallback } from "react";
 
-// Constants — match SVG renderer's group.ts stroke model
-const LIFELINE_GROUP_OUTLINE_MARGIN = 2;
-const GROUP_STROKE_WIDTH = 1;
-const GROUP_SW2 = GROUP_STROKE_WIDTH / 2; // 0.5
-const GROUP_DASH_ARRAY = "4 3";
 const GROUP_TITLE_LINE_HEIGHT = 19;
-
-// Must match SVG renderer's GROUP_OUTLINE_MARGIN (buildParticipantGeometry.ts)
-const SVG_GROUP_OUTLINE_MARGIN = 2;
 
 const GroupOutline = (props: {
   left: number;
@@ -60,7 +59,7 @@ export const LifeLineGroup = (props: {
 }) => {
   const coordinates = useAtomValue(coordinatesAtom);
   const diagramElement = useAtomValue(diagramElementAtom);
-  const entities: any[] = Participants(props.context).Array();
+  const { members: entities, name } = groupScene(props.context);
   const containerRef = useRef<HTMLDivElement>(null);
   const [overlayRect, setOverlayRect] = useState<{
     left: number;
@@ -69,41 +68,23 @@ export const LifeLineGroup = (props: {
     height: number;
   } | null>(null);
 
-  const entityNames = entities.map((e) => e.name);
-
   const measureOverlay = useCallback(() => {
     const el = containerRef.current;
-    if (!el || !diagramElement || entityNames.length === 0) return;
+    if (!el || !diagramElement || entities.length === 0) return;
 
-    // Find participant boxes from the diagram root (they may be in a different layer)
-    let minLeft = Infinity;
-    let maxRight = -Infinity;
-    for (const name of entityNames) {
-      const participantBox = diagramElement.querySelector(
-        `[data-lifeline-id="${CSS.escape(name)}"] .participant`,
-      ) as HTMLElement | null;
-      if (!participantBox) continue;
-      const r = participantBox.getBoundingClientRect();
-      // Hidden diagram (e.g. workbench SVG tab): boxes measure 0 wide.
-      // Keep the last good measurement; ResizeObserver re-measures on show.
-      if (r.width === 0) return;
-      if (r.left < minLeft) minLeft = r.left;
-      if (r.right > maxRight) maxRight = r.right;
-    }
-
-    if (!isFinite(minLeft) || !isFinite(maxRight)) return;
-
-    // Convert to container-relative coordinates
+    const measured = groupBounds(entities, (name) => {
+      const box = diagramElement
+        .querySelector(`[data-lifeline-id="${CSS.escape(name)}"] .participant`)
+        ?.getBoundingClientRect();
+      // A hidden diagram keeps the last good measurement until it reappears.
+      return box?.width === 0 ? null : box;
+    });
+    if (!measured) return;
     const containerRect = el.getBoundingClientRect();
-    const relMinLeft = minLeft - containerRect.left;
-    const relMaxRight = maxRight - containerRect.left;
-
-    // Match SVG renderer's group outline:
-    // SVG buildGroups: g.x = minLeft - 8, g.width = range + 16
-    // SVG renderGroup: rectX = g.x - sw2, rectW = g.width + sw
-    // So outline extends (SVG_GROUP_OUTLINE_MARGIN + sw2) beyond participant edges.
-    const outlineLeft = relMinLeft - SVG_GROUP_OUTLINE_MARGIN - GROUP_SW2;
-    const outlineRight = relMaxRight + SVG_GROUP_OUTLINE_MARGIN + GROUP_SW2;
+    const outlineLeft =
+      measured.left - containerRect.left - GROUP_MARGIN - GROUP_SW2;
+    const outlineRight =
+      measured.right - containerRect.left + GROUP_MARGIN + GROUP_SW2;
     // SVG: rectY = g.y - sw - 0.5, where g.y = minY - 20 + 1.5
     // Relative to the container top, this should be -0.5px for sw=1,
     // so the top border sits above the title chip rather than under it.
@@ -128,7 +109,7 @@ export const LifeLineGroup = (props: {
       }
       return next;
     });
-  }, [diagramElement, entityNames.join(",")]);
+  }, [diagramElement, entities]);
 
   useLayoutEffect(() => {
     // Defer to allow participant boxes to render in the other layer
@@ -148,12 +129,9 @@ export const LifeLineGroup = (props: {
 
   if (entities.length <= 0) return null;
   // groupLeft is the logical position used for child lifeline positioning
-  const groupLeft =
-    coordinates.left(entities[0].name) + LIFELINE_GROUP_OUTLINE_MARGIN;
+  const groupLeft = coordinates.left(entities[0].name) + GROUP_MARGIN;
   const right =
-    coordinates.right(entities[entities.length - 1].name) -
-    LIFELINE_GROUP_OUTLINE_MARGIN;
-  const name = props.context?.name()?.getFormattedText();
+    coordinates.right(entities[entities.length - 1].name) - GROUP_MARGIN;
   return (
     <div
       ref={containerRef}
@@ -195,7 +173,10 @@ export const LifeLineGroup = (props: {
               : {}),
           }}
         >
-          <span className="text-skin-lifeline-group-name" style={{ fontSize: '13px', fontWeight: 400 }}>
+          <span
+            className="text-skin-lifeline-group-name"
+            style={{ fontSize: "13px", fontWeight: 400 }}
+          >
             {name}
           </span>
         </div>
