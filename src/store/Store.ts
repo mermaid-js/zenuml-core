@@ -38,6 +38,7 @@ export const enum RenderMode {
 export const codeAtom = atom("");
 /** A monotonically increasing request id observed after React commits. */
 export const renderRevisionAtom = atom(0);
+export const committedRenderRevisionAtom = atom(0);
 
 /**
  * `enableWritingAnimation` (ADR 0009). Experimental, off by default. While

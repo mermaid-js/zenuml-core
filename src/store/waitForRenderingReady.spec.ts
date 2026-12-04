@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createStore } from "jotai";
 import { waitForRenderingReady } from "./waitForRenderingReady";
-import { codeAtom, lifelineReadyAtom, renderingReadyAtom } from "./Store";
+import {
+  codeAtom,
+  committedRenderRevisionAtom,
+  lifelineReadyAtom,
+  renderingReadyAtom,
+} from "./Store";
 
 /**
- * Counts subscriptions to renderingReadyAtom on a real store, so a leak is
+ * Counts subscriptions made by the readiness wait on a real store, so a leak is
  * observable without mounting React (ZenUml.doRender cannot be driven to
  * completion outside a browser — see the skipped render test in core.spec.ts).
  */
@@ -13,7 +18,6 @@ function trackReadySubscriptions(store: ReturnType<typeof createStore>) {
   const counts = { opened: 0, closed: 0 };
   store.sub = ((atom: unknown, listener: () => void) => {
     const off = originalSub(atom as never, listener);
-    if (atom !== renderingReadyAtom) return off;
     counts.opened++;
     return () => {
       counts.closed++;
@@ -100,6 +104,28 @@ describe("waitForRenderingReady", () => {
 
     expect(counts.opened).toBe(3);
     expect(counts.closed).toBe(3);
+  });
+
+  it("gates mounting and React commit independently and accepts a newer observed revision", async () => {
+    const store = createStore();
+    const counts = trackReadySubscriptions(store);
+    let resolved = false;
+    const done = waitForRenderingReady(
+      store,
+      () => store.set(codeAtom, "A.method() { B.reply() }"),
+      2,
+      true,
+    ).then(() => {
+      resolved = true;
+    });
+    store.set(lifelineReadyAtom, ["A", "B"]);
+    store.set(committedRenderRevisionAtom, 1);
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+    store.set(committedRenderRevisionAtom, 3);
+    await done;
+    expect(resolved).toBe(true);
+    expect(counts).toEqual({ opened: 1, closed: 1 });
   });
 
   it("stops notifying after it has resolved", async () => {

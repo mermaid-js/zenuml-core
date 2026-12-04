@@ -20,6 +20,7 @@ import {
   onThemeChangeAtom,
   RenderMode,
   renderCodeAtom,
+  committedRenderRevisionAtom,
   renderRevisionAtom,
   stickyOffsetAtom,
   themeAtom,
@@ -47,7 +48,7 @@ import { createRoot } from "react-dom/client";
 import { StrictMode, useLayoutEffect } from "react";
 import type { PropsWithChildren } from "react";
 import { flushSync } from "react-dom";
-import { createStore, Provider, useAtomValue } from "jotai";
+import { createStore, Provider, useAtomValue, useSetAtom } from "jotai";
 import type { WritableAtom } from "jotai";
 import { SeqDiagram } from "./components/DiagramFrame/SeqDiagram/SeqDiagram.tsx";
 export { renderToSvg } from "./svg/renderToSvg";
@@ -68,13 +69,12 @@ import type { ExportOptions } from "./exportBackground";
 import type { RenderSurface } from "./surface";
 import type { DiagramPalette } from "./surface";
 
-const RenderCommit = ({
-  onCommit,
-}: {
-  onCommit: (revision: number) => void;
-}) => {
+const RenderCommit = () => {
   const revision = useAtomValue(renderRevisionAtom);
-  useLayoutEffect(() => onCommit(revision), [revision, onCommit]);
+  const acknowledge = useSetAtom(committedRenderRevisionAtom);
+  useLayoutEffect(() => {
+    acknowledge((previous) => Math.max(previous, revision));
+  }, [revision, acknowledge]);
   return null;
 };
 
@@ -317,8 +317,6 @@ export default class ZenUml implements IZenUml {
   private _lastRenderingCostMilliseconds = 0;
   private initialRender = true;
   private revision = 0;
-  private committedRevision = 0;
-  private commitWaiters = new Map<number, () => void>();
   private pendingRenders: {
     resolve: (value: IZenUml) => void;
     reject: (reason: unknown) => void;
@@ -354,7 +352,7 @@ export default class ZenUml implements IZenUml {
               (like DiagramFrame) will only work when they are descendants of an element with the
               .zenuml class. This provides scoped styling for the ZenUML library. */}
           <DiagramRoot>
-            <RenderCommit onCommit={this.onCommit} />
+            <RenderCommit />
             <ErrorBoundary>
               {naked ? <SeqDiagram /> : <DiagramFrame />}
             </ErrorBoundary>
@@ -362,21 +360,6 @@ export default class ZenUml implements IZenUml {
         </Provider>
       </StrictMode>,
     );
-  }
-
-  private onCommit = (revision: number): void => {
-    this.committedRevision = Math.max(this.committedRevision, revision);
-    for (const [id, resolve] of this.commitWaiters) {
-      if (id <= this.committedRevision) {
-        this.commitWaiters.delete(id);
-        resolve();
-      }
-    }
-  };
-
-  private waitForCommit(revision: number): Promise<void> {
-    if (this.committedRevision >= revision) return Promise.resolve();
-    return new Promise((resolve) => this.commitWaiters.set(revision, resolve));
   }
 
   render(
@@ -547,10 +530,7 @@ export default class ZenUml implements IZenUml {
         }
         this.store.set(renderRevisionAtom, revision);
       });
-    const ready = changed
-      ? waitForRenderingReady(this.store, beginRender)
-      : (beginRender(), Promise.resolve());
-    await Promise.all([this.waitForCommit(revision), ready]);
+    await waitForRenderingReady(this.store, beginRender, revision, changed);
     if (revision === this.revision) {
       this._lastRenderingCostMilliseconds = calculateCostTime(start);
     }
