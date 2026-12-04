@@ -228,7 +228,6 @@ export const ParticipantStylePanel = () => {
 
   const togglePicker = (picker: Picker) =>
     setOpenPicker((open) => (open === picker ? null : picker));
-  const closePicker = () => setOpenPicker(null);
   // Keyboard users keep their place: closing a picker by pick, clear or
   // Escape returns focus to the slot button that opened it.
   const focusSlot = (picker: Picker) =>
@@ -237,18 +236,20 @@ export const ParticipantStylePanel = () => {
         `[data-editor-slot="${picker}"] button[aria-label^="Set "]`,
       )
       ?.focus();
+  const closePicker = (picker?: Picker) => {
+    setOpenPicker(null);
+    if (picker) focusSlot(picker);
+  };
   const pick = (picker: Picker, updates: ParticipantUpdates) => {
     setPreview(null);
-    setOpenPicker(null);
-    focusSlot(picker);
+    closePicker(picker);
     applyStyle(updates);
   };
   // Escape anywhere in a slot or its picker closes only the picker (D11).
   const onPickerKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape" && openPicker) {
       e.stopPropagation();
-      closePicker();
-      focusSlot(openPicker);
+      closePicker(openPicker);
     }
   };
 
@@ -315,7 +316,6 @@ export const ParticipantStylePanel = () => {
             togglePicker={togglePicker}
             pick={pick}
             closePicker={closePicker}
-            focusSlot={focusSlot}
             onPickerKeyDown={onPickerKeyDown}
           />
 

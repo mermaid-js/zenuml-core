@@ -42,7 +42,6 @@ export const SlotBar = ({
   togglePicker,
   pick,
   closePicker,
-  focusSlot,
   onPickerKeyDown,
 }: {
   anchor: Anchor;
@@ -56,8 +55,7 @@ export const SlotBar = ({
   pickerRef: RefObject<HTMLDivElement | null>;
   togglePicker: (picker: Picker) => void;
   pick: (picker: Picker, updates: ParticipantUpdates) => void;
-  closePicker: () => void;
-  focusSlot: (picker: Picker) => void;
+  closePicker: (picker: Picker) => void;
   onPickerKeyDown: (e: React.KeyboardEvent) => void;
 }) => {
   const typeName = currentType
@@ -127,10 +125,7 @@ export const SlotBar = ({
     ({ picker, kind, value, label, clear, presence, style, glyph }) => {
       const select = (value: string | null) =>
         pick(picker, { [picker]: value });
-      const onClose = () => {
-        closePicker();
-        focusSlot(picker);
-      };
+      const onClose = () => closePicker(picker);
       return (
         <div key={picker} data-editor-slot={picker} onKeyDown={onPickerKeyDown}>
           <SplitSlot

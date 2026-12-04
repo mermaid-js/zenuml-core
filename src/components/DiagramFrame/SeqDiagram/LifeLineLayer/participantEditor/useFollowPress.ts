@@ -23,22 +23,18 @@ export function useFollowPress({
   // Outside click on a participant: the panel may re-render the diagram and
   // detach the clicked node before its click event fires, so the reselection
   // is deferred to pointerup and cancelled by any later interaction.
-  const interactionTokenRef = useRef(0);
-  const cancelPendingRef = useRef<(() => void) | null>(null);
-  const selectedRef = useRef(selected);
-  selectedRef.current = selected;
-  const diagramElementRef = useRef(diagramElement);
-  diagramElementRef.current = diagramElement;
+  const pending = useRef<AbortController | null>(null);
+  const latest = useRef({ selected, diagramElement, participantName });
+  latest.current = { selected, diagramElement, participantName };
   const cancelPending = () => {
-    interactionTokenRef.current++;
-    cancelPendingRef.current?.();
-    cancelPendingRef.current = null;
+    pending.current?.abort();
+    pending.current = null;
   };
   const setSelected = (next: string[]) => {
     cancelPending();
     setSelectedRaw(next);
   };
-  useEffect(() => () => cancelPendingRef.current?.(), []);
+  useEffect(() => () => pending.current?.abort(), []);
 
   // A press on a participant box can commit a focused draft (the focus
   // change blurs the field), and the commit can re-render the diagram and
@@ -48,34 +44,33 @@ export function useFollowPress({
   // own click, and selecting here too would toggle it back off.
   const followPress = (target: Element | null, hit: string) => {
     cancelPending();
-    const token = ++interactionTokenRef.current;
-    const onUp = () => {
-      const current = interactionTokenRef.current === token;
-      cancelPending();
-      if (
-        current &&
-        selectedRef.current[0] !== hit &&
-        !target?.isConnected &&
-        diagramElementRef.current?.querySelector(
-          `[data-participant-id="${hit}"]`,
-        )
-      ) {
-        setSelectedRaw([hit]);
-      }
-    };
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") cancelPending();
-    };
-    // These follow one press to its end; they are not click-away or Escape
-    // handlers for the editor.
-    document.addEventListener("pointerup", onUp, true);
-    document.addEventListener("pointercancel", cancelPending, true);
-    document.addEventListener("keydown", onKey, true);
-    cancelPendingRef.current = () => {
-      document.removeEventListener("pointerup", onUp, true);
-      document.removeEventListener("pointercancel", cancelPending, true);
-      document.removeEventListener("keydown", onKey, true);
-    };
+    const controller = new AbortController();
+    pending.current = controller;
+    const options = { capture: true, signal: controller.signal };
+    document.addEventListener(
+      "pointerup",
+      () => {
+        if (controller.signal.aborted) return;
+        cancelPending();
+        const { selected, diagramElement } = latest.current;
+        if (
+          selected[0] !== hit &&
+          !target?.isConnected &&
+          diagramElement?.querySelector(`[data-participant-id="${hit}"]`)
+        ) {
+          setSelectedRaw([hit]);
+        }
+      },
+      options,
+    );
+    document.addEventListener("pointercancel", cancelPending, options);
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === "Escape") cancelPending();
+      },
+      options,
+    );
   };
   const participantOf = (target: Element | null) =>
     target
@@ -97,15 +92,13 @@ export function useFollowPress({
   // A press on another participant no longer exits the editor (ADR 0002,
   // 2026-10-20): the click switches it. The press still needs following for
   // the replaced-node case above.
-  const participantNameRef = useRef(participantName);
-  participantNameRef.current = participantName;
   useEffect(() => {
     if (!isOpen) return;
     const onDown = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       const hit = participantOf(target);
-      if (!hit || hit === participantNameRef.current) return;
-      if (!diagramElementRef.current?.contains(target)) return;
+      if (!hit || hit === latest.current.participantName) return;
+      if (!latest.current.diagramElement?.contains(target)) return;
       followPress(target, hit);
     };
     document.addEventListener("pointerdown", onDown, true);
