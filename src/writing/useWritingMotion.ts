@@ -188,15 +188,6 @@ export function play(
       );
     }
   }
-  const wipe = (
-    el: Element | null | undefined,
-    delay: number,
-    duration: number,
-  ) =>
-    el?.animate(
-      [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
-      { duration, delay, easing: "linear", fill: "backwards" },
-    );
   for (const { key, delay, duration } of plan.reveals) {
     const el = elements.get(key);
     if (!key.startsWith("p:")) {
@@ -207,26 +198,23 @@ export function play(
           drawFragment(key, el, root, delay, duration)
         )
       ) {
-        wipe(el, delay, duration);
+        reveal(el, clipFrom("left"), delay, duration);
       }
       continue;
     }
     // Like handwriting: the name is written first, then a pen draws the
     // border around it. The label is the box's last child.
-    wipe(el?.lastElementChild, delay, Math.round(LABEL_SHARE * duration));
+    reveal(
+      el?.lastElementChild,
+      clipFrom("left"),
+      delay,
+      Math.round(LABEL_SHARE * duration),
+    );
     const strokeAt = delay + Math.round(STROKE_AT * duration);
     if (el) trace(key, el, root, delay, strokeAt, duration);
     // The lifeline draws down from the box once the border is closed.
     for (const line of linesOf(key)) {
-      line.animate(
-        [{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }],
-        {
-          duration,
-          delay: strokeAt + duration,
-          easing: "ease-out",
-          fill: "backwards",
-        },
-      );
+      reveal(line, clipFrom("top"), strokeAt + duration, duration, "ease-out");
     }
   }
 }
@@ -240,6 +228,22 @@ const clipFrom = (side: "left" | "right" | "top") => ({
         : "inset(0 0 100% 0)",
 });
 const CLIP_NONE = { clipPath: "inset(0 0 0 0)" };
+const FADE_IN = [{ opacity: 0 }, { opacity: 1 }];
+
+function reveal(
+  el: Element | null | undefined,
+  start: Keyframe | null,
+  delay: number,
+  duration: number,
+  easing = "linear",
+) {
+  el?.animate(start ? [start, CLIP_NONE] : FADE_IN, {
+    duration,
+    delay,
+    easing,
+    fill: "backwards",
+  });
+}
 
 /** Share of D after which a new message's label starts to be written. */
 const LABEL_AT = 0.5;
@@ -266,12 +270,13 @@ function drawArrow(el: HTMLElement, delay: number, duration: number) {
   const toRight = head.classList.contains("right-0");
   const reach = Math.max(0, message.getBoundingClientRect().width - 8);
   const from = toRight ? -reach : reach;
-  line.animate([clipFrom(toRight ? "left" : "right"), CLIP_NONE], {
-    duration,
+  reveal(
+    line,
+    clipFrom(toRight ? "left" : "right"),
     delay,
-    easing: "ease-out",
-    fill: "backwards",
-  });
+    duration,
+    "ease-out",
+  );
   head.animate(
     [
       { translate: `${from}px 0px`, opacity: 0, offset: 0 },
@@ -280,31 +285,23 @@ function drawArrow(el: HTMLElement, delay: number, duration: number) {
     ],
     { duration, delay, easing: "ease-out", fill: "backwards" },
   );
-  message
-    .querySelector(":scope > .name")
-    ?.animate([clipFrom("left"), CLIP_NONE], {
-      duration: Math.round(LABEL_SHARE * duration),
-      delay: delay + Math.round(LABEL_AT * duration),
-      easing: "linear",
-      fill: "backwards",
-    });
-  message
-    .querySelector(":scope > .message-number")
-    ?.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: Math.round(0.4 * duration),
-      delay,
-      easing: "linear",
-      fill: "backwards",
-    });
+  reveal(
+    message.querySelector(":scope > .name"),
+    clipFrom("left"),
+    delay + Math.round(LABEL_AT * duration),
+    Math.round(LABEL_SHARE * duration),
+  );
+  const arrival = Math.round(0.4 * duration);
+  reveal(
+    message.querySelector(":scope > .message-number"),
+    null,
+    delay,
+    arrival,
+  );
   message.parentElement
     ?.querySelectorAll(":scope > :not(.message)")
     .forEach((rest) =>
-      rest.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: Math.round(0.4 * duration),
-        delay: delay + Math.round(ARRIVE_AT * duration),
-        easing: "linear",
-        fill: "backwards",
-      }),
+      reveal(rest, null, delay + Math.round(ARRIVE_AT * duration), arrival),
     );
   return true;
 }
@@ -323,22 +320,16 @@ function drawFragment(
 ) {
   const frag = el.querySelector<HTMLElement>(":scope > .fragment");
   if (!frag) return false;
-  frag
-    .querySelector(":scope > .header")
-    ?.animate([clipFrom("left"), CLIP_NONE], {
-      duration,
-      delay,
-      easing: "ease-out",
-      fill: "backwards",
-    });
-  frag.querySelectorAll(":scope > :not(.header)").forEach((rest) =>
-    rest.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration,
-      delay: delay + duration,
-      easing: "linear",
-      fill: "backwards",
-    }),
+  reveal(
+    frag.querySelector(":scope > .header"),
+    clipFrom("left"),
+    delay,
+    duration,
+    "ease-out",
   );
+  frag
+    .querySelectorAll(":scope > :not(.header)")
+    .forEach((rest) => reveal(rest, null, delay + duration, duration));
   trace(
     key,
     frag,
