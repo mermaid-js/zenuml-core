@@ -3,13 +3,13 @@ import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import {
   coordinatesAtom,
   enableParticipantInsertionAtom,
+  codeAtom,
   rootContextAtom,
 } from "@/store/Store";
 import { insertParticipantIntoDsl } from "@/utils/participantInsertTransform";
 import { MARGIN } from "@/positioning/Constants";
 import { useAtomValue } from "jotai";
 import { useCan } from "@/store/interaction/useCan";
-import { codeAtom } from "@/store/Store";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 interface AnchorCoordinates {
@@ -190,6 +190,40 @@ export const ParticipantInsertControls = () => {
     height: BUTTON_SIZE,
   };
 
+  const renderInsertButton = (
+    left: number,
+    position: number,
+    testId: string,
+    title: string,
+    label = title,
+    key?: number,
+  ) => (
+    <div
+      key={key}
+      className="group absolute -translate-x-1/2"
+      style={{
+        left,
+        top: HIT_AREA_TOP,
+        width: HIT_AREA_SIZE,
+        height: HIT_AREA_SIZE,
+        pointerEvents: "auto",
+      }}
+    >
+      <button
+        type="button"
+        data-cap="insertParticipant"
+        data-testid={testId}
+        title={title}
+        aria-label={label}
+        className={insertButtonClass}
+        style={insertButtonStyle}
+        onClick={() => handleInsert(position)}
+      >
+        +
+      </button>
+    </div>
+  );
+
   return (
     <>
       <div
@@ -204,82 +238,32 @@ export const ParticipantInsertControls = () => {
           pointerEvents: "none",
         }}
       />
-      {prependAnchor !== null && (
-        <div
-          className="group absolute -translate-x-1/2"
-          style={{
-            left: prependAnchor,
-            top: HIT_AREA_TOP,
-            width: HIT_AREA_SIZE,
-            height: HIT_AREA_SIZE,
-            pointerEvents: "auto",
-          }}
-        >
-          <button
-            type="button"
-            data-cap="insertParticipant"
-            data-testid="participant-prepend-button"
-            title="Add participant"
-            aria-label="Add participant at the start"
-            className={insertButtonClass}
-            style={insertButtonStyle}
-            onClick={() => handleInsert(0)}
-          >
-            +
-          </button>
-        </div>
-      )}
-      {gapAnchors.map((left, index) => (
-        <div
-          key={index}
-          className="group absolute -translate-x-1/2"
-          style={{
-            left,
-            top: HIT_AREA_TOP,
-            width: HIT_AREA_SIZE,
-            height: HIT_AREA_SIZE,
-            pointerEvents: "auto",
-          }}
-        >
-          <button
-            type="button"
-            data-cap="insertParticipant"
-            data-testid={`participant-insert-button-${index}`}
-            title={`Insert participant between ${participantModels[index].name} and ${participantModels[index + 1].name}`}
-            aria-label={`Insert participant between ${participantModels[index].name} and ${participantModels[index + 1].name}`}
-            className={insertButtonClass}
-            style={insertButtonStyle}
-            onClick={() => handleInsert(index + 1)}
-          >
-            +
-          </button>
-        </div>
-      ))}
-      {appendAnchor !== null && (
-        <div
-          className="group absolute -translate-x-1/2"
-          style={{
-            left: appendAnchor,
-            top: HIT_AREA_TOP,
-            width: HIT_AREA_SIZE,
-            height: HIT_AREA_SIZE,
-            pointerEvents: "auto",
-          }}
-        >
-          <button
-            type="button"
-            data-cap="insertParticipant"
-            data-testid="participant-append-button"
-            title="Add participant"
-            aria-label="Add participant"
-            className={insertButtonClass}
-            style={insertButtonStyle}
-            onClick={() => handleInsert(participantModels.length)}
-          >
-            +
-          </button>
-        </div>
-      )}
+      {prependAnchor !== null &&
+        renderInsertButton(
+          prependAnchor,
+          0,
+          "participant-prepend-button",
+          "Add participant",
+          "Add participant at the start",
+        )}
+      {gapAnchors.map((left, index) => {
+        const label = `Insert participant between ${participantModels[index].name} and ${participantModels[index + 1].name}`;
+        return renderInsertButton(
+          left,
+          index + 1,
+          `participant-insert-button-${index}`,
+          label,
+          label,
+          index,
+        );
+      })}
+      {appendAnchor !== null &&
+        renderInsertButton(
+          appendAnchor,
+          participantModels.length,
+          "participant-append-button",
+          "Add participant",
+        )}
     </>
   );
 };

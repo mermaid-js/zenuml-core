@@ -1,3 +1,5 @@
+@use "legacy-theme";
+
 $fragmentBorderColor: rgba(4, 46, 110, 0.3);
 $nameBackgroundColor: rgba(4, 46, 110, 0.1);
 $labelTextColor: #032c72;
@@ -19,12 +21,7 @@ $dividerTextColor: #e28553;
         border: 1px solid $dividerBorderColor;
         color: $dividerTextColor;
       }
-      .left {
-        background: $dividerBackgroundColor;
-      }
-      .right {
-        background: $dividerBackgroundColor;
-      }
+      @include legacy-theme.divider-rails($dividerBackgroundColor);
     }
     .lifeline {
       .participant {
@@ -39,18 +36,7 @@ $dividerTextColor: #e28553;
       }
     }
     .message {
-      .name {
-        color: $messageLineColor;
-      }
-      border-bottom-color: $messageLineColor;
-      svg {
-        polyline {
-          stroke: $messageLineColor;
-        }
-        polyline.head {
-          fill: $messageLineColor;
-        }
-      }
+      @include legacy-theme.message-color($messageLineColor, $label: true);
     }
 
     .occurrence {

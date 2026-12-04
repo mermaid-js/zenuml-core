@@ -136,14 +136,6 @@ export const GapHandleZone = (props: {
   const canUseMenuItem = menuOpen && dividerInsertionEnabled;
   // P2: the menu stays mounted for its 120 ms exit animation.
   const menuPresence = usePopoverPresence(canUseMenuItem);
-  // Gate B (ADR 0002, P3): a press on the zone creates a message or opens
-  // the divider menu. While this zone's menu is open the zone is the menu's
-  // active surface, so a press inside it does not close the menu.
-  const zoneCapProps = {
-    "data-cap": "createMessage",
-    "data-interaction-surface": menuOpen ? "gapMenu" : undefined,
-  };
-
   const updateNearest = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!canCreateMessage || !canHover) return;
     const { x } = clientToLocal(
@@ -306,91 +298,108 @@ export const GapHandleZone = (props: {
   // P4: the 12 px circle is painted; before: on the handle stretches the
   // pointer target to 24 x 24. It is a descendant of the hover zone, so the
   // zone stays hovered while the pointer is on it.
-  function renderHandles() {
-    return (
-      <>
-        {showHandle && (
+  const handles = (
+    <>
+      {showHandle && (
+        <button
+          type="button"
+          className="zu-press zu-press-offset absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full before:absolute before:-inset-[7px] before:content-[''] border border-slate-500 bg-white text-slate-700 flex items-center justify-center cursor-crosshair hover:border-slate-700 hover:shadow-zu-sm focus-visible:outline-none focus-visible:shadow-zu-focus"
+          style={{
+            width: HANDLE_SIZE,
+            height: HANDLE_SIZE,
+            left: `${centerOf(coordinates, activeParticipant)}px`,
+            zIndex: 50,
+            pointerEvents: "auto",
+          }}
+          data-testid={`message-create-handle-${props.insertIndex}-${activeParticipant}`}
+          aria-label={`Drag to create a message from ${activeParticipant}`}
+          onPointerDown={(event) => startDrag(activeParticipant, event)}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        >
+          <svg
+            width="8"
+            height="8"
+            viewBox="0 0 10 10"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M2 5H8 M5 2V8"
+              stroke="currentColor"
+              strokeWidth="1"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+        </button>
+      )}
+      {showHandle && tooltipParticipant === activeParticipant && (
+        <div
+          className="zu-fade-enter absolute -translate-x-1/2 -translate-y-full rounded-zu-sm bg-gray-900 px-2 py-1 text-[11px] leading-4 text-white shadow-zu-sm pointer-events-none"
+          style={{
+            left: `${tooltipX}px`,
+            top: props.isFirstRootGap ? -46 : -8,
+            zIndex: 60,
+            width: "max-content",
+            maxWidth: "min(180px, calc(100% - 16px))",
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
+          }}
+          data-testid={`message-create-tooltip-${props.insertIndex}`}
+        >
+          Drag from {activeParticipant} to a participant
+        </div>
+      )}
+      {menuPresence.mounted && (
+        <div
+          ref={menuPresence.ref}
+          role="menu"
+          data-testid={`gap-insert-menu-${props.insertIndex}`}
+          className={cn(
+            "absolute top-full mt-1 min-w-[140px] rounded-zu-lg border border-slate-200 bg-white p-1 shadow-zu-pop",
+            menuPresence.className,
+          )}
+          style={{ left: menuX, zIndex: 60, pointerEvents: "auto" }}
+        >
           <button
+            ref={menuItemRef}
             type="button"
-            className="zu-press zu-press-offset absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full before:absolute before:-inset-[7px] before:content-[''] border border-slate-500 bg-white text-slate-700 flex items-center justify-center cursor-crosshair hover:border-slate-700 hover:shadow-zu-sm focus-visible:outline-none focus-visible:shadow-zu-focus"
-            style={{
-              width: HANDLE_SIZE,
-              height: HANDLE_SIZE,
-              left: `${centerOf(coordinates, activeParticipant)}px`,
-              zIndex: 50,
-              pointerEvents: "auto",
-            }}
-            data-testid={`message-create-handle-${props.insertIndex}-${activeParticipant}`}
-            aria-label={`Drag to create a message from ${activeParticipant}`}
-            onPointerDown={(event) => startDrag(activeParticipant, event)}
+            role="menuitem"
+            data-testid={`divider-insert-${props.insertIndex}`}
+            className="zu-press block w-full rounded-zu-md px-2 py-1 text-left text-xs text-slate-800 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none focus:shadow-zu-focus"
             onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
+              insertDivider(event);
+              closeMenu();
             }}
           >
-            <svg
-              width="8"
-              height="8"
-              viewBox="0 0 10 10"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M2 5H8 M5 2V8"
-                stroke="currentColor"
-                strokeWidth="1"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </svg>
+            Insert divider
           </button>
-        )}
-        {showHandle && tooltipParticipant === activeParticipant && (
-          <div
-            className="zu-fade-enter absolute -translate-x-1/2 -translate-y-full rounded-zu-sm bg-gray-900 px-2 py-1 text-[11px] leading-4 text-white shadow-zu-sm pointer-events-none"
-            style={{
-              left: `${tooltipX}px`,
-              top: props.isFirstRootGap ? -46 : -8,
-              zIndex: 60,
-              width: "max-content",
-              maxWidth: "min(180px, calc(100% - 16px))",
-              whiteSpace: "normal",
-              overflowWrap: "anywhere",
-            }}
-            data-testid={`message-create-tooltip-${props.insertIndex}`}
-          >
-            Drag from {activeParticipant} to a participant
-          </div>
-        )}
-        {menuPresence.mounted && (
-          <div
-            ref={menuPresence.ref}
-            role="menu"
-            data-testid={`gap-insert-menu-${props.insertIndex}`}
-            className={cn(
-              "absolute top-full mt-1 min-w-[140px] rounded-zu-lg border border-slate-200 bg-white p-1 shadow-zu-pop",
-              menuPresence.className,
-            )}
-            style={{ left: menuX, zIndex: 60, pointerEvents: "auto" }}
-          >
-            <button
-              ref={menuItemRef}
-              type="button"
-              role="menuitem"
-              data-testid={`divider-insert-${props.insertIndex}`}
-              className="zu-press block w-full rounded-zu-md px-2 py-1 text-left text-xs text-slate-800 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none focus:shadow-zu-focus"
-              onClick={(event) => {
-                insertDivider(event);
-                closeMenu();
-              }}
-            >
-              Insert divider
-            </button>
-          </div>
-        )}
-      </>
-    );
-  }
+        </div>
+      )}
+    </>
+  );
+
+  // ADR 0002: the zone remains the menu's active surface while it is open.
+  const hoverZoneProps = {
+    ref: zoneRef,
+    "data-cap": "createMessage",
+    "data-interaction-surface": menuOpen ? "gapMenu" : undefined,
+    onPointerEnter: handlePointerEnter,
+    onPointerMove: updateNearest,
+    onPointerLeave: handlePointerLeave,
+    onContextMenu: handleContextMenu,
+    onKeyDown: handleKeyDown,
+    tabIndex: canInsertDivider || menuOpen ? 0 : undefined,
+    "aria-label":
+      canInsertDivider || menuOpen ? "Insertion options" : undefined,
+  };
+  const zoneWidth = {
+    marginLeft: `-${paddingLeft}px`,
+    width: `calc(100% + ${paddingLeft}px)`,
+  };
 
   if (props.isEmpty) {
     return (
@@ -398,24 +407,13 @@ export const GapHandleZone = (props: {
         className="relative flex items-center"
         style={{
           height: GAP_HEIGHT_EMPTY,
-          marginLeft: `-${paddingLeft}px`,
-          width: `calc(100% + ${paddingLeft}px)`,
+          ...zoneWidth,
           pointerEvents: textEditing ? "none" : undefined,
         }}
         data-testid={`message-gap-${props.insertIndex}`}
-        ref={zoneRef}
-        {...zoneCapProps}
-        onPointerEnter={handlePointerEnter}
-        onPointerMove={updateNearest}
-        onPointerLeave={handlePointerLeave}
-        onContextMenu={handleContextMenu}
-        onKeyDown={handleKeyDown}
-        tabIndex={canInsertDivider || menuOpen ? 0 : undefined}
-        aria-label={
-          canInsertDivider || menuOpen ? "Insertion options" : undefined
-        }
+        {...hoverZoneProps}
       >
-        {renderHandles()}
+        {handles}
       </div>
     );
   }
@@ -428,8 +426,7 @@ export const GapHandleZone = (props: {
         // This clearance ends at the headers; the hover strip below it uses the
         // first statement's existing top margin.
         height: props.isFirstRootGap ? FIRST_GAP_CLEARANCE : 0,
-        marginLeft: `-${paddingLeft}px`,
-        width: `calc(100% + ${paddingLeft}px)`,
+        ...zoneWidth,
         pointerEvents: "none",
       }}
       data-testid={`message-gap-${props.insertIndex}`}
@@ -438,8 +435,7 @@ export const GapHandleZone = (props: {
          so pointerLeave never fires when moving between the zone and a button. */}
       <div
         data-testid={`message-gap-hover-${props.insertIndex}`}
-        ref={zoneRef}
-        {...zoneCapProps}
+        {...hoverZoneProps}
         className="absolute left-0 right-0"
         style={{
           top: props.isFirstRootGap
@@ -448,17 +444,8 @@ export const GapHandleZone = (props: {
           height: HOVER_ZONE_HEIGHT,
           pointerEvents: textEditing ? "none" : "auto",
         }}
-        onPointerEnter={handlePointerEnter}
-        onPointerMove={updateNearest}
-        onPointerLeave={handlePointerLeave}
-        onContextMenu={handleContextMenu}
-        onKeyDown={handleKeyDown}
-        tabIndex={canInsertDivider || menuOpen ? 0 : undefined}
-        aria-label={
-          canInsertDivider || menuOpen ? "Insertion options" : undefined
-        }
       >
-        {renderHandles()}
+        {handles}
       </div>
     </div>
   );

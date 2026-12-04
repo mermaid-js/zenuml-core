@@ -1,6 +1,5 @@
-import { FragmentAlt } from "./Fragment/FragmentAlt";
+import { FragmentMultiSection } from "./Fragment/FragmentMultiSection";
 import { FragmentSingleBlock } from "./Fragment/FragmentSingleBlock";
-import { FragmentTryCatchFinally } from "./Fragment/FragmentTryCatchFinally";
 import { FragmentRef } from "./Fragment/FragmentRef";
 import { Creation } from "./Creation/Creation";
 import { Interaction } from "./Interaction/Interaction";
@@ -45,9 +44,9 @@ export const Statement = (props: {
 
   switch (true) {
     case Boolean(props.context.alt()):
-      return <FragmentAlt {...subProps} />;
+      return <FragmentMultiSection key="alt" kind="alt" {...subProps} />;
     case Boolean(props.context.tcf()):
-      return <FragmentTryCatchFinally {...subProps} />;
+      return <FragmentMultiSection key="tcf" kind="tcf" {...subProps} />;
     case Boolean(props.context.ref()):
       return <FragmentRef {...subProps} />;
     case Boolean(props.context.creation()):

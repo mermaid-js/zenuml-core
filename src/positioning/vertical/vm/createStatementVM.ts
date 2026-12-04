@@ -2,10 +2,9 @@ import { AsyncMessageStatementVM } from "./AsyncMessageStatementVM";
 import { CreationStatementVM } from "./CreationStatementVM";
 import { DividerStatementVM } from "./DividerStatementVM";
 import { EmptyStatementVM } from "./EmptyStatementVM";
-import { FragmentAltVM } from "./FragmentAltVM";
+import { FragmentMultiSectionVM } from "./FragmentMultiSectionVM";
 import { FragmentRefVM } from "./FragmentRefVM";
 import { FragmentSingleBlockVM } from "./FragmentSingleBlockVM";
-import { FragmentTryCatchVM } from "./FragmentTryCatchVM";
 import { ReturnStatementVM } from "./ReturnStatementVM";
 import { fragmentOf } from "@/parser/fragmentOf";
 import type { StatementVM } from "./StatementVM";
@@ -43,9 +42,14 @@ export const createStatementVM = (
   if (fragment) {
     switch (fragment.kind) {
       case "tcf":
-        return new FragmentTryCatchVM(statement, fragment.context, runtime);
       case "alt":
-        return new FragmentAltVM(statement, fragment.context, runtime);
+        return new FragmentMultiSectionVM(
+          statement,
+          runtime,
+          fragment.kind,
+          fragment.context,
+          fragment.sections,
+        );
       case "ref":
         return new FragmentRefVM(statement, runtime);
       default:

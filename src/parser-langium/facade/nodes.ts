@@ -674,13 +674,12 @@ export class ParticipantContext extends Ctx {
   }
 }
 
-export class StereotypeContext extends Ctx {
-  /** ANTLR `stereotype: SOPEN name+ SCLOSE | …` — one NameContext per word. */
+abstract class NameListContext extends Ctx {
   name(i?: number): any {
     return dual(this._names(), i);
   }
 
-  private _names(): NameContext[] {
+  protected _names(): NameContext[] {
     const ast = this._ast;
     if (!ast?.$cstNode || !ast.names?.length) return [];
     return this._synth(ast, "names", () => {
@@ -694,13 +693,17 @@ export class StereotypeContext extends Ctx {
       );
     });
   }
+}
 
+/** ANTLR `stereotype: SOPEN name+ SCLOSE | …` — one NameContext per word. */
+export class StereotypeContext extends NameListContext {
   protected override _buildChildren(): Ctx[] {
     return this._names();
   }
 }
 
-export class LabelContext extends Ctx {
+/** A named rule whose only synthetic child is its name property. */
+abstract class NamedPropertyContext extends Ctx {
   name(): NameContext | null {
     return this._propNode(NameContext, "name");
   }
@@ -711,16 +714,8 @@ export class LabelContext extends Ctx {
   }
 }
 
-export class EmojiContext extends Ctx {
-  name(): NameContext | null {
-    return this._propNode(NameContext, "name");
-  }
-
-  protected override _buildChildren(): Ctx[] {
-    const name = this.name();
-    return name ? [name] : [];
-  }
-}
+export class LabelContext extends NamedPropertyContext {}
+export class EmojiContext extends NamedPropertyContext {}
 
 /* ------------------------------------------------------------------ */
 /* Blocks and statements                                                */
@@ -1009,33 +1004,20 @@ export class FromToContext extends Ctx {
   }
 }
 
-export class FromContext extends Ctx {
-  name(): NameContext | null {
-    return this._propNode(NameContext, "name");
-  }
+/** ANTLR's from, to and methodName rules all take an optional emoji before the name. */
+abstract class EmojiNameContext extends NamedPropertyContext {
   emoji(): EmojiContext | null {
     return this._wrap(this._ast?.emoji);
   }
 
-  /** ANTLR `from: emoji? name`. */
   protected override _buildChildren(): Ctx[] {
     return [this.emoji(), this.name()].filter(Boolean) as Ctx[];
   }
 }
 
-export class ToContext extends Ctx {
-  name(): NameContext | null {
-    return this._propNode(NameContext, "name");
-  }
-  emoji(): EmojiContext | null {
-    return this._wrap(this._ast?.emoji);
-  }
+export class FromContext extends EmojiNameContext {}
 
-  /** ANTLR `to: emoji? name`. */
-  protected override _buildChildren(): Ctx[] {
-    return [this.emoji(), this.name()].filter(Boolean) as Ctx[];
-  }
-}
+export class ToContext extends EmojiNameContext {}
 
 export class FuncContext extends Ctx {
   signature(i?: number): any {
@@ -1062,19 +1044,7 @@ export class SignatureContext extends Ctx {
   }
 }
 
-export class MethodNameContext extends Ctx {
-  name(): NameContext | null {
-    return this._propNode(NameContext, "name");
-  }
-  emoji(): EmojiContext | null {
-    return this._wrap(this._ast?.emoji);
-  }
-
-  /** ANTLR `methodName: emoji? name`. */
-  protected override _buildChildren(): Ctx[] {
-    return [this.emoji(), this.name()].filter(Boolean) as Ctx[];
-  }
-}
+export class MethodNameContext extends EmojiNameContext {}
 
 export class InvocationContext extends Ctx {
   parameters(): ParametersContext | null {
@@ -1575,13 +1545,20 @@ export class ConditionContext extends Ctx {
 export class InExprContext extends Ctx {}
 export class TextExprContext extends Ctx {}
 
-abstract class SingleBlockFragmentContext extends Ctx {
-  parExpr(): ParExprContext | null {
-    return this._wrap(this._ast?.parExpr);
-  }
-
+abstract class BracedContext extends Ctx {
   braceBlock(): BraceBlockContext | null {
     return this._wrap(this._ast?.braceBlock);
+  }
+
+  protected override _buildChildren(): Ctx[] {
+    const braceBlock = this.braceBlock();
+    return braceBlock ? [braceBlock] : [];
+  }
+}
+
+abstract class GuardedBlockContext extends BracedContext {
+  parExpr(): ParExprContext | null {
+    return this._wrap(this._ast?.parExpr);
   }
 
   protected override _buildChildren(): Ctx[] {
@@ -1589,23 +1566,19 @@ abstract class SingleBlockFragmentContext extends Ctx {
   }
 }
 
-export class OptContext extends SingleBlockFragmentContext {}
-export class ParContext extends SingleBlockFragmentContext {}
-export class CriticalContext extends SingleBlockFragmentContext {}
+export class OptContext extends GuardedBlockContext {}
+export class ParContext extends GuardedBlockContext {}
+export class CriticalContext extends GuardedBlockContext {}
 
-export class LoopContext extends SingleBlockFragmentContext {
+export class LoopContext extends GuardedBlockContext {
   Statements(): StatContext[] {
     return this.braceBlock()?.block()?.stat() || [];
   }
 }
 
-export class SectionContext extends Ctx {
+export class SectionContext extends BracedContext {
   atom(): any {
     return this._wrap(this._ast?.atom);
-  }
-
-  braceBlock(): BraceBlockContext | null {
-    return this._wrap(this._ast?.braceBlock);
   }
 
   protected override _buildChildren(): Ctx[] {
@@ -1634,48 +1607,15 @@ export class AltContext extends Ctx {
   }
 }
 
-export class IfBlockContext extends Ctx {
-  parExpr(): ParExprContext | null {
-    return this._wrap(this._ast?.parExpr);
-  }
-
-  braceBlock(): BraceBlockContext | null {
-    return this._wrap(this._ast?.braceBlock);
-  }
-
+export class IfBlockContext extends GuardedBlockContext {
   Statements(): StatContext[] {
     return this.braceBlock()?.block()?.stat() || [];
   }
-
-  protected override _buildChildren(): Ctx[] {
-    return [this.parExpr(), this.braceBlock()].filter(Boolean) as Ctx[];
-  }
 }
 
-export class ElseIfBlockContext extends Ctx {
-  parExpr(): ParExprContext | null {
-    return this._wrap(this._ast?.parExpr);
-  }
+export class ElseIfBlockContext extends GuardedBlockContext {}
 
-  braceBlock(): BraceBlockContext | null {
-    return this._wrap(this._ast?.braceBlock);
-  }
-
-  protected override _buildChildren(): Ctx[] {
-    return [this.parExpr(), this.braceBlock()].filter(Boolean) as Ctx[];
-  }
-}
-
-export class ElseBlockContext extends Ctx {
-  braceBlock(): BraceBlockContext | null {
-    return this._wrap(this._ast?.braceBlock);
-  }
-
-  protected override _buildChildren(): Ctx[] {
-    const braceBlock = this.braceBlock();
-    return braceBlock ? [braceBlock] : [];
-  }
-}
+export class ElseBlockContext extends BracedContext {}
 
 export class TcfContext extends Ctx {
   tryBlock(): TryBlockContext | null {
@@ -1698,24 +1638,11 @@ export class TcfContext extends Ctx {
   }
 }
 
-export class TryBlockContext extends Ctx {
-  braceBlock(): BraceBlockContext | null {
-    return this._wrap(this._ast?.braceBlock);
-  }
+export class TryBlockContext extends BracedContext {}
 
-  protected override _buildChildren(): Ctx[] {
-    const braceBlock = this.braceBlock();
-    return braceBlock ? [braceBlock] : [];
-  }
-}
-
-export class CatchBlockContext extends Ctx {
+export class CatchBlockContext extends BracedContext {
   invocation(): InvocationContext | null {
     return this._wrap(this._ast?.invocation);
-  }
-
-  braceBlock(): BraceBlockContext | null {
-    return this._wrap(this._ast?.braceBlock);
   }
 
   protected override _buildChildren(): Ctx[] {
@@ -1723,38 +1650,9 @@ export class CatchBlockContext extends Ctx {
   }
 }
 
-export class FinallyBlockContext extends Ctx {
-  braceBlock(): BraceBlockContext | null {
-    return this._wrap(this._ast?.braceBlock);
-  }
+export class FinallyBlockContext extends BracedContext {}
 
-  protected override _buildChildren(): Ctx[] {
-    const braceBlock = this.braceBlock();
-    return braceBlock ? [braceBlock] : [];
-  }
-}
-
-export class RefContext extends Ctx {
-  name(i?: number): any {
-    const arr = this._names();
-    return dual(arr, i);
-  }
-
-  private _names(): NameContext[] {
-    const ast = this._ast;
-    if (!ast?.$cstNode || !ast.names?.length) return [];
-    return this._synth(ast, "names", () => {
-      const csts = GrammarUtils.findNodesForProperty(ast.$cstNode, "names");
-      return csts.map(
-        (cst: CstNode) =>
-          new NameContext(this._doc, null, this, {
-            offset: cst.offset,
-            end: cst.end,
-          }),
-      );
-    });
-  }
-
+export class RefContext extends NameListContext {
   Content(): NameContext | undefined {
     return this.name()[0];
   }

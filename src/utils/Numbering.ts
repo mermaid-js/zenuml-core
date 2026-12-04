@@ -1,12 +1,7 @@
-import { getContextType } from "./Context";
+import type { BlockNode } from "@/parser/AntlrTypes";
 
-export const blockLength = (block: any): number => {
-  if (block && block.stat()) {
-    return block.stat().filter((s: any) => getContextType(s) !== "Divider")
-      .length;
-  }
-  return 0;
-};
+export const blockLength = (block: BlockNode | null | undefined): number =>
+  block?.stat?.()?.filter((statement) => !statement.divider?.()).length ?? 0;
 
 export const increaseNumber = (number: string, value: number) => {
   if (number) {

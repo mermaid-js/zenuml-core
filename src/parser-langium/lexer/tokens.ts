@@ -59,11 +59,6 @@ function uniPattern(re: RegExp): CustomExec {
   };
 }
 
-function lastMainTokenName(tokens: IToken[] | undefined): string | undefined {
-  if (!tokens || tokens.length === 0) return undefined;
-  return tokens[tokens.length - 1]!.tokenType.name;
-}
-
 /** Match the (non-empty) rest of the line, excluding `\r` / `\n`. */
 function restOfLine(text: string, offset: number): RegExpExecArray | null {
   let i = offset;
@@ -85,51 +80,50 @@ function singleNewline(text: string, offset: number): RegExpExecArray | null {
 // ---------------------------------------------------------------------------
 // G1 — mode emulation: EVENT / TITLE_MODE payload + end tokens.
 // ---------------------------------------------------------------------------
-const eventPayloadExec: CustomExec = (text, offset, tokens) => {
-  if (lastMainTokenName(tokens) !== "COL") return null;
-  return restOfLine(text, offset);
-};
+/** Only the previous default-channel token can open or continue either mode. */
+function afterToken(match: CustomExec, ...names: string[]): CustomExec {
+  return (text, offset, tokens) => {
+    const last = tokens?.[tokens.length - 1]?.tokenType.name;
+    return last && names.includes(last) ? match(text, offset) : null;
+  };
+}
 
-const titleContentExec: CustomExec = (text, offset, tokens) => {
-  if (lastMainTokenName(tokens) !== "TITLE") return null;
-  return restOfLine(text, offset);
-};
+function modeToken(name: string, pattern: CustomExec, line_breaks: boolean) {
+  return createToken({ name, pattern, line_breaks });
+}
 
-const eventEndExec: CustomExec = (text, offset, tokens) => {
-  const last = lastMainTokenName(tokens);
-  if (last !== "COL" && last !== "EVENT_PAYLOAD_LXR") return null;
-  return singleNewline(text, offset);
-};
+export const EVENT_PAYLOAD_LXR = modeToken(
+  "EVENT_PAYLOAD_LXR",
+  afterToken(restOfLine, "COL"),
+  false,
+);
+export const TITLE_CONTENT = modeToken(
+  "TITLE_CONTENT",
+  afterToken(restOfLine, "TITLE"),
+  false,
+);
+export const EVENT_END = modeToken(
+  "EVENT_END",
+  afterToken(singleNewline, "COL", "EVENT_PAYLOAD_LXR"),
+  true,
+);
+export const TITLE_END = modeToken(
+  "TITLE_END",
+  afterToken(singleNewline, "TITLE", "TITLE_CONTENT"),
+  true,
+);
 
-const titleEndExec: CustomExec = (text, offset, tokens) => {
-  const last = lastMainTokenName(tokens);
-  if (last !== "TITLE" && last !== "TITLE_CONTENT") return null;
-  return singleNewline(text, offset);
-};
-
-export const EVENT_PAYLOAD_LXR = createToken({
-  name: "EVENT_PAYLOAD_LXR",
-  pattern: eventPayloadExec,
-  line_breaks: false,
-});
-
-export const TITLE_CONTENT = createToken({
-  name: "TITLE_CONTENT",
-  pattern: titleContentExec,
-  line_breaks: false,
-});
-
-export const EVENT_END = createToken({
-  name: "EVENT_END",
-  pattern: eventEndExec,
-  line_breaks: true,
-});
-
-export const TITLE_END = createToken({
-  name: "TITLE_END",
-  pattern: titleEndExec,
-  line_breaks: true,
-});
+/** Match a sticky pattern only when its offset is at the start of a line. */
+function atLineStart(pattern: RegExp): CustomExec {
+  return (text, offset) => {
+    if (offset !== 0) {
+      const prev = text.charCodeAt(offset - 1);
+      if (prev !== 10 && prev !== 13) return null;
+    }
+    pattern.lastIndex = offset;
+    return pattern.exec(text);
+  };
+}
 
 // ---------------------------------------------------------------------------
 // G2 — DIVIDER: `{this.column === 0}? HWS* '==' ~[\r\n]*` with the bare-`==`
@@ -138,20 +132,12 @@ export const TITLE_END = createToken({
 // Ordered BEFORE WS so the leading spaces stay inside the DIVIDER image
 // (golden divider-bare-eq-line-leading-space: text " ==").
 // ---------------------------------------------------------------------------
-const DIVIDER_RE = /[ \t]*==[^\r\n]*/y;
+const matchDivider = atLineStart(/[ \t]*==[^\r\n]*/y);
 
 const dividerExec: CustomExec = (text, offset) => {
-  if (offset !== 0) {
-    const prev = text.charCodeAt(offset - 1);
-    if (prev !== 10 && prev !== 13) return null; // not at column 0
-  }
-  DIVIDER_RE.lastIndex = offset;
-  const m = DIVIDER_RE.exec(text);
-  if (m === null) return null;
-  // ANTLR tie-break: a bare `==` (2 chars, no leading WS, no note text) ties
-  // with EQ and EQ's lower rule index wins. Replicate by refusing the match.
-  if (m[0] === "==") return null;
-  return m;
+  const match = matchDivider(text, offset);
+  // A bare `==` ties with EQ; the latter wins in ANTLR.
+  return match?.[0] === "==" ? null : match;
 };
 
 export const DIVIDER = createToken({
@@ -197,48 +183,27 @@ export const HASH_COMMENT = createToken({
   pattern: /#[ \t][^\r\n]*/,
   group: HIDDEN_GROUP,
 });
-const QUOTE_COMMENT_RE = /'[^\r\n]*/y;
-const quoteCommentExec: CustomExec = (text, offset) => {
-  if (offset !== 0) {
-    const prev = text.charCodeAt(offset - 1);
-    if (prev !== 10 && prev !== 13) return null; // not at column 0
-  }
-  QUOTE_COMMENT_RE.lastIndex = offset;
-  return QUOTE_COMMENT_RE.exec(text);
-};
 export const QUOTE_COMMENT = createToken({
   name: "QUOTE_COMMENT",
-  pattern: quoteCommentExec,
+  pattern: atLineStart(/'[^\r\n]*/y),
   group: HIDDEN_GROUP,
   line_breaks: false,
 });
 
 // Modifier keywords (MODIFIER_CHANNEL). Boundary lookahead keeps `constant`,
 // `awaits`, `statics`, `readonlyX` lexing as ID (ANTLR maximal munch).
-export const CONSTANT = createToken({
-  name: "CONSTANT",
-  pattern: uniPattern(/const(?![\p{L}\p{Nd}_])/u),
-  group: MODIFIER_GROUP,
-  line_breaks: false,
-});
-export const READONLY = createToken({
-  name: "READONLY",
-  pattern: uniPattern(/readonly(?![\p{L}\p{Nd}_])/u),
-  group: MODIFIER_GROUP,
-  line_breaks: false,
-});
-export const STATIC = createToken({
-  name: "STATIC",
-  pattern: uniPattern(/static(?![\p{L}\p{Nd}_])/u),
-  group: MODIFIER_GROUP,
-  line_breaks: false,
-});
-export const AWAIT = createToken({
-  name: "AWAIT",
-  pattern: uniPattern(/await(?![\p{L}\p{Nd}_])/u),
-  group: MODIFIER_GROUP,
-  line_breaks: false,
-});
+const modifier = (name: string, pattern: RegExp) =>
+  createToken({
+    name,
+    pattern: uniPattern(pattern),
+    group: MODIFIER_GROUP,
+    line_breaks: false,
+  });
+
+export const CONSTANT = modifier("CONSTANT", /const(?![\p{L}\p{Nd}_])/u);
+export const READONLY = modifier("READONLY", /readonly(?![\p{L}\p{Nd}_])/u);
+export const STATIC = modifier("STATIC", /static(?![\p{L}\p{Nd}_])/u);
+export const AWAIT = modifier("AWAIT", /await(?![\p{L}\p{Nd}_])/u);
 
 // ---------------------------------------------------------------------------
 // G2 — TITLE predicate: byte-for-byte port of isTitle() from sequenceLexer.g4.
@@ -304,18 +269,9 @@ export const WRAPPER_DIRECTIVE = createToken({
 // PlantUML `!theme …` directive at column 0 (issue #400). The column-0 guard
 // (mirroring sequenceLexer.g4's `{_tokenStartColumn === 0}?`) keeps it from
 // ever shadowing the `!` (NOT) operator, which only appears mid-line.
-const THEME_DIRECTIVE_RE = /!theme[^\r\n]*/y;
-const themeDirectiveExec: CustomExec = (text, offset) => {
-  if (offset !== 0) {
-    const prev = text.charCodeAt(offset - 1);
-    if (prev !== 10 && prev !== 13) return null; // not at column 0
-  }
-  THEME_DIRECTIVE_RE.lastIndex = offset;
-  return THEME_DIRECTIVE_RE.exec(text);
-};
 export const THEME_DIRECTIVE = createToken({
   name: "THEME_DIRECTIVE",
-  pattern: themeDirectiveExec,
+  pattern: atLineStart(/!theme[^\r\n]*/y),
   group: HIDDEN_GROUP,
   line_breaks: false,
 });

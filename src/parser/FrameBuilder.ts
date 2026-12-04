@@ -1,12 +1,11 @@
 import sequenceParserListener from "../generated-parser/sequenceParserListener";
-import { Frame, topLevelFrame } from "@/positioning/FrameBorder";
+import { Frame, FrameStack } from "@/positioning/FrameBorder";
 import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import { walkRules } from "./walkRules";
 
 class FrameBuilder extends sequenceParserListener {
   private _orderedParticipants: string[];
-  private topLevelFrames: Frame[] = [];
-  private parents: Frame[] = [];
+  private frameStack!: FrameStack;
   private orderKey: string | undefined;
 
   constructor(orderedParticipants: string[]) {
@@ -14,46 +13,12 @@ class FrameBuilder extends sequenceParserListener {
     this._orderedParticipants = orderedParticipants;
   }
 
-  private getLeft(ctx: any): string {
-    const localParticipants = getLocalParticipantNames(ctx);
-    return (
-      this._orderedParticipants.find((p) => localParticipants.includes(p)) || ""
-    );
-  }
-
-  private getRight(ctx: any): string {
-    return (
-      this._orderedParticipants
-        .slice()
-        .reverse()
-        .find((p) => getLocalParticipantNames(ctx).includes(p)) || ""
-    );
-  }
-
   enterFragment(ctx: any, type: string) {
-    // Create a new frame for the current node
-    const frame: Frame = {
-      type,
-      left: this.getLeft(ctx),
-      right: this.getRight(ctx),
-      children: [],
-    };
-
-    // A frame with no open parent is a top-level fragment of the context;
-    // otherwise it belongs to the innermost open fragment.
-    if (this.parents.length > 0) {
-      this.parents[this.parents.length - 1].children?.push(frame);
-    } else {
-      this.topLevelFrames.push(frame);
-    }
-
-    // Add the current frame to the parent stack
-    this.parents.push(frame);
+    this.frameStack.enter(type, getLocalParticipantNames(ctx));
   }
 
   exitFragment() {
-    // Remove the current frame from the parent stack
-    this.parents.pop();
+    this.frameStack.exit();
   }
 
   enterTcf(ctx: any) {
@@ -131,12 +96,9 @@ class FrameBuilder extends sequenceParserListener {
   private buildFrame(context: any): Frame | null {
     // Each call starts a new walk, so a builder reused across fragments does
     // not carry frames from an earlier call into this result.
-    this.topLevelFrames = [];
-    this.parents = [];
-    context.children.map((child: any) => {
-      walkRules(this, child);
-    });
-    return freezeFrame(topLevelFrame(this.topLevelFrames));
+    this.frameStack = new FrameStack(this._orderedParticipants);
+    for (const child of context.children) walkRules(this, child);
+    return freezeFrame(this.frameStack.frame());
   }
 }
 
