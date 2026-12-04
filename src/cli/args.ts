@@ -19,6 +19,43 @@ export interface CliArgs {
   watch: boolean;
 }
 
+type Flag =
+  | "md"
+  | "check"
+  | "parse"
+  | "json"
+  | "quiet"
+  | "help"
+  | "version"
+  | "watch";
+type TextOption = "output" | "outputFormat" | "theme" | "configFile";
+
+const flags = new Map<string, Flag>([
+  ["--md", "md"],
+  ["--check", "check"],
+  ["--parse", "parse"],
+  ["--json", "json"],
+  ["-q", "quiet"],
+  ["--quiet", "quiet"],
+  ["-h", "help"],
+  ["--help", "help"],
+  ["-V", "version"],
+  ["--version", "version"],
+  ["-w", "watch"],
+  ["--watch", "watch"],
+]);
+
+const textOptions = new Map<string, TextOption>([
+  ["-o", "output"],
+  ["--output", "output"],
+  ["-e", "outputFormat"],
+  ["--outputFormat", "outputFormat"],
+  ["-t", "theme"],
+  ["--theme", "theme"],
+  ["-c", "configFile"],
+  ["--configFile", "configFile"],
+]);
+
 export function parseArgs(argv: string[]): CliArgs {
   const args: CliArgs = {
     inputs: [],
@@ -31,75 +68,24 @@ export function parseArgs(argv: string[]): CliArgs {
     md: false,
     watch: false,
   };
-  let i = 0;
-  while (i < argv.length) {
-    const arg = argv[i];
-    switch (arg) {
-      case "-i":
-      case "--input":
-        i++;
-        args.inputs.push(argv[i]);
-        break;
-      case "-o":
-      case "--output":
-        i++;
-        args.output = argv[i];
-        break;
-      case "-e":
-      case "--outputFormat":
-        i++;
-        args.outputFormat = argv[i];
-        break;
-      case "-s":
-      case "--scale":
-        i++;
-        args.scale = Number(argv[i]);
-        break;
-      case "-t":
-      case "--theme":
-        i++;
-        args.theme = argv[i];
-        break;
-      case "-c":
-      case "--configFile":
-        i++;
-        args.configFile = argv[i];
-        break;
-      case "--md":
-        args.md = true;
-        break;
-      case "--check":
-        args.check = true;
-        break;
-      case "--parse":
-        args.parse = true;
-        break;
-      case "--json":
-        args.json = true;
-        break;
-      case "-q":
-      case "--quiet":
-        args.quiet = true;
-        break;
-      case "-h":
-      case "--help":
-        args.help = true;
-        break;
-      case "-V":
-      case "--version":
-        args.version = true;
-        break;
-      case "-w":
-      case "--watch":
-        args.watch = true;
-        break;
-      default:
-        process.stderr.write(
-          `Unknown option: ${arg}\nRun "zenuml --help" for usage.\n`,
-        );
-        process.exit(1);
+  for (let i = 0; i < argv.length; i++) {
+    const option = argv[i];
+    const flag = flags.get(option);
+    const text = textOptions.get(option);
+    if (flag) {
+      args[flag] = true;
+    } else if (text) {
+      args[text] = argv[++i];
+    } else if (option === "-i" || option === "--input") {
+      args.inputs.push(argv[++i]);
+    } else if (option === "-s" || option === "--scale") {
+      args.scale = Number(argv[++i]);
+    } else {
+      process.stderr.write(
+        `Unknown option: ${option}\nRun "zenuml --help" for usage.\n`,
+      );
+      process.exit(1);
     }
-    i++;
   }
   return args;
 }

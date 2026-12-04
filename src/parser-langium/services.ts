@@ -44,7 +44,11 @@ import type {
   TokenizeOptions,
   ValueType,
 } from "langium";
-import { isEmptyPlan, planHeaderRecovery } from "../parser/headerRecovery";
+import {
+  applyHeaderRecovery,
+  isEmptyPlan,
+  planHeaderRecovery,
+} from "../parser/headerRecovery";
 import {
   ZenUmlGeneratedModule,
   ZenUmlGeneratedSharedModule,
@@ -112,23 +116,11 @@ class ZenLexer extends DefaultLexer {
       };
     });
 
-    const merges = new Map(plan.merges.map((m) => [m.first, m.last]));
-    const recovered: IToken[] = [];
-    for (let index = 0; index < tokens.length; index++) {
-      const last = merges.get(index);
-      const retype = plan.retypes.get(index);
-      if (last === undefined && retype) {
-        recovered.push(this.retypedToken(retype, tokens[index]));
-      } else if (last === undefined) {
-        recovered.push(tokens[index]);
-      } else {
-        recovered.push(this.mergedToken(text, tokens[index], tokens[last]));
-        index = last;
-      }
-      for (const kind of plan.insertions.get(index) ?? []) {
-        recovered.push(this.emptyTokenAfter(kind, tokens[index]));
-      }
-    }
+    const recovered = applyHeaderRecovery(tokens, plan, {
+      merge: (first, last) => this.mergedToken(text, first, last),
+      retype: (token, kind) => this.retypedToken(kind, token),
+      insertAfter: (token, kind) => this.emptyTokenAfter(kind, token),
+    });
     return {
       ...result,
       tokens: recovered,

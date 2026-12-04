@@ -1,3 +1,9 @@
+import {
+  asyncSignature,
+  creationSignature,
+  returnSignatureText,
+  syncSignature,
+} from "./messageSemantics";
 import sequenceParser from "../generated-parser/sequenceParser";
 import type { Parameter } from "./AntlrTypes";
 import {
@@ -43,19 +49,13 @@ function formatParameters(params: Parameter[]): string {
 
 augment<MessageContextAugmented>(sequenceParser.MessageContext, {
   SignatureText(): string {
-    return (
-      this.messageBody()
-        ?.func()
-        ?.signature()
-        ?.map((s) => s?.getFormattedText())
-        .join(".") ?? ""
-    );
+    return syncSignature(this.messageBody());
   },
 });
 
 augment<AsyncMessageContextAugmented>(sequenceParser.AsyncMessageContext, {
   SignatureText(): string {
-    return this.content()?.getFormattedText() ?? "";
+    return asyncSignature(this);
   },
 });
 
@@ -67,19 +67,13 @@ augment<CreationContextAugmented>(sequenceParser.CreationContext, {
       : "";
   },
   SignatureText(): string {
-    const text = this.ParametersText() || "create";
-    return `«${text}»`;
+    return creationSignature(this.ParametersText());
   },
 });
 
 augment<RetContextAugmented>(sequenceParser.RetContext, {
   SignatureText(): string {
-    return (
-      this.asyncMessage()?.content()?.getFormattedText() ??
-      this.returnAsyncMessage()?.content()?.getFormattedText() ??
-      this.expr()?.getFormattedText() ??
-      ""
-    );
+    return returnSignatureText(this);
   },
 });
 
@@ -87,7 +81,7 @@ augment<ReturnAsyncMessageContextAugmented>(
   sequenceParser.ReturnAsyncMessageContext,
   {
     SignatureText(): string {
-      return this.content()?.getFormattedText() ?? "";
+      return asyncSignature(this);
     },
   },
 );

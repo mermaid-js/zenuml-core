@@ -31,6 +31,15 @@ import type { AstNode, CstNode } from "langium";
 import { formatText } from "@/utils/StringUtil";
 import { Assignment } from "@/parser/Messages/Assignment";
 import {
+  asyncSignature,
+  creationSignature,
+  endpointName,
+  resolveReturnTo,
+  returnSignature,
+  returnSignatureText,
+  syncSignature,
+} from "@/parser/messageSemantics";
+import {
   hoistNamelessCreations,
   isNamelessCreation,
 } from "@/parser/NamelessCreation";
@@ -767,9 +776,8 @@ export class BraceBlockContext extends Ctx {
   }
 }
 
-export class StatContext extends Ctx {
-  // _ast is the CONCRETE statement node; this wrapper recreates ANTLR's
-  // `stat` rule level (G8/P9 — Langium union rules flatten).
+/** Restores ANTLR's rule level around a concrete Langium AST node. */
+abstract class ConcreteRuleContext extends Ctx {
   constructor(doc: FacadeDocument, concrete: AstNode, parent: Ctx | null) {
     super(
       doc,
@@ -781,6 +789,13 @@ export class StatContext extends Ctx {
     );
   }
 
+  protected override _buildChildren(): Ctx[] {
+    const concrete = this._wrap(this._ast);
+    return concrete ? [concrete] : [];
+  }
+}
+
+export class StatContext extends ConcreteRuleContext {
   private _concreteIf(type: string): any {
     return this._ast?.$type === type ? this._wrap(this._ast) : null;
   }
@@ -846,11 +861,6 @@ export class StatContext extends Ctx {
     return undefined;
   }
 
-  protected override _buildChildren(): Ctx[] {
-    const concrete = this._wrap(this._ast);
-    return concrete ? [concrete] : [];
-  }
-
   /** ANTLR `stat: … | asyncMessage EVENT_END? | ret …` (ret consumes its own). */
   protected override _trailingEndTypes(): string[] {
     return ["EVENT_END"];
@@ -903,10 +913,6 @@ function extractAssignment(
   return undefined;
 }
 
-function endpointName(endpoint: any): string | undefined {
-  return endpoint?.name?.()?.getFormattedText() || endpoint?.getFormattedText();
-}
-
 export class MessageContext extends Ctx {
   messageBody(): MessageBodyContext | null {
     return this._wrap(this._ast?.body);
@@ -917,8 +923,7 @@ export class MessageContext extends Ctx {
   }
 
   To(): string | undefined {
-    const toCtx = this.messageBody()?.fromTo()?.to();
-    return toCtx?.name?.()?.getFormattedText() || toCtx?.getFormattedText();
+    return endpointName(this.messageBody()?.fromTo()?.to());
   }
 
   Owner(): string | undefined {
@@ -935,13 +940,7 @@ export class MessageContext extends Ctx {
   }
 
   SignatureText(): string {
-    return (
-      this.messageBody()
-        ?.func()
-        ?.signature()
-        ?.map((s: SignatureContext) => s?.getFormattedText())
-        .join(".") ?? ""
-    );
+    return syncSignature(this.messageBody());
   }
 
   Assignment(): Assignment | undefined {
@@ -1107,19 +1106,9 @@ export class ParametersContext extends Ctx {
   }
 }
 
-export class ParameterContext extends Ctx {
+export class ParameterContext extends ConcreteRuleContext {
   // _ast is the concrete parameter node (NamedParameter | Declaration | Expr);
   // this wrapper recreates ANTLR's `parameter` rule level.
-  constructor(doc: FacadeDocument, concrete: AstNode, parent: Ctx) {
-    super(
-      doc,
-      concrete,
-      parent,
-      concrete.$cstNode
-        ? { offset: concrete.$cstNode.offset, end: concrete.$cstNode.end }
-        : { offset: 0, end: 0 },
-    );
-  }
 
   namedParameter(): NamedParameterContext | null {
     return this._ast?.$type === "NamedParameter" ? this._wrap(this._ast) : null;
@@ -1131,11 +1120,6 @@ export class ParameterContext extends Ctx {
 
   expr(): any {
     return EXPR_TYPES.has(this._ast?.$type) ? this._wrap(this._ast) : null;
-  }
-
-  protected override _buildChildren(): Ctx[] {
-    const concrete = this._wrap(this._ast);
-    return concrete ? [concrete] : [];
   }
 }
 
@@ -1244,8 +1228,7 @@ export class CreationContext extends Ctx {
   }
 
   SignatureText(): string {
-    const text = this.ParametersText() || "create";
-    return `«${text}»`;
+    return creationSignature(this.ParametersText());
   }
 
   Assignment(): Assignment | undefined {
@@ -1324,7 +1307,7 @@ abstract class AbstractAsyncMessageContext extends Ctx {
   }
 
   SignatureText(): string {
-    return this.content()?.getFormattedText() ?? "";
+    return asyncSignature(this);
   }
 
   protected override _buildChildren(): Ctx[] {
@@ -1353,54 +1336,19 @@ export class RetContext extends Ctx {
   }
 
   Signature(): string | undefined {
-    return (
-      this.asyncMessage()?.content()?.getFormattedText() ||
-      this.returnAsyncMessage()?.content()?.getFormattedText() ||
-      this.expr()?.getFormattedText()
-    );
+    return returnSignature(this);
   }
 
   SignatureText(): string {
-    return (
-      this.asyncMessage()?.content()?.getFormattedText() ??
-      this.returnAsyncMessage()?.content()?.getFormattedText() ??
-      this.expr()?.getFormattedText() ??
-      ""
-    );
+    return returnSignatureText(this);
   }
 
-  /** Port of src/parser/RetContext.ts ReturnTo() — the hairiest upward walk. */
   ReturnTo(): string | undefined {
-    const asyncToCtx =
-      this.asyncMessage()?.to() || this.returnAsyncMessage()?.to();
-    const asyncTo =
-      asyncToCtx?.name?.()?.getFormattedText() ||
-      asyncToCtx?.getFormattedText();
-    if (asyncTo) return asyncTo;
-
-    const stat = this.parentCtx as Ctx;
-    const block = stat.parentCtx as Ctx;
-    const blockParent = block.parentCtx as Ctx;
-    if (blockParent instanceof ProgContext) {
-      return blockParent.Starter();
-    }
-    let ctx: Ctx | null = blockParent;
-    while (
-      ctx &&
-      !(ctx instanceof MessageContext) &&
-      !(ctx instanceof CreationContext)
-    ) {
-      if (ctx instanceof ProgContext) return ctx.Starter();
-      ctx = ctx.parentCtx;
-    }
-    if (ctx instanceof MessageContext) {
-      return (
-        ctx.messageBody()?.fromTo()?.from()?.name?.()?.getFormattedText() ||
-        ctx.messageBody()?.fromTo()?.from()?.getFormattedText() ||
-        ctx.ClosestAncestorStat()!.Origin()
-      );
-    }
-    return (ctx as Ctx).ClosestAncestorStat()!.Origin();
+    return resolveReturnTo(this, {
+      prog: ProgContext,
+      message: MessageContext,
+      creation: CreationContext,
+    });
   }
 
   From(): string | undefined {
@@ -1491,21 +1439,11 @@ export class ParExprContext extends Ctx {
   }
 }
 
-export class ConditionContext extends Ctx {
+export class ConditionContext extends ConcreteRuleContext {
   // _ast is the concrete condition value (Expr | InExpr | TextExpr | Emoji); this
   // wrapper recreates ANTLR's `condition` rule level. ANTLR's leading
   // direct-`atom` alternative maps to AtomExpr here (10-ast-mapping §5.4):
   // atom() unwraps it, and expr() deliberately excludes it.
-  constructor(doc: FacadeDocument, concrete: AstNode, parent: Ctx) {
-    super(
-      doc,
-      concrete,
-      parent,
-      concrete.$cstNode
-        ? { offset: concrete.$cstNode.offset, end: concrete.$cstNode.end }
-        : { offset: 0, end: 0 },
-    );
-  }
 
   atom(): any {
     if (this._ast?.$type === "AtomExpr") return this._wrap(this._ast.atom);
@@ -1832,31 +1770,6 @@ const CLASS_BY_TYPE: Record<string, CtxClass> = {
   NilAtom: NilAtomContext,
 };
 
-/**
- * ANTLR context class NAME -> facade class, for the Stage-3 generated-parser
- * `instanceof` shim (src/parser-langium/instanceof-shim.ts). Keys are derived
- * from string literals (the Langium `$type` + "Context", plus the synthesized
- * kinds that have no `$type`) so they survive identifier minification — the
- * generated parser is referenced by stable property name on both sides.
- */
-export const FACADE_CLASS_BY_NAME: Record<string, CtxClass> = {};
-for (const [type, cls] of Object.entries(CLASS_BY_TYPE)) {
-  FACADE_CLASS_BY_NAME[`${type}Context`] = cls;
-}
-for (const [name, cls] of Object.entries({
-  StatContext,
-  NameContext,
-  ParticipantTypeContext,
-  WidthContext,
-  StarterContext,
-  ContentContext,
-  TypeContext,
-  ConstructContext,
-  DividerNoteContext,
-})) {
-  FACADE_CLASS_BY_NAME[name] = cls as CtxClass;
-}
-
 class GenericContext extends Ctx {}
 
 export function wrapAst(
@@ -1890,16 +1803,4 @@ export function buildRootFacade(
     null,
     { offset: 0, end: 0 },
   );
-}
-
-/** Wrap a sub-rule parse result (ContextsFixture entry points). */
-export function buildSubRuleFacade(
-  value: AstNode | undefined,
-  code: string,
-  opts?: { statWrapper?: boolean },
-): any {
-  const doc = new FacadeDocument(value, code);
-  if (!value) return new GenericContext(doc, null, null, { offset: 0, end: 0 });
-  if (opts?.statWrapper) return new StatContext(doc, value, null);
-  return wrapAst(doc, value, null);
 }

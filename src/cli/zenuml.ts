@@ -17,14 +17,12 @@ import {
   IBM_PLEX_SANS_400_WOFF2_BASE64,
   IBM_PLEX_SANS_FAMILY,
 } from "@/svg/fonts/ibmPlexSans";
-import Parser from "@/parser/index";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs, loadConfigFile } from "./args";
 import { serializeParseTree } from "./astSerializer";
-import { checkOne } from "./check";
-import type { FileCheckResult } from "./check";
-import { expandInputs, isDirectory, readCode } from "./inputs";
+import { checkOne, parseInput, printErrors } from "./check";
+import { expandInputs, isDirectory } from "./inputs";
 import { extractZenumlBlocks } from "./markdown";
 import { closeBrowser } from "./png";
 import { renderMarkdownFile, renderOneFile } from "./render";
@@ -188,7 +186,7 @@ async function main(): Promise<void> {
   // --check mode: validate syntax without rendering
   // ---------------------------------------------------------------------------
   if (args.check) {
-    const results: FileCheckResult[] = [];
+    const results: Awaited<ReturnType<typeof checkOne>>[] = [];
     for (const input of expandedInputs) {
       results.push(await checkOne(input));
     }
@@ -203,12 +201,7 @@ async function main(): Promise<void> {
           if (expandedInputs.length > 1) {
             process.stderr.write(`${r.file}:\n`);
           }
-          for (const e of r.errors) {
-            const prefix = expandedInputs.length > 1 ? "  " : "";
-            process.stderr.write(
-              `${prefix}line ${e.line}, col ${e.column}: ${e.msg}\n`,
-            );
-          }
+          printErrors(r.errors, expandedInputs.length > 1 ? "  " : "");
         }
       }
     }
@@ -227,29 +220,19 @@ async function main(): Promise<void> {
       );
       process.exit(1);
     }
-    const input = expandedInputs[0];
-    let code: string;
-    try {
-      code = await readCode(input);
-    } catch (err: any) {
-      process.stderr.write(`Error: ${err.message}\n`);
+    const result = await parseInput(expandedInputs[0]);
+    if (result.kind === "read-failed") {
+      process.stderr.write(`Error: ${result.message}\n`);
       process.exit(1);
     }
-
-    // Clear accumulated errors before parsing
-    Parser.ErrorDetails.length = 0;
-
-    const tree = Parser.RootContext(code);
-
-    if (Parser.ErrorDetails.length > 0) {
-      for (const e of Parser.ErrorDetails) {
-        process.stderr.write(`line ${e.line}, col ${e.column}: ${e.msg}\n`);
-      }
+    const { tree, errors } = result;
+    if (errors.length) {
+      printErrors(errors);
       process.exit(1);
     }
-
-    const ast = serializeParseTree(tree);
-    process.stdout.write(JSON.stringify(ast, null, 2) + "\n");
+    process.stdout.write(
+      JSON.stringify(serializeParseTree(tree), null, 2) + "\n",
+    );
     process.exit(0);
   }
 
@@ -355,12 +338,7 @@ async function main(): Promise<void> {
     }
 
     try {
-      await renderOneFile(inputArg, args, {
-        configScale,
-        configTheme,
-        configOutputFormat,
-        multipleInputs,
-      });
+      await renderOneFile(inputArg, args, config);
       rendered++;
     } catch (err: any) {
       errors++;

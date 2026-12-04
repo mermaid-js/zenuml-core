@@ -286,3 +286,42 @@ export function isEmptyPlan(plan: HeaderRecoveryPlan): boolean {
     plan.retypes.size === 0
   );
 }
+
+/** Apply plan edits while preserving the original order of untouched tokens. */
+export function applyHeaderRecovery<T>(
+  tokens: readonly T[],
+  plan: HeaderRecoveryPlan,
+  ops: {
+    merge(first: T, last: T): T;
+    retype(token: T, kind: string): T;
+    insertAfter(token: T, kind: string): T;
+  },
+  rawIndex = (index: number) => index,
+): T[] {
+  // The plan indexes visible tokens. The ANTLR stream also contains hidden tokens.
+  const merges = new Map(
+    plan.merges.map(({ first, last }) => [rawIndex(first), rawIndex(last)]),
+  );
+  const retypes = new Map(
+    [...plan.retypes].map(([index, kind]) => [rawIndex(index), kind]),
+  );
+  const insertions = new Map(
+    [...plan.insertions].map(([index, kinds]) => [rawIndex(index), kinds]),
+  );
+  const recovered: T[] = [];
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index];
+    const last = merges.get(index);
+    const kind = retypes.get(index);
+    if (last !== undefined) {
+      recovered.push(ops.merge(token, tokens[last]));
+      index = last;
+    } else {
+      recovered.push(kind ? ops.retype(token, kind) : token);
+    }
+    for (const kind of insertions.get(index) ?? []) {
+      recovered.push(ops.insertAfter(tokens[index], kind));
+    }
+  }
+  return recovered;
+}

@@ -277,9 +277,7 @@ export const THEME_DIRECTIVE = createToken({
 });
 
 // ---------------------------------------------------------------------------
-// Keywords (default channel). All carry the unicode boundary lookahead.
-// Within alternations, longer alternatives come first (JS regex alternation
-// is leftmost-first): forEach/foreach before for, etc.
+// Helpers for the ordered keyword and punctuation rules below.
 // ---------------------------------------------------------------------------
 const kw = (name: string, pattern: RegExp): TokenType =>
   createToken({ name, pattern });
@@ -287,29 +285,6 @@ const kw = (name: string, pattern: RegExp): TokenType =>
 /** Unicode-regex keyword: custom pattern preserving the `u` flag. */
 const ukw = (name: string, pattern: RegExp): TokenType =>
   createToken({ name, pattern: uniPattern(pattern), line_breaks: false });
-
-export const TRUE = ukw("TRUE", /true(?![\p{L}\p{Nd}_])/u);
-export const FALSE = ukw("FALSE", /false(?![\p{L}\p{Nd}_])/u);
-export const NIL = ukw("NIL", /(?:nil|null)(?![\p{L}\p{Nd}_])/u);
-export const IF = ukw("IF", /if(?![\p{L}\p{Nd}_])/u);
-export const ELSE = ukw("ELSE", /else(?![\p{L}\p{Nd}_])/u);
-export const WHILE = ukw(
-  "WHILE",
-  /(?:while|forEach|foreach|for|loop)(?![\p{L}\p{Nd}_])/u,
-);
-export const RETURN = ukw("RETURN", /return(?![\p{L}\p{Nd}_])/u);
-export const NEW = ukw("NEW", /new(?![\p{L}\p{Nd}_])/u);
-export const PAR = ukw("PAR", /par(?![\p{L}\p{Nd}_])/u);
-export const GROUP = ukw("GROUP", /group(?![\p{L}\p{Nd}_])/u);
-export const OPT = ukw("OPT", /opt(?![\p{L}\p{Nd}_])/u);
-export const CRITICAL = ukw("CRITICAL", /critical(?![\p{L}\p{Nd}_])/u);
-export const SECTION = ukw("SECTION", /(?:section|frame)(?![\p{L}\p{Nd}_])/u);
-export const REF = ukw("REF", /ref(?![\p{L}\p{Nd}_])/u);
-export const AS = ukw("AS", /as(?![\p{L}\p{Nd}_])/u);
-export const TRY = ukw("TRY", /try(?![\p{L}\p{Nd}_])/u);
-export const CATCH = ukw("CATCH", /catch(?![\p{L}\p{Nd}_])/u);
-export const FINALLY = ukw("FINALLY", /finally(?![\p{L}\p{Nd}_])/u);
-export const IN = ukw("IN", /in(?![\p{L}\p{Nd}_])/u);
 
 // ---------------------------------------------------------------------------
 // Numbers and units (01 §7.8, §7.4). NUMBER_UNIT before FLOAT before
@@ -407,40 +382,6 @@ export const USTRING = createToken({
 });
 
 // ---------------------------------------------------------------------------
-// Operators / punctuation. Multi-char forms before their single-char prefixes.
-// ---------------------------------------------------------------------------
-export const RETURN_ARROW = kw("RETURN_ARROW", /-->/);
-export const ARROW = kw("ARROW", /->/);
-export const SOPEN = kw("SOPEN", /<</);
-export const SCLOSE = kw("SCLOSE", />>/);
-export const GTEQ = kw("GTEQ", />=/);
-export const LTEQ = kw("LTEQ", /<=/);
-export const EQ = kw("EQ", /==/);
-export const NEQ = kw("NEQ", /!=/);
-export const OR = kw("OR", /\|\|/);
-export const AND = kw("AND", /&&/);
-export const GT = kw("GT", />/);
-export const LT = kw("LT", /</);
-export const PLUS = kw("PLUS", /\+/);
-export const MINUS = kw("MINUS", /-/);
-export const MULT = kw("MULT", /\*/);
-export const DIV = kw("DIV", /\//);
-export const MOD = kw("MOD", /%/);
-export const POW = kw("POW", /\^/);
-export const NOT = kw("NOT", /!/);
-export const SCOL = kw("SCOL", /;/);
-export const COMMA = kw("COMMA", /,/);
-export const ASSIGN = kw("ASSIGN", /=/);
-export const OPAR = kw("OPAR", /\(/);
-export const CPAR = kw("CPAR", /\)/);
-export const OBRACE = kw("OBRACE", /\{/);
-export const CBRACE = kw("CBRACE", /\}/);
-export const LBRACKET = kw("LBRACKET", /\[/);
-export const RBRACKET = kw("RBRACKET", /\]/);
-export const DOT = kw("DOT", /\./);
-export const COL = kw("COL", /:/);
-
-// ---------------------------------------------------------------------------
 // Identifiers and the never-fail catch-all.
 // ---------------------------------------------------------------------------
 export const ID = createToken({
@@ -490,25 +431,25 @@ export const tokens: TokenType[] = [
   ANNOTATION_RET,
   ANNOTATION,
   // Keywords (boundary-lookahead guarded), before ID.
-  TRUE,
-  FALSE,
-  NIL,
-  IF,
-  ELSE,
-  WHILE,
-  RETURN,
-  NEW,
-  PAR,
-  GROUP,
-  OPT,
-  CRITICAL,
-  SECTION,
-  REF,
-  AS,
-  TRY,
-  CATCH,
-  FINALLY,
-  IN,
+  ukw("TRUE", /true(?![\p{L}\p{Nd}_])/u),
+  ukw("FALSE", /false(?![\p{L}\p{Nd}_])/u),
+  ukw("NIL", /(?:nil|null)(?![\p{L}\p{Nd}_])/u),
+  ukw("IF", /if(?![\p{L}\p{Nd}_])/u),
+  ukw("ELSE", /else(?![\p{L}\p{Nd}_])/u),
+  ukw("WHILE", /(?:while|forEach|foreach|for|loop)(?![\p{L}\p{Nd}_])/u),
+  ukw("RETURN", /return(?![\p{L}\p{Nd}_])/u),
+  ukw("NEW", /new(?![\p{L}\p{Nd}_])/u),
+  ukw("PAR", /par(?![\p{L}\p{Nd}_])/u),
+  ukw("GROUP", /group(?![\p{L}\p{Nd}_])/u),
+  ukw("OPT", /opt(?![\p{L}\p{Nd}_])/u),
+  ukw("CRITICAL", /critical(?![\p{L}\p{Nd}_])/u),
+  ukw("SECTION", /(?:section|frame)(?![\p{L}\p{Nd}_])/u),
+  ukw("REF", /ref(?![\p{L}\p{Nd}_])/u),
+  ukw("AS", /as(?![\p{L}\p{Nd}_])/u),
+  ukw("TRY", /try(?![\p{L}\p{Nd}_])/u),
+  ukw("CATCH", /catch(?![\p{L}\p{Nd}_])/u),
+  ukw("FINALLY", /finally(?![\p{L}\p{Nd}_])/u),
+  ukw("IN", /in(?![\p{L}\p{Nd}_])/u),
   // Numbers: NUMBER_UNIT > FLOAT > MONEY > DIGIT_LEADING_NAME > INT.
   NUMBER_UNIT,
   FLOAT,
@@ -522,39 +463,39 @@ export const tokens: TokenType[] = [
   CSTRING,
   USTRING,
   // Multi-char operators before their prefixes.
-  RETURN_ARROW,
-  ARROW,
-  SOPEN,
-  SCLOSE,
-  GTEQ,
-  LTEQ,
-  EQ,
-  NEQ,
-  OR,
-  AND,
+  kw("RETURN_ARROW", /-->/),
+  kw("ARROW", /->/),
+  kw("SOPEN", /<</),
+  kw("SCLOSE", />>/),
+  kw("GTEQ", />=/),
+  kw("LTEQ", /<=/),
+  kw("EQ", /==/),
+  kw("NEQ", /!=/),
+  kw("OR", /\|\|/),
+  kw("AND", /&&/),
   // Single-char operators / punctuation (FLOAT above already beat DOT).
-  GT,
-  LT,
-  PLUS,
-  MINUS,
-  MULT,
-  DIV,
-  MOD,
-  POW,
+  kw("GT", />/),
+  kw("LT", /</),
+  kw("PLUS", /\+/),
+  kw("MINUS", /-/),
+  kw("MULT", /\*/),
+  kw("DIV", /\//),
+  kw("MOD", /%/),
+  kw("POW", /\^/),
   // `!theme …` at column 0 (hidden) before the `!` NOT operator.
   THEME_DIRECTIVE,
-  NOT,
-  SCOL,
-  COMMA,
-  ASSIGN,
-  OPAR,
-  CPAR,
-  OBRACE,
-  CBRACE,
-  LBRACKET,
-  RBRACKET,
-  DOT,
-  COL,
+  kw("NOT", /!/),
+  kw("SCOL", /;/),
+  kw("COMMA", /,/),
+  kw("ASSIGN", /=/),
+  kw("OPAR", /\(/),
+  kw("CPAR", /\)/),
+  kw("OBRACE", /\{/),
+  kw("CBRACE", /\}/),
+  kw("LBRACKET", /\[/),
+  kw("RBRACKET", /\]/),
+  kw("DOT", /\./),
+  kw("COL", /:/),
   // Identifiers.
   ID,
   // Never-fail catch-all — must stay last.

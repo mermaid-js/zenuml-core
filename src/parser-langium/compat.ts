@@ -10,14 +10,12 @@
  *    `.length = 0` (07 §R12/G5 — the live-reference import shape is contract
  *    until Stage 6);
  *  - Participants / class exports keep today's signatures;
- *  - sub-rule fixture entries are rebuilt on parseZen(code, { rule }).
  */
 import type { ParseResult } from "langium";
 import type { ParserModule } from "@/parser/ir/contract";
 import { parseZen } from "./services";
 import {
   buildRootFacade,
-  buildSubRuleFacade,
   GroupContext,
   ParticipantContext,
   ProgContext,
@@ -91,29 +89,6 @@ export {
   LangiumToCollector,
   langiumAllMessages,
 };
-
-/* ------------------------------------------------------------------ */
-/* Sub-rule fixtures (ContextsFixture port — 07 §P10/G9)                */
-/* ------------------------------------------------------------------ */
-
-function fixture(rule: string, opts?: { statWrapper?: boolean }) {
-  return (code: string) => {
-    const result = parseZen(code, { rule });
-    return buildSubRuleFacade(result.value, code, opts);
-  };
-}
-
-export const ProgContextFixture = (code: string) => {
-  const result = parseZen(code, { rule: "Prog" });
-  return buildRootFacade(result.value, code);
-};
-export const TitleContextFixture = fixture("Title");
-export const StatContextFixture = fixture("Stat", { statWrapper: true });
-export const AsyncMessageContextFixture = fixture("AsyncMessage");
-export const SyncMessageContextFixture = fixture("Message");
-export const DividerContextFixture = fixture("Divider");
-export const CreationContextFixture = fixture("Creation");
-export const RetContextFixture = fixture("Ret");
 
 // `satisfies ParserModule` binds this facade's module surface to the v1 IR
 // contract (src/parser/ir/contract.ts). tsc (the CI typecheck gate) now fails

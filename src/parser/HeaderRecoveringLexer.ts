@@ -1,5 +1,9 @@
 import { default as sequenceLexer } from "../generated-parser/sequenceLexer";
-import { isEmptyPlan, planHeaderRecovery } from "./headerRecovery";
+import {
+  applyHeaderRecovery,
+  isEmptyPlan,
+  planHeaderRecovery,
+} from "./headerRecovery";
 
 // Applies the plan from ./headerRecovery to the ANTLR token list: see that file
 // for the reason. The parser and its grammar stay as they are.
@@ -58,36 +62,16 @@ class RecoveringLexer extends lexerClass {
     }
     if (isEmptyPlan(plan)) return tokens;
 
-    const merges = new Map(
-      plan.merges.map(({ first, last }) => [
-        positions[first],
-        { token: this.mergedToken(visible[first], visible[last]), last },
-      ]),
+    return applyHeaderRecovery(
+      tokens,
+      plan,
+      {
+        merge: (first, last) => this.mergedToken(first, last),
+        retype: (token, kind) => this.retypedToken(token, kind),
+        insertAfter: (token, kind) => this.emptyTokenAfter(kind, token),
+      },
+      (index) => positions[index],
     );
-    const insertions = new Map(
-      [...plan.insertions].map(([index, kinds]) => [
-        positions[index],
-        kinds.map((kind) => this.emptyTokenAfter(kind, visible[index])),
-      ]),
-    );
-
-    const retypes = new Map(
-      [...plan.retypes].map(([index, kind]) => [
-        positions[index],
-        this.retypedToken(visible[index], kind),
-      ]),
-    );
-
-    const recovered: Token[] = [];
-    for (let position = 0; position < tokens.length; position++) {
-      const merge = merges.get(position);
-      recovered.push(
-        merge ? merge.token : (retypes.get(position) ?? tokens[position]),
-      );
-      if (merge) position = positions[merge.last];
-      recovered.push(...(insertions.get(position) ?? []));
-    }
-    return recovered;
   }
 
   private mergedToken(first: Token, last: Token): Token {
