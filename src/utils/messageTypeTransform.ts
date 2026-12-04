@@ -51,48 +51,6 @@ const isSyncableContent = (content: string): boolean => {
   return methodName.length > 0 && !/\s/.test(methodName);
 };
 
-export const canTransformMessageType = ({
-  line,
-  currentType,
-  targetType,
-  source,
-  target,
-  signature,
-}: TransformMessageTypeInput): boolean => {
-  if (currentType === targetType) {
-    return false;
-  }
-  if (hasInlineBlock(line)) {
-    return false;
-  }
-  if (!target) {
-    return false;
-  }
-  if (currentType === "sync") {
-    if (!signature) {
-      return false;
-    }
-    if (targetType === "async" || targetType === "creation") {
-      return true;
-    }
-    return Boolean(source && source !== STARTER);
-  }
-  if (currentType === "creation" && targetType === "sync") {
-    const parts = creationLineParts(line);
-    if (!parts || !source || source === STARTER) return false;
-    // args must be a valid method name (identifier, no spaces)
-    return parts.args.length > 0 && /^\w+$/.test(parts.args);
-  }
-  if (targetType === "sync") {
-    const parts = colonMessageParts(line);
-    if (!parts) return false;
-    return isSyncableContent(parts.content);
-  }
-  return Boolean(
-    source && source !== STARTER && target && colonMessageParts(line),
-  );
-};
-
 export const transformMessageType = ({
   line,
   currentType,
@@ -101,35 +59,29 @@ export const transformMessageType = ({
   target,
   signature,
 }: TransformMessageTypeInput): string | null => {
-  if (
-    !canTransformMessageType({
-      line,
-      currentType,
-      targetType,
-      source,
-      target,
-      signature,
-    })
-  ) {
+  if (currentType === targetType || hasInlineBlock(line) || !target)
     return null;
-  }
+  const hasCaller = Boolean(source && source !== STARTER);
 
   if (currentType === "sync") {
+    if (!signature) return null;
     const { indent, semicolon } = splitLine(line);
     if (targetType === "async") {
-      const prefix =
-        source && source !== STARTER ? `${source}->${target}` : target;
+      const prefix = hasCaller ? `${source}->${target}` : target;
       return `${indent}${prefix}: ${signature}${semicolon}`;
     }
     if (targetType === "creation") {
       return `${indent}new ${target}(${signature})${semicolon}`;
     }
-    return `${indent}${source}-->${target}: ${signature}${semicolon}`;
+    return hasCaller
+      ? `${indent}${source}-->${target}: ${signature}${semicolon}`
+      : null;
   }
 
   if (currentType === "creation" && targetType === "sync") {
     const parts = creationLineParts(line);
-    if (!parts || !source) return null;
+    // A creation's argument must be a single method identifier.
+    if (!parts || !hasCaller || !/^\w+$/.test(parts.args)) return null;
     return `${parts.indent}${source}->${parts.target}.${parts.args}()${parts.semicolon}`;
   }
 
@@ -139,6 +91,7 @@ export const transformMessageType = ({
   }
 
   if (targetType === "sync") {
+    if (!isSyncableContent(colonParts.content)) return null;
     const content = colonParts.content.trim();
     const methodCall = content.endsWith(")") ? content : `${content}()`;
     const prefix = colonParts.from
@@ -147,9 +100,13 @@ export const transformMessageType = ({
     return `${colonParts.indent}${prefix}.${methodCall}${colonParts.semicolon}`;
   }
 
+  if (!hasCaller) return null;
   const arrow = targetType === "return" ? "-->" : "->";
   return `${colonParts.indent}${colonParts.from}${arrow}${colonParts.to}:${colonParts.content}${colonParts.semicolon}`;
 };
+
+export const canTransformMessageType = (input: TransformMessageTypeInput) =>
+  transformMessageType(input) !== null;
 
 type RetypeMessageInput = TransformMessageTypeInput & {
   code: string;

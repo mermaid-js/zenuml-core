@@ -4,7 +4,6 @@ import { cn } from "@/utils";
 import { usePopoverPresence } from "@/components/common/usePopoverPresence";
 import { getLineHead, getPrevLine } from "@/utils/StringUtil";
 import {
-  canTransformMessageType,
   type MessageArrowType,
   retypeMessageInDsl,
 } from "@/utils/messageTypeTransform";
@@ -179,20 +178,26 @@ export const StylePanel = () => {
     );
   };
 
-  // The argument shared by the type menu's disabled state and the click.
-  const typeInput = (targetType: MessageArrowType) => {
-    const { line, currentType, source, target, signature } =
+  // The exact command used by the button is also its availability check.
+  const retype = (targetType: MessageArrowType) => {
+    const { line, lineHead, currentType, source, target, signature } =
       messageData.current;
-    return { line, currentType, targetType, source, target, signature };
-  };
-
-  const handleTypeClick = (targetType: MessageArrowType) => {
-    const message = messageData.current;
-    const next = retypeMessageInDsl({
-      ...typeInput(targetType),
+    return retypeMessageInDsl({
       code,
-      lineHead: message.lineHead,
+      lineHead,
+      line,
+      currentType,
+      targetType,
+      source,
+      target,
+      signature,
     });
+  };
+  const handleTypeClick = (
+    targetType: MessageArrowType,
+    next: ReturnType<typeof retype>,
+  ) => {
+    const message = messageData.current;
     if (!next) return;
     commitCode(next.code);
     message.currentType = targetType;
@@ -321,7 +326,8 @@ export const StylePanel = () => {
     return (mode === "type" ? types : wrapTypes).map((key) => {
       const type = key as MessageArrowType;
       const wrap = mode === "wrap";
-      const enabled = wrap || canTransformMessageType(typeInput(type));
+      const change = wrap ? null : retype(type);
+      const enabled = wrap || change !== null;
       const chosen = !wrap && type === messageData.current.currentType;
       const label = wrap
         ? `Wrap in ${key} fragment`
@@ -336,6 +342,13 @@ export const StylePanel = () => {
         key,
         label,
         enabled,
+        run: () => {
+          if (wrap) handleWrapClick(key as WrapFragmentType);
+          else {
+            handleTypeClick(type, change);
+            setOpenSubmenu(null);
+          }
+        },
         chosen: wrap ? undefined : chosen,
         title: wrap
           ? label
@@ -347,14 +360,6 @@ export const StylePanel = () => {
       };
     });
   };
-  const invoke = (mode: Submenu, key: string) => {
-    if (mode === "wrap") handleWrapClick(key as WrapFragmentType);
-    else {
-      handleTypeClick(key as MessageArrowType);
-      setOpenSubmenu(null);
-    }
-  };
-
   return (
     <FloatingPortal>
       <div
@@ -441,7 +446,7 @@ export const StylePanel = () => {
                 >
                   {openSubmenu === kind &&
                     menuOptions(kind).map(
-                      ({ key, label, title, chosen, enabled }) => (
+                      ({ key, label, title, chosen, enabled, run }) => (
                         <button
                           type="button"
                           key={key}
@@ -450,7 +455,7 @@ export const StylePanel = () => {
                           aria-pressed={chosen}
                           aria-disabled={!enabled ? "true" : undefined}
                           title={title}
-                          onClick={() => enabled && invoke(kind, key)}
+                          onClick={enabled ? run : undefined}
                           className={cn(
                             "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-left hover:bg-gray-100 focus-visible:outline-none focus-visible:shadow-zu-focus",
                             {
