@@ -5,13 +5,8 @@
  * docs/langium-migration/02-parser-rules.md §3, including ALL 25 grammar-encoded
  * error-tolerance points (§8) and the deliberate NON-tolerances (§8 end).
  *
- * IMPORTANT — terminals here are PLACEHOLDERS. The authoritative token list
- * (patterns, order, channels, mode emulation, predicates) is
- * src/parser-langium/lexer/tokens.ts, injected via the TokenBuilder override in
- * src/parser-langium/token-builder.ts. The parser resolves terminals BY NAME,
- * so the names below must match that list exactly. No string keywords are used
- * anywhere in parser rules (keywords would mint token types that do not exist
- * in the Stage-1 list).
+ * Terminal regexes are generator placeholders. At runtime both parsers
+ * consume tokens from src/g4/sequenceLexer.g4, adapted by lexer/shared.ts.
  *
  * Deliberate differences from the ANTLR parser grammar (each documented in
  * docs/langium-migration/10-ast-mapping.md):
@@ -24,7 +19,7 @@
  *    always atom in ANTLR — removes a guaranteed ambiguity, same language).
  *  - condition's redundant leading `atom` alternative is dropped: a lone atom
  *    parses as Expr→AtomExpr(atom). ANTLR used the direct alt purely for the
- *    `.atom()` accessor; the Stage-3 facade unwraps AtomExpr instead.
+ *    `.atom()` accessor; Langium reads AtomExpr.
  *  - textExpr requires >=2 words (a single word is always atom/Expr in ANTLR).
  *  - messageBody/funcExpr are left-factored so that a leading `name DOT` is
  *    ALWAYS fromTo / `to DOT` (ANTLR resolves the same way by alternative
@@ -358,7 +353,7 @@ TextExpr:
     {infer TextExpr} words+=(ID | DIGIT_LEADING_NAME | NUMBER_UNIT | INT | FLOAT) (words+=(ID | DIGIT_LEADING_NAME | NUMBER_UNIT | INT | FLOAT))+;
 
 // ---------------------------------------------------------------------------
-// Terminals — PLACEHOLDERS ONLY (names must match lexer/tokens.ts; the
+// Terminals — PLACEHOLDERS ONLY (names must match the shared lexer; the
 // TokenBuilder override supplies the real patterns/order/channels at runtime).
 //
 // langium-cli builds a throwaway Chevrotain lexer from these regexes for

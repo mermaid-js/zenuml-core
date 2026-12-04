@@ -23,8 +23,7 @@ export const SelfInvocation = (props: {
   type: "sync" | "async";
 }) => {
   // `content()` only exists on async message contexts, and `Assignment()` /
-  // `messageBody()` only exist on sync ones (src/parser/ir/contract.ts §6:
-  // "method presence is a type discriminator") — every context accessor
+  // `messageBody()` only exist on sync ones. Every context accessor
   // below must stay behind the matching branch.
   const isAsync = props.type === "async";
   const messageRef = useRef(null);
