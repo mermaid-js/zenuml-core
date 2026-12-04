@@ -1,3 +1,4 @@
+import { useRequestInlineEdit } from "@/store/interaction/useRequestInlineEdit";
 import { useCommitCode } from "@/store/useCommitCode";
 import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import { cn } from "@/utils";
@@ -9,7 +10,6 @@ import {
   createMessageDragAtom,
   diagramElementAtom,
   enableDividerInsertionAtom,
-  pendingEditableRangeAtom,
   rootContextAtom,
 } from "@/store/Store";
 import { centerOf } from "./Block/Statement/utils";
@@ -66,7 +66,7 @@ export const GapHandleZone = (props: {
 
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
-  const setPendingEditableRange = useSetAtom(pendingEditableRangeAtom);
+  const requestInlineEdit = useRequestInlineEdit();
 
   const [hovered, setHovered] = useState(false);
   const [activeParticipant, setActiveParticipant] = useState<string | null>(
@@ -201,11 +201,7 @@ export const GapHandleZone = (props: {
         insertIndex: props.insertIndex,
       });
       commitCode(result.code, { action: "divider_inserted" });
-      setPendingEditableRange({
-        start: result.labelPosition[0],
-        end: result.labelPosition[1],
-        token: Date.now(),
-      });
+      requestInlineEdit(result.labelPosition[0], result.labelPosition[1]);
     },
     [
       code,
@@ -213,7 +209,7 @@ export const GapHandleZone = (props: {
       props.blockContext,
       props.insertIndex,
       commitCode,
-      setPendingEditableRange,
+      requestInlineEdit,
     ],
   );
 

@@ -1,3 +1,4 @@
+import { useRequestInlineEdit } from "@/store/interaction/useRequestInlineEdit";
 import { useCommitCode } from "@/store/useCommitCode";
 import { cn } from "@/utils";
 import { usePopoverPresence } from "@/components/common/usePopoverPresence";
@@ -20,7 +21,6 @@ import {
   codeAtom,
   diagramElementAtom,
   onMessageClickAtom,
-  pendingEditableRangeAtom,
   selectedAtom,
   selectedMessageAtom,
   textEditingAtom,
@@ -124,7 +124,7 @@ export const StylePanel = () => {
   const commitCode = useCommitCode();
   const diagramElement = useAtomValue(diagramElementAtom);
   const setOnMessageClick = useSetAtom(onMessageClickAtom);
-  const setPendingEditableRange = useSetAtom(pendingEditableRangeAtom);
+  const requestInlineEdit = useRequestInlineEdit();
   const setSelectedParticipants = useSetAtom(selectedAtom);
   const [selectedMessage, setSelectedMessage] = useAtom(selectedMessageAtom);
   // A label edit that starts while the menu is open ends the menu.
@@ -218,11 +218,7 @@ export const StylePanel = () => {
       return;
     }
     closeMenu();
-    setPendingEditableRange({
-      start: message.labelStart,
-      end: message.labelEnd,
-      token: Date.now(),
-    });
+    requestInlineEdit(message.labelStart, message.labelEnd);
   };
 
   const handleWrapClick = (type: WrapFragmentType) => {
@@ -236,11 +232,7 @@ export const StylePanel = () => {
     });
     updateCode(next.code);
     setSelectedMessage(null);
-    setPendingEditableRange({
-      start: next.conditionPosition[0],
-      end: next.conditionPosition[1],
-      token: Date.now(),
-    });
+    requestInlineEdit(next.conditionPosition[0], next.conditionPosition[1]);
   };
 
   // Click-away and Escape belong to the interaction state (ADR 0002, P3):

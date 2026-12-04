@@ -97,25 +97,28 @@ export const EditableSpan = ({
     applyFocus(pendingFocusRef.current);
   }, [editing]);
 
-  const startEditing = (e: MouseEvent | KeyboardEvent) => {
-    if (!isEditable) return;
-    e.preventDefault();
-    e.stopPropagation();
-
+  const startEditing = (
+    original: string,
+    point: { x: number; y: number } | null,
+  ) => {
+    originalTextRef.current = original;
     cancelRef.current = false;
-    if (ignoreEnterKeyupAfterStart && "key" in e && e.key === "Enter") {
-      ignoreEnterKeyupRef.current = true;
-    }
-    const target = e.target as HTMLElement | null;
-    pendingFocusRef.current =
-      selectAllOnEdit || !("clientX" in e)
-        ? null
-        : { x: (e as MouseEvent).clientX, y: (e as MouseEvent).clientY };
-    if (target) {
-      originalTextRef.current = target.innerText ?? "";
-    }
-
+    pendingFocusRef.current = point;
     changeEditing(true);
+  };
+
+  const activate = (event: MouseEvent | KeyboardEvent) => {
+    if (!isEditable) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (ignoreEnterKeyupAfterStart && "key" in event && event.key === "Enter")
+      ignoreEnterKeyupRef.current = true;
+    startEditing(
+      (event.target as HTMLElement | null)?.innerText ?? "",
+      !selectAllOnEdit && "clientX" in event
+        ? { x: event.clientX, y: event.clientY }
+        : null,
+    );
   };
 
   const handleClick = (e: MouseEvent) => {
@@ -124,7 +127,7 @@ export const EditableSpan = ({
       return;
     }
     if (!isEditable) return;
-    startEditing(e);
+    activate(e);
   };
 
   const handleMouseEnter = () => {
@@ -137,25 +140,24 @@ export const EditableSpan = ({
     setIsHovered(false);
   };
 
-  const saveText = () => {
-    const newText = spanRef.current?.innerText?.trim() ?? "";
-    onSave(newText);
+  const finishEditing = (restore?: HTMLElement | null) => {
+    // Ending via keyup or Escape can synchronously cause a blur in the old DOM.
+    cancelRef.current = true;
+    if (restore) restore.innerText = originalTextRef.current;
+    changeEditing(false);
+    setIsHovered(false);
+    if (restore === undefined) onSave(spanRef.current?.innerText?.trim() ?? "");
   };
 
   const handleBlur = () => {
-    if (!editing) return;
-    if (cancelRef.current) return;
-
-    changeEditing(false);
-    setIsHovered(false);
-    saveText();
+    if (editing && !cancelRef.current) finishEditing();
   };
 
   const handleKeydown = (e: KeyboardEvent) => {
     if (!isEditable) return;
     if (!editing) {
       if (e.key === "Enter" || e.key === " ") {
-        startEditing(e);
+        activate(e);
       }
       return;
     }
@@ -168,14 +170,7 @@ export const EditableSpan = ({
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      cancelRef.current = true;
-
-      const target = e.target as HTMLElement | null;
-      if (target) {
-        target.innerText = originalTextRef.current;
-      }
-      changeEditing(false);
-      setIsHovered(false);
+      finishEditing(e.target as HTMLElement | null);
       return;
     }
 
@@ -194,11 +189,7 @@ export const EditableSpan = ({
     if (!editing) return;
 
     if (e.key === "Enter" || e.key === "Tab") {
-      // Prevent handleBlur from calling saveText again (stale closure double-save)
-      cancelRef.current = true;
-      changeEditing(false);
-      setIsHovered(false);
-      saveText();
+      finishEditing();
     }
   };
 
@@ -225,10 +216,7 @@ export const EditableSpan = ({
       return;
     }
     consumedAutoEditTokenRef.current = autoEditToken;
-    originalTextRef.current = spanRef.current?.innerText ?? text;
-    cancelRef.current = false;
-    pendingFocusRef.current = null;
-    changeEditing(true);
+    startEditing(spanRef.current?.innerText ?? text, null);
   }, [autoEditToken, isEditable, text]);
 
   useEffect(() => {

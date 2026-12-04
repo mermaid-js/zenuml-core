@@ -1,3 +1,4 @@
+import { useRequestInlineEdit } from "@/store/interaction/useRequestInlineEdit";
 import { listenToPointerDrag } from "@/store/interaction/listenToPointerDrag";
 import { useCommitCode } from "@/store/useCommitCode";
 import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
@@ -6,7 +7,6 @@ import {
   createMessageDragAtom,
   diagramElementAtom,
   enableMessageInsertionAtom,
-  pendingEditableRangeAtom,
   rootContextAtom,
   selectedAtom,
 } from "@/store/Store";
@@ -26,7 +26,7 @@ export const MessageCreateControls = () => {
   const canCreate = useCan("createMessage");
   const diagramElement = useAtomValue(diagramElementAtom);
   const rootContext = useAtomValue(rootContextAtom);
-  const setPendingEditableRange = useSetAtom(pendingEditableRangeAtom);
+  const requestInlineEdit = useRequestInlineEdit();
   const [, setSelectedParticipants] = useAtom(selectedAtom);
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
@@ -187,11 +187,7 @@ export const MessageCreateControls = () => {
           insertIndex: current.insertIndex,
         });
         commitCode(next.code, { action: "message_inserted" });
-        setPendingEditableRange({
-          start: next.labelPosition[0],
-          end: next.labelPosition[1],
-          token: Date.now(),
-        });
+        requestInlineEdit(next.labelPosition[0], next.labelPosition[1]);
       }
       setDragState(null);
       setSelectedParticipants([]);
@@ -206,7 +202,7 @@ export const MessageCreateControls = () => {
     dragState,
     participants,
     commitCode,
-    setPendingEditableRange,
+    requestInlineEdit,
     setDragState,
     setSelectedParticipants,
     store,
