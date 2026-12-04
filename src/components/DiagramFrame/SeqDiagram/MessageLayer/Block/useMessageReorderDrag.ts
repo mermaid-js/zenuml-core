@@ -1,3 +1,4 @@
+import { listenToPointerDrag } from "@/store/interaction/listenToPointerDrag";
 import { useCommitCode } from "@/store/useCommitCode";
 import { useEffect, useRef } from "react";
 import { useAtom, useAtomValue, useStore } from "jotai";
@@ -123,12 +124,7 @@ export const useMessageReorderDrag = () => {
       setPendingDrag(null);
     };
 
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp, { once: true });
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-    };
+    return listenToPointerDrag(onPointerMove, onPointerUp);
   }, [
     diagramElement,
     dragKey,
@@ -178,12 +174,7 @@ export const useMessageReorderDrag = () => {
       setDropState(null);
     };
 
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp, { once: true });
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-    };
+    return listenToPointerDrag(onPointerMove, onPointerUp);
   }, [
     code,
     diagramElement,

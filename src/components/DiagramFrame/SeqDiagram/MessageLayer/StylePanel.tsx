@@ -25,7 +25,13 @@ import {
   selectedMessageAtom,
   textEditingAtom,
 } from "@/store/Store";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   enterMenuAtom,
   exitMenuAtom,
@@ -58,6 +64,58 @@ const btns = [
 ];
 
 const wrapTypes: WrapFragmentType[] = ["alt", "loop", "opt", "par"];
+
+type Submenu = "type" | "wrap";
+const toolbarButton =
+  "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-center cursor-pointer hover:bg-gray-200 focus-visible:outline-none focus-visible:shadow-zu-focus";
+
+function MessageSubmenu({
+  kind,
+  active,
+  open,
+  close,
+  title,
+  label,
+  children,
+}: {
+  kind: Submenu;
+  active: boolean;
+  open: (menu: Submenu) => void;
+  close: () => void;
+  title: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className="relative"
+      onPointerEnter={() => open(kind)}
+      onPointerLeave={close}
+    >
+      <button
+        type="button"
+        data-testid={`message-${kind}-menu`}
+        className={cn(toolbarButton, { "bg-gray-100": active })}
+        title={title}
+        aria-expanded={active}
+        aria-haspopup="true"
+        onClick={() => open(kind)}
+      >
+        {label} ▾
+      </button>
+      {active && (
+        <div
+          className={cn(
+            "absolute left-0 top-full mt-1 bg-white shadow-zu-pop rounded-zu-lg border border-gray-200 p-1 flex flex-col gap-0.5 z-50",
+            kind === "type" ? "min-w-[90px]" : "min-w-[70px]",
+          )}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export const StylePanel = () => {
   const store = useStore();
@@ -237,25 +295,18 @@ export const StylePanel = () => {
           message.labelStart = signatureCtx?.start?.start ?? -1;
           message.labelEnd = signatureCtx?.stop?.stop ?? -1;
         }
-        setSelectedParticipants([]);
-        setSelectedMessage({
+        const range = {
           start: message.labelStart >= 0 ? message.labelStart : message.start,
           end:
             message.labelEnd >= 0
               ? message.labelEnd
               : (context?.stop?.stop ?? message.start),
-          token: Date.now(),
-        });
+        };
+        setSelectedParticipants([]);
+        setSelectedMessage({ ...range, token: Date.now() });
         refs.setReference(element);
         setHasMessageContext(Boolean(context));
-        enterMenu({
-          kind: "messageMenu",
-          start: message.labelStart >= 0 ? message.labelStart : message.start,
-          end:
-            message.labelEnd >= 0
-              ? message.labelEnd
-              : (context?.stop?.stop ?? message.start),
-        });
+        enterMenu({ kind: "messageMenu", ...range });
       }, 0);
     });
   }, [
@@ -278,10 +329,10 @@ export const StylePanel = () => {
     if (textEditing) closeMenu();
   }, [closeMenu, textEditing]);
 
-  const [openSubmenu, setOpenSubmenu] = useState<"type" | "wrap" | null>(null);
+  const [openSubmenu, setOpenSubmenu] = useState<Submenu | null>(null);
   const submenuTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const openSub = useCallback((menu: "type" | "wrap") => {
+  const openSub = useCallback((menu: Submenu) => {
     if (submenuTimer.current) {
       clearTimeout(submenuTimer.current);
       submenuTimer.current = null;
@@ -354,12 +405,9 @@ export const StylePanel = () => {
                 // is aria-disabled, stays focusable and explains itself in its
                 // title.
                 aria-disabled={renameDisabled ? "true" : undefined}
-                className={cn(
-                  "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-center cursor-pointer hover:bg-gray-200 focus-visible:outline-none focus-visible:shadow-zu-focus",
-                  {
-                    "opacity-40 cursor-not-allowed": renameDisabled,
-                  },
-                )}
+                className={cn(toolbarButton, {
+                  "opacity-40 cursor-not-allowed": renameDisabled,
+                })}
                 title={
                   renameDisabled
                     ? "Cannot rename: message has no label"
@@ -371,121 +419,83 @@ export const StylePanel = () => {
               </button>
             </div>
             <div className="w-px self-stretch bg-gray-200" />
-            {/* Type submenu trigger */}
-            <div
-              className="relative"
-              onPointerEnter={() => openSub("type")}
-              onPointerLeave={closeSub}
+            <MessageSubmenu
+              kind="type"
+              title="Change message type"
+              label={messageData.current.currentType}
+              active={openSubmenu === "type"}
+              open={openSub}
+              close={closeSub}
             >
-              <button
-                type="button"
-                data-testid="message-type-menu"
-                className={cn(
-                  "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-center cursor-pointer hover:bg-gray-200 focus-visible:outline-none focus-visible:shadow-zu-focus",
-                  { "bg-gray-100": openSubmenu === "type" },
-                )}
-                title="Change message type"
-                aria-expanded={openSubmenu === "type"}
-                aria-haspopup="true"
-                onClick={() => openSub("type")}
-              >
-                {messageData.current.currentType} ▾
-              </button>
-              {openSubmenu === "type" && (
-                <div className="absolute left-0 top-full mt-1 bg-white shadow-zu-pop rounded-zu-lg border border-gray-200 p-1 flex flex-col gap-0.5 z-50 min-w-[90px]">
-                  {(
-                    [
-                      "sync",
-                      "async",
-                      "return",
-                      "creation",
-                    ] as MessageArrowType[]
-                  ).map((type) => {
-                    const canTransform = canTransformMessageType(
-                      typeInput(type),
-                    );
-                    const isCurrent = messageData.current.currentType === type;
-                    const disabledTitle = isCurrent
-                      ? `Already ${type}`
-                      : !canTransform && type === "sync"
-                        ? "Label must be a valid method name (no spaces) to switch to sync"
-                        : !canTransform &&
-                            messageData.current.currentType === "creation"
-                          ? "Cannot convert creation messages"
-                          : !canTransform
-                            ? `Cannot convert to ${type}`
-                            : undefined;
-                    return (
-                      <button
-                        type="button"
-                        key={type}
-                        data-testid={`message-type-${type}`}
-                        aria-label={`Change to ${type} message type`}
-                        aria-pressed={isCurrent}
-                        title={disabledTitle}
-                        aria-disabled={!canTransform ? "true" : undefined}
-                        onClick={() => {
-                          // A disabled item does nothing and the submenu
-                          // stays open.
-                          if (!canTransform) return;
-                          handleTypeClick(type);
-                          setOpenSubmenu(null);
-                        }}
-                        className={cn(
-                          "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-left hover:bg-gray-100 focus-visible:outline-none focus-visible:shadow-zu-focus",
-                          {
-                            "bg-gray-100 font-semibold": isCurrent,
-                            "opacity-40 cursor-not-allowed": !canTransform,
-                            "cursor-pointer": canTransform && !isCurrent,
-                          },
-                        )}
-                      >
-                        {type}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <div className="w-px self-stretch bg-gray-200" />
-            {/* Wrap submenu trigger */}
-            <div
-              className="relative"
-              onPointerEnter={() => openSub("wrap")}
-              onPointerLeave={closeSub}
-            >
-              <button
-                type="button"
-                data-testid="message-wrap-menu"
-                className={cn(
-                  "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-center cursor-pointer hover:bg-gray-200 focus-visible:outline-none focus-visible:shadow-zu-focus",
-                  { "bg-gray-100": openSubmenu === "wrap" },
-                )}
-                title="Wrap in fragment"
-                aria-expanded={openSubmenu === "wrap"}
-                aria-haspopup="true"
-                onClick={() => openSub("wrap")}
-              >
-                Wrap ▾
-              </button>
-              {openSubmenu === "wrap" && (
-                <div className="absolute left-0 top-full mt-1 bg-white shadow-zu-pop rounded-zu-lg border border-gray-200 p-1 flex flex-col gap-0.5 z-50 min-w-[70px]">
-                  {wrapTypes.map((type) => (
+              {openSubmenu === "type" &&
+                (
+                  ["sync", "async", "return", "creation"] as MessageArrowType[]
+                ).map((type) => {
+                  const canTransform = canTransformMessageType(typeInput(type));
+                  const isCurrent = messageData.current.currentType === type;
+                  const disabledTitle = isCurrent
+                    ? `Already ${type}`
+                    : !canTransform && type === "sync"
+                      ? "Label must be a valid method name (no spaces) to switch to sync"
+                      : !canTransform &&
+                          messageData.current.currentType === "creation"
+                        ? "Cannot convert creation messages"
+                        : !canTransform
+                          ? `Cannot convert to ${type}`
+                          : undefined;
+                  return (
                     <button
                       type="button"
                       key={type}
-                      data-testid={`message-wrap-${type}`}
-                      className="zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-left cursor-pointer hover:bg-gray-100 focus-visible:outline-none focus-visible:shadow-zu-focus"
-                      title={`Wrap in ${type} fragment`}
-                      aria-label={`Wrap in ${type} fragment`}
-                      onClick={() => handleWrapClick(type)}
+                      data-testid={`message-type-${type}`}
+                      aria-label={`Change to ${type} message type`}
+                      aria-pressed={isCurrent}
+                      title={disabledTitle}
+                      aria-disabled={!canTransform ? "true" : undefined}
+                      onClick={() => {
+                        // A disabled item does nothing and the submenu
+                        // stays open.
+                        if (!canTransform) return;
+                        handleTypeClick(type);
+                        setOpenSubmenu(null);
+                      }}
+                      className={cn(
+                        "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-left hover:bg-gray-100 focus-visible:outline-none focus-visible:shadow-zu-focus",
+                        {
+                          "bg-gray-100 font-semibold": isCurrent,
+                          "opacity-40 cursor-not-allowed": !canTransform,
+                          "cursor-pointer": canTransform && !isCurrent,
+                        },
+                      )}
                     >
                       {type}
                     </button>
-                  ))}
-                </div>
-              )}
-            </div>
+                  );
+                })}
+            </MessageSubmenu>
+            <div className="w-px self-stretch bg-gray-200" />
+            <MessageSubmenu
+              kind="wrap"
+              title="Wrap in fragment"
+              label={"Wrap"}
+              active={openSubmenu === "wrap"}
+              open={openSub}
+              close={closeSub}
+            >
+              {wrapTypes.map((type) => (
+                <button
+                  type="button"
+                  key={type}
+                  data-testid={`message-wrap-${type}`}
+                  className="zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-left cursor-pointer hover:bg-gray-100 focus-visible:outline-none focus-visible:shadow-zu-focus"
+                  title={`Wrap in ${type} fragment`}
+                  aria-label={`Wrap in ${type} fragment`}
+                  onClick={() => handleWrapClick(type)}
+                >
+                  {type}
+                </button>
+              ))}
+            </MessageSubmenu>
           </div>
         )}
       </div>

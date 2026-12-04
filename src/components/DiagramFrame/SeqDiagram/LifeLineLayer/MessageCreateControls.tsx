@@ -1,3 +1,4 @@
+import { listenToPointerDrag } from "@/store/interaction/listenToPointerDrag";
 import { useCommitCode } from "@/store/useCommitCode";
 import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import {
@@ -132,11 +133,11 @@ export const MessageCreateControls = () => {
       return nearest;
     };
 
-    const onPointerMove = (event: PointerEvent) => {
-      const current = dragStateRef.current;
-      if (!current) return;
-
-      const target = movedEnough(
+    const targetAt = (
+      event: PointerEvent,
+      current: NonNullable<typeof dragState>,
+    ) =>
+      movedEnough(
         event.clientX,
         event.clientY,
         current.sourceX,
@@ -144,6 +145,12 @@ export const MessageCreateControls = () => {
       )
         ? findTarget(event.clientX, event.clientY, current.source)
         : null;
+
+    const onPointerMove = (event: PointerEvent) => {
+      const current = dragStateRef.current;
+      if (!current) return;
+
+      const target = targetAt(event, current);
 
       setDragState((prev) =>
         prev
@@ -169,14 +176,7 @@ export const MessageCreateControls = () => {
       }
       dragHandledRef.current = true;
 
-      const target = movedEnough(
-        event.clientX,
-        event.clientY,
-        current.sourceX,
-        current.sourceY,
-      )
-        ? findTarget(event.clientX, event.clientY, current.source)
-        : null;
+      const target = targetAt(event, current);
       if (target) {
         const next = insertMessageInDsl({
           code,
@@ -199,12 +199,7 @@ export const MessageCreateControls = () => {
 
     // Escape cancels through the interaction state (ADR 0002, P3): clearing
     // the drag removes these listeners before the pointer is released.
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp, { once: true });
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-    };
+    return listenToPointerDrag(onPointerMove, onPointerUp);
   }, [
     code,
     diagramElement,

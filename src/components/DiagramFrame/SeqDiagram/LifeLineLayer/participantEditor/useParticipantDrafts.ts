@@ -64,22 +64,15 @@ export function useParticipantDrafts(
     return true;
   };
 
-  const commitStereotype = (
+  const commitStyle = (
+    field: "stereotype" | "label",
+    draft: string,
+    current: string,
     applyStyle: (updates: ParticipantUpdates) => boolean,
   ): boolean => {
     if (skipCommitRef.current) return true;
-    const next = stereotypeDraft.trim();
-    if (next === currentStereotype) return true;
-    return applyStyle({ stereotype: next || null });
-  };
-
-  const commitLabel = (
-    applyStyle: (updates: ParticipantUpdates) => boolean,
-  ): boolean => {
-    if (skipCommitRef.current) return true;
-    const next = labelDraft.trim();
-    if (next === currentLabel) return true;
-    return applyStyle({ label: next || null });
+    const next = draft.trim();
+    return next === current || applyStyle({ [field]: next || null });
   };
 
   // Escape: discard the field's draft; the blur that follows must not commit.
@@ -102,8 +95,10 @@ export function useParticipantDrafts(
     styleError,
     setStyleError,
     commitName,
-    commitStereotype,
-    commitLabel,
+    commitStereotype: (apply: (updates: ParticipantUpdates) => boolean) =>
+      commitStyle("stereotype", stereotypeDraft, currentStereotype, apply),
+    commitLabel: (apply: (updates: ParticipantUpdates) => boolean) =>
+      commitStyle("label", labelDraft, currentLabel, apply),
     discard,
   };
 }

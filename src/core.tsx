@@ -219,8 +219,39 @@ type Binding<K extends keyof Config> = {
   isAbsent: Absent;
 } & Rule<Exclude<Config[K], undefined>>;
 
-const bind = <K extends keyof Config>(binding: Binding<K>) =>
-  binding as unknown as Binding<keyof Config>;
+type ApplyPhase = Binding<keyof Config>["appliedIn"];
+
+function keep<K extends keyof Config>(
+  key: K,
+  atom: Binding<K>["atom"],
+  appliedIn: ApplyPhase = "doRender",
+  isAbsent: Absent = isUndefined,
+) {
+  return {
+    key,
+    atom,
+    appliedIn,
+    isAbsent,
+    onAbsent: "keep",
+  } as unknown as Binding<keyof Config>;
+}
+
+function reset<K extends keyof Config>(
+  key: K,
+  atom: Binding<K>["atom"],
+  fallback: Exclude<Config[K], undefined>,
+  appliedIn: ApplyPhase = "doRender",
+  isAbsent: Absent = isFalsy,
+) {
+  return {
+    key,
+    atom,
+    appliedIn,
+    isAbsent,
+    onAbsent: "reset",
+    default: fallback,
+  } as unknown as Binding<keyof Config>;
+}
 
 const noop = () => {};
 
@@ -230,124 +261,22 @@ const noop = () => {};
  * scoped-theming atom when the theme changes.
  */
 const CONFIG_BINDINGS = [
-  bind({
-    key: "stickyOffset",
-    atom: stickyOffsetAtom,
-    appliedIn: "render",
-    isAbsent: isNullish,
-    onAbsent: "reset",
-    default: 0,
-  }),
-  bind({
-    key: "theme",
-    atom: themeAtom,
-    appliedIn: "render",
-    isAbsent: isFalsy,
-    onAbsent: "keep",
-  }),
-  bind({
-    key: "palette",
-    atom: paletteAtom,
-    appliedIn: "render",
-    isAbsent: isKeyMissing,
-    onAbsent: "keep",
-  }),
-  bind({
-    key: "enableScopedTheming",
-    atom: enableScopedThemingAtom,
-    appliedIn: "render",
-    isAbsent: isFalsy,
-    onAbsent: "reset",
-    default: false,
-  }),
-  bind({
-    key: "mode",
-    atom: modeAtom,
-    appliedIn: "render",
-    isAbsent: isFalsy,
-    onAbsent: "reset",
-    default: RenderMode.Dynamic,
-  }),
-  bind({
-    key: "onContentChange",
-    atom: onContentChangeAtom,
-    appliedIn: "doRender",
-    isAbsent: isFalsy,
-    onAbsent: "reset",
-    default: noop,
-  }),
-  bind({
-    key: "onThemeChange",
-    atom: onThemeChangeAtom,
-    appliedIn: "doRender",
-    isAbsent: isFalsy,
-    onAbsent: "reset",
-    default: noop,
-  }),
-  bind({
-    key: "onEventEmit",
-    atom: onEventEmitAtom,
-    appliedIn: "doRender",
-    isAbsent: isFalsy,
-    onAbsent: "reset",
-    default: noop,
-  }),
-  bind({
-    key: "enableMultiTheme",
-    atom: enableMultiThemeAtom,
-    appliedIn: "doRender",
-    isAbsent: isUndefined,
-    onAbsent: "keep",
-  }),
-  bind({
-    key: "enableNumbering",
-    atom: enableNumberingAtom,
-    appliedIn: "doRender",
-    isAbsent: isUndefined,
-    onAbsent: "keep",
-  }),
-  bind({
-    key: "enableParticipantInsertion",
-    atom: enableParticipantInsertionAtom,
-    appliedIn: "doRender",
-    isAbsent: isUndefined,
-    onAbsent: "keep",
-  }),
-  bind({
-    key: "enableMessageInsertion",
-    atom: enableMessageInsertionAtom,
-    appliedIn: "doRender",
-    isAbsent: isUndefined,
-    onAbsent: "keep",
-  }),
-  bind({
-    key: "enableDividerInsertion",
-    atom: enableDividerInsertionAtom,
-    appliedIn: "doRender",
-    isAbsent: isUndefined,
-    onAbsent: "keep",
-  }),
-  bind({
-    key: "enableParticipantStyleEditing",
-    atom: enableParticipantStyleEditingAtom,
-    appliedIn: "doRender",
-    isAbsent: isUndefined,
-    onAbsent: "keep",
-  }),
-  bind({
-    key: "enableMessageReorder",
-    atom: enableMessageReorderAtom,
-    appliedIn: "doRender",
-    isAbsent: isUndefined,
-    onAbsent: "keep",
-  }),
-  bind({
-    key: "enableWritingAnimation",
-    atom: enableWritingAnimationAtom,
-    appliedIn: "render",
-    isAbsent: isUndefined,
-    onAbsent: "keep",
-  }),
+  reset("stickyOffset", stickyOffsetAtom, 0, "render", isNullish),
+  keep("theme", themeAtom, "render", isFalsy),
+  keep("palette", paletteAtom, "render", isKeyMissing),
+  reset("enableScopedTheming", enableScopedThemingAtom, false, "render"),
+  reset("mode", modeAtom, RenderMode.Dynamic, "render"),
+  reset("onContentChange", onContentChangeAtom, noop),
+  reset("onThemeChange", onThemeChangeAtom, noop),
+  reset("onEventEmit", onEventEmitAtom, noop),
+  keep("enableMultiTheme", enableMultiThemeAtom),
+  keep("enableNumbering", enableNumberingAtom),
+  keep("enableParticipantInsertion", enableParticipantInsertionAtom),
+  keep("enableMessageInsertion", enableMessageInsertionAtom),
+  keep("enableDividerInsertion", enableDividerInsertionAtom),
+  keep("enableParticipantStyleEditing", enableParticipantStyleEditingAtom),
+  keep("enableMessageReorder", enableMessageReorderAtom),
+  keep("enableWritingAnimation", enableWritingAnimationAtom, "render"),
 ];
 
 export interface ParseResult {
@@ -577,10 +506,7 @@ export default class ZenUml implements IZenUml {
   }
 
   /** Copies the options of one phase into the store; see CONFIG_BINDINGS. */
-  private applyConfig(
-    config: Config | undefined,
-    phase: Binding<keyof Config>["appliedIn"],
-  ) {
+  private applyConfig(config: Config | undefined, phase: ApplyPhase) {
     const given = config ?? {};
     for (const binding of CONFIG_BINDINGS) {
       if (binding.appliedIn !== phase) continue;
@@ -614,9 +540,11 @@ export default class ZenUml implements IZenUml {
       renderCode !== this.store.get(renderCodeAtom);
     const beginRender = () =>
       flushSync(() => {
-        if (changed) this.store.set(lifelineReadyAtom, []);
-        if (changed) this.store.set(codeAtom, raw);
-        if (changed) this.store.set(renderCodeAtom, renderCode);
+        if (changed) {
+          this.store.set(lifelineReadyAtom, []);
+          this.store.set(codeAtom, raw);
+          this.store.set(renderCodeAtom, renderCode);
+        }
         this.store.set(renderRevisionAtom, revision);
       });
     const ready = changed
@@ -693,21 +621,21 @@ export default class ZenUml implements IZenUml {
     };
   }
 
-  async getPng(options?: ExportOptions): Promise<string> {
-    const documentElement =
+  private get exportElement() {
+    return (
       this.el.querySelector<HTMLElement>(
         ".bg-skin-canvas, .sequence-diagram",
-      ) ?? this.el;
-    return (await exportCanvas(documentElement, options)).toDataURL(
+      ) ?? this.el
+    );
+  }
+
+  async getPng(options?: ExportOptions): Promise<string> {
+    return (await exportCanvas(this.exportElement, options)).toDataURL(
       "image/png",
     );
   }
 
   async getSvg(options?: ExportOptions): Promise<string> {
-    const documentElement =
-      this.el.querySelector<HTMLElement>(
-        ".bg-skin-canvas, .sequence-diagram",
-      ) ?? this.el;
-    return exportSvg(documentElement, options);
+    return exportSvg(this.exportElement, options);
   }
 }

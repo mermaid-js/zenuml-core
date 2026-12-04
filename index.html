@@ -103,33 +103,24 @@
         dom: document.getElementById("view-dom"),
         split: document.getElementById("view-split"),
       };
-      const minEditorWidth = 280;
-      const minEditorHeight = 80;
-      const minPreviewHeight = 160;
-      // Top bar + divider + status line, which match the heights in workbench.css.
-      const chromeHeight = 64;
       const stackedLayout = window.matchMedia("(max-width: 1024px)");
+      const editorSize = {
+        width: { min: 280, limit: () => window.innerWidth - 412 },
+        height: { min: 80, limit: () => window.innerHeight - 64 - 160 },
+      };
 
-      function clampEditorWidth(nextWidth) {
-        const maxEditorWidth = Math.max(minEditorWidth, window.innerWidth - 412);
-        return Math.min(Math.max(nextWidth, minEditorWidth), maxEditorWidth);
+      function setEditorSize(axis, size) {
+        const { min, limit } = editorSize[axis];
+        const clamped = Math.min(Math.max(size, min), Math.max(min, limit()));
+        document.documentElement.style.setProperty(`--editor-${axis}`, `${clamped}px`);
+        localStorage.setItem(`zenuml-workbench-editor-${axis}`, String(clamped));
       }
 
-      function setEditorWidth(nextWidth) {
-        const clampedWidth = clampEditorWidth(nextWidth);
-        document.documentElement.style.setProperty("--editor-width", `${clampedWidth}px`);
-        localStorage.setItem("zenuml-workbench-editor-width", String(clampedWidth));
-      }
-
-      function clampEditorHeight(nextHeight) {
-        const maxEditorHeight = Math.max(minEditorHeight, window.innerHeight - chromeHeight - minPreviewHeight);
-        return Math.min(Math.max(nextHeight, minEditorHeight), maxEditorHeight);
-      }
-
-      function setEditorHeight(nextHeight) {
-        const clampedHeight = clampEditorHeight(nextHeight);
-        document.documentElement.style.setProperty("--editor-height", `${clampedHeight}px`);
-        localStorage.setItem("zenuml-workbench-editor-height", String(clampedHeight));
+      function restoreEditorSize() {
+        for (const axis of Object.keys(editorSize)) {
+          const saved = Number(localStorage.getItem(`zenuml-workbench-editor-${axis}`));
+          if (saved) setEditorSize(axis, saved);
+        }
       }
 
       function syncResizerOrientation() {
@@ -207,12 +198,7 @@
         applyZoom();
       }
 
-      const FLAG_KEYS = [
-        "enableParticipantInsertion",
-        "enableMessageInsertion",
-        "enableDividerInsertion",
-        "enableParticipantStyleEditing",
-      ];
+      const flagButtons = [...document.querySelectorAll("[data-flag]")];
       const FLAG_STORAGE_PREFIX = "zenuml-workbench-flag-";
 
       function readFlag(key) {
@@ -226,11 +212,11 @@
       }
 
       function readFlags() {
-        return Object.fromEntries(FLAG_KEYS.map((k) => [k, readFlag(k)]));
+        return Object.fromEntries(flagButtons.map(({ dataset: { flag } }) => [flag, readFlag(flag)]));
       }
 
       function syncFlagButtons() {
-        document.querySelectorAll("[data-flag]").forEach((btn) => {
+        flagButtons.forEach((btn) => {
           const enabled = readFlag(btn.dataset.flag);
           btn.classList.toggle("is-active", enabled);
           btn.setAttribute("aria-checked", String(enabled));
@@ -245,7 +231,7 @@
         });
       }, 400);
 
-      document.querySelectorAll("[data-flag]").forEach((btn) => {
+      flagButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
           const key = btn.dataset.flag;
           writeFlag(key, !readFlag(key));
@@ -303,9 +289,9 @@
         const onPointerMove = (moveEvent) => {
           const origin = workspace.getBoundingClientRect();
           if (stackedLayout.matches) {
-            setEditorHeight(moveEvent.clientY - origin.top);
+            setEditorSize("height", moveEvent.clientY - origin.top);
           } else {
-            setEditorWidth(moveEvent.clientX - origin.left);
+            setEditorSize("width", moveEvent.clientX - origin.left);
           }
         };
 
@@ -321,16 +307,7 @@
         editorResizer.addEventListener("pointercancel", stopResize);
       });
 
-      window.addEventListener("resize", () => {
-        const savedWidth = Number(localStorage.getItem("zenuml-workbench-editor-width"));
-        if (savedWidth) {
-          setEditorWidth(savedWidth);
-        }
-        const savedHeight = Number(localStorage.getItem("zenuml-workbench-editor-height"));
-        if (savedHeight) {
-          setEditorHeight(savedHeight);
-        }
-      });
+      window.addEventListener("resize", restoreEditorSize);
 
       editor.on("change", function (cm) {
         const content = cm.getValue();
@@ -413,16 +390,7 @@ WebApp --> Customer: Order confirmation`,
         editor.setValue(examples.basic);
       }
 
-      const savedEditorWidth = Number(localStorage.getItem("zenuml-workbench-editor-width"));
-      if (savedEditorWidth) {
-        setEditorWidth(savedEditorWidth);
-      }
-
-      const savedEditorHeight = Number(localStorage.getItem("zenuml-workbench-editor-height"));
-      if (savedEditorHeight) {
-        setEditorHeight(savedEditorHeight);
-      }
-
+      restoreEditorSize();
       setViewMode(localStorage.getItem("zenuml-workbench-view") || "svg");
     </script>
     <script type="module">
