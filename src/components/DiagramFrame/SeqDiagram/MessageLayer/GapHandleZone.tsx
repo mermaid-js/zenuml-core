@@ -5,13 +5,12 @@ import { usePopoverPresence } from "@/components/common/usePopoverPresence";
 import {
   codeAtom,
   coordinatesAtom,
+  beginMessageDragAtom,
   createMessageDragAtom,
   diagramElementAtom,
   enableDividerInsertionAtom,
   pendingEditableRangeAtom,
   rootContextAtom,
-  selectedAtom,
-  selectedMessageAtom,
 } from "@/store/Store";
 import { centerOf } from "./Block/Statement/utils";
 import { useCan, useTextEditing } from "@/store/interaction/useCan";
@@ -63,9 +62,7 @@ export const GapHandleZone = (props: {
   const coordinates = useAtomValue(coordinatesAtom);
   const diagramElement = useAtomValue(diagramElementAtom);
   const dragState = useAtomValue(createMessageDragAtom);
-  const setCreateDrag = useSetAtom(createMessageDragAtom);
-  const setSelectedMessage = useSetAtom(selectedMessageAtom);
-  const setSelectedParticipants = useSetAtom(selectedAtom);
+  const beginDrag = useSetAtom(beginMessageDragAtom);
 
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
@@ -236,15 +233,10 @@ export const GapHandleZone = (props: {
       buttonEl.getBoundingClientRect(),
     );
 
-    setSelectedMessage(null);
-    setSelectedParticipants([]);
-    setCreateDrag({
+    beginDrag({
       source: participantName,
       sourceX,
       sourceY,
-      pointerX: sourceX,
-      pointerY: sourceY,
-      hoverTarget: null,
       insertIndex: props.insertIndex,
       blockContext: props.blockContext,
     });

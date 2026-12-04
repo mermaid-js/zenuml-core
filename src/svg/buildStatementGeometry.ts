@@ -23,7 +23,7 @@ import type { CreationStatementGeometry } from "./buildCreationGeometry";
 import type { StatementContext } from "./statementContext";
 import { measureSvgFragmentLabelWidth } from "@/positioning/WidthProviderFunc";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
-import { walkStatements } from "./walkStatements";
+import { statementInfosOf } from "./walkStatements";
 import type { StatementInfo } from "./walkStatements";
 import { computeReturnDebt } from "./computeReturnDebt";
 import CommentClass from "@/components/Comment/Comment";
@@ -59,7 +59,7 @@ export function buildMessages(
   verticalCoordinates: VerticalCoordinates,
   participants: ParticipantGeometry[],
 ): BuildMessagesResult {
-  const statements = walkStatements(rootContext);
+  const statements = statementInfosOf(rootContext);
   const out: BuildMessagesResult = {
     messages: [],
     selfCalls: [],
@@ -219,7 +219,7 @@ function addFragment(
  * Block child count: how many direct children each parent number has.
  * Used to compute assignment return seq numbers (e.g. block with 3 children → return is N.4)
  */
-function countBlockChildren(statements: StatementInfo[]): Map<string, number> {
+function countBlockChildren(statements: readonly StatementInfo[]): Map<string, number> {
   const blockChildCount = new Map<string, number>();
   for (const s of statements) {
     if (s.number) {

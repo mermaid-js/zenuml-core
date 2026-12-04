@@ -196,7 +196,7 @@ export const onEventEmitAtom = atomWithFunctionValue<
   (name: string, data: any) => void
 >(() => {});
 
-export const createMessageDragAtom = atom<{
+interface MessageDrag {
   source: string;
   sourceX: number;
   sourceY: number;
@@ -206,7 +206,27 @@ export const createMessageDragAtom = atom<{
   insertIndex: number;
   blockContext: any | null;
   hostContext?: any;
-} | null>(null);
+}
+
+export const createMessageDragAtom = atom<MessageDrag | null>(null);
+
+export const beginMessageDragAtom = atom(
+  null,
+  (
+    _get,
+    set,
+    from: Omit<MessageDrag, "pointerX" | "pointerY" | "hoverTarget">,
+  ) => {
+    set(selectedMessageAtom, null);
+    set(selectedAtom, from.hostContext ? [from.source] : []);
+    set(createMessageDragAtom, {
+      ...from,
+      pointerX: from.sourceX,
+      pointerY: from.sourceY,
+      hoverTarget: null,
+    });
+  },
+);
 
 export const messageReorderDragAtom = atom<string | null>(null);
 

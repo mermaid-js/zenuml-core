@@ -1,4 +1,4 @@
-import { fragmentOf } from "@/parser/fragmentOf";
+import { statementScene } from "@/parser/statementScene";
 import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
@@ -63,10 +63,11 @@ function measure(
   origin: string,
   top: number,
 ): StatementCoordinate {
-  const creation = stat.creation?.();
-  const call = creation || stat.message?.();
-  if (call) {
-    const kind = creation ? "creation" : "sync";
+  const scene = statementScene(stat);
+  const kind = scene.kind;
+  if (kind === "creation" || kind === "sync") {
+    const call = scene.context;
+    const creation = kind === "creation";
     const owner = call.Owner?.();
     const note = commentHeight(call);
     const { block, assignment } = invocationLayoutOf(call);
@@ -96,8 +97,8 @@ function measure(
     return { top, height: end - top, kind };
   }
 
-  const async = stat.asyncMessage?.();
-  if (async) {
+  if (scene.kind === "async") {
+    const async = scene.context;
     const source =
       async.From?.() || async.ProvidedFrom?.() || async.Origin?.() || origin;
     const target =
@@ -111,8 +112,8 @@ function measure(
     };
   }
 
-  const ret = stat.ret?.();
-  if (ret) {
+  if (scene.kind === "return") {
+    const ret = scene.context;
     const async = ret.asyncMessage?.();
     const source = async?.From?.() || ret.From?.() || _STARTER_;
     const target =
@@ -123,10 +124,18 @@ function measure(
     return { top, height: end - top, kind: "return" };
   }
 
-  if (stat.divider?.()) return { top, height: 40, kind: "divider" };
+  if (scene.kind === "divider")
+    return { top, height: 40, kind: "divider" };
+  if (scene.kind !== "fragment") return { top, height: 0, kind: "empty" };
+  return measureFragment(runtime, scene.fragment, origin, top);
+}
 
-  const fragment = fragmentOf(stat);
-  if (!fragment) return { top, height: 0, kind: "empty" };
+function measureFragment(
+  runtime: LayoutRuntime,
+  fragment: import("@/parser/fragmentOf").FragmentView,
+  origin: string,
+  top: number,
+): StatementCoordinate {
   const { kind, context, sections } = fragment;
   const note = commentHeight(context);
   if (kind === "ref") {

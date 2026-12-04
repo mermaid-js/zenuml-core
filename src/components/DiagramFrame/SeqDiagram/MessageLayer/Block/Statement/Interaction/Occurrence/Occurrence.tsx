@@ -7,11 +7,9 @@ import { centerOf } from "../../utils";
 import { useAtomValue, useSetAtom } from "jotai";
 import {
   coordinatesAtom,
-  createMessageDragAtom,
+  beginMessageDragAtom,
   diagramElementAtom,
   enableMessageInsertionAtom,
-  selectedAtom,
-  selectedMessageAtom,
 } from "@/store/Store";
 import { useCan } from "@/store/interaction/useCan";
 import { useIdentityKey } from "@/store/useIdentityKey";
@@ -38,9 +36,7 @@ export const Occurrence = (props: {
   const canHover = useCan("hoverAffordance");
   const coordinates = useAtomValue(coordinatesAtom);
   const diagramElement = useAtomValue(diagramElementAtom);
-  const setCreateDrag = useSetAtom(createMessageDragAtom);
-  const setSelectedParticipants = useSetAtom(selectedAtom);
-  const setSelectedMessage = useSetAtom(selectedMessageAtom);
+  const beginDrag = useSetAtom(beginMessageDragAtom);
   const [collapsed, setCollapsed] = useState(false);
 
   // Guarded: an embedder may block site data, and this component is reachable
@@ -111,15 +107,10 @@ export const Occurrence = (props: {
       event.clientY,
     );
 
-    setSelectedMessage(null);
-    setSelectedParticipants([props.participant]);
-    setCreateDrag({
+    beginDrag({
       source: props.participant,
       sourceX,
       sourceY,
-      pointerX: sourceX,
-      pointerY: sourceY,
-      hoverTarget: null,
       insertIndex,
       blockContext: block ?? null,
       hostContext: props.context,

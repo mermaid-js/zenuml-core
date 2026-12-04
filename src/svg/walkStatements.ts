@@ -1,3 +1,4 @@
+import { statementScene } from "@/parser/statementScene";
 /**
  * Walks the ANTLR parse tree and extracts statement metadata
  * (from, to, label, kind) that the positioning engine doesn't store.
@@ -10,11 +11,7 @@ import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import type { Assignment } from "@/parser/Messages/Assignment";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import type { FragmentKind } from "./geometry";
-import {
-  fragmentOf,
-  type FragmentView,
-  type FragmentSection,
-} from "@/parser/fragmentOf";
+import { type FragmentView, type FragmentSection } from "@/parser/fragmentOf";
 import type { RootContextNode, BlockNode, StatNode } from "@/parser/AntlrTypes";
 
 export interface StatementInfo {
@@ -84,10 +81,6 @@ export function statementInfosOf(
   return infos;
 }
 
-function normalizeLabel(label: string): string {
-  return label.trim();
-}
-
 function walkBlock(
   block: BlockNode,
   currentOrigin: string,
@@ -105,41 +98,91 @@ function walkBlock(
     const key = createStatementKey(stat);
     if (!key) continue;
 
-    index++;
-    const ordinal = indexOffset + index;
+    const ordinal = indexOffset + ++index;
     const number = parentNumber
       ? `${parentNumber}.${ordinal}`
       : String(ordinal);
     const comment = stat.getComment?.() || "";
-
-    const base = { key, number, depth };
+    const scene = statementScene(stat);
     const depthAt = (participant: string) =>
       activeOccurrences.get(participant) || 0;
-    const addBlockOwner = (owner: any, kind: "sync" | "creation") => {
-      const from = owner.From?.() || currentOrigin;
-      const to = owner.Owner?.() || (kind === "sync" ? _STARTER_ : "");
-      const { block: nested, assignment } = invocationLayoutOf(owner);
-      results.push({
+    const base = {
+      key,
+      number,
+      depth,
+      comment,
+      hasBlock: false,
+      isSelf: false,
+    };
+    if (scene.kind === "empty") continue;
+
+    if (scene.kind !== "fragment") {
+      const { kind, context } = scene;
+      let from = "";
+      let to = "";
+      let label = "";
+      let nested;
+      let assignment;
+      switch (kind) {
+        case "sync":
+        case "creation":
+          from = context.From?.() || currentOrigin;
+          to = context.Owner?.() || (kind === "sync" ? _STARTER_ : "");
+          label =
+            context.SignatureText?.() ||
+            (kind === "creation" ? "«create»" : "");
+          ({ block: nested, assignment } = invocationLayoutOf(context));
+          break;
+        case "async":
+          from =
+            context.From?.() ||
+            context.ProvidedFrom?.() ||
+            context.Origin?.() ||
+            currentOrigin;
+          to =
+            context.Owner?.() || context.to?.()?.getFormattedText?.() || from;
+          label =
+            context.content?.()?.getText?.() || context.SignatureText?.() || "";
+          break;
+        case "return": {
+          const reply = context.asyncMessage?.();
+          from = reply?.From?.() || context.From?.() || currentOrigin;
+          to =
+            reply?.to?.()?.getFormattedText?.() ||
+            context.ReturnTo?.() ||
+            _STARTER_;
+          label = context.SignatureText?.() || "";
+          break;
+        }
+        case "divider":
+          label = context.getFormattedText?.() || context.getText?.() || "";
+          break;
+      }
+      const info: StatementInfo = {
         ...base,
         kind,
         from,
         to,
-        label: normalizeLabel(
-          owner.SignatureText?.() || (kind === "creation" ? "«create»" : ""),
-        ),
-        isSelf: kind === "sync" && from === to,
-        hasBlock: Boolean(nested),
-        assignment,
-        comment,
-        statNode: stat,
-        senderOccurrenceDepth: depthAt(from),
-        targetHasOccurrence: activeOccurrences.has(to),
-        // Creation uses the presence flag; the numeric depth is for sync calls.
-        ...(kind === "sync" ? { targetOccurrenceDepth: depthAt(to) } : {}),
-        parentBlockKind,
-      });
-
-      if (nested) {
+        label: label.trim(),
+        isSelf: kind !== "creation" && kind !== "divider" && from === to,
+        senderOccurrenceDepth: kind === "divider" ? 0 : depthAt(from),
+      };
+      if (kind === "creation" || kind === "sync") {
+        Object.assign(info, {
+          hasBlock: Boolean(nested),
+          assignment,
+          statNode: stat,
+          parentBlockKind,
+        });
+      }
+      if (kind === "async" || kind === "creation" || kind === "sync") {
+        info.targetHasOccurrence = activeOccurrences.has(to);
+      }
+      if (kind === "return" || kind === "sync")
+        info.targetOccurrenceDepth = depthAt(to);
+      if (kind === "return") info.parentBlockKind = parentBlockKind;
+      results.push(info);
+      if (nested && (kind === "sync" || kind === "creation")) {
         const inner = new Map(activeOccurrences).set(to, depthAt(to) + 1);
         results.push(
           ...walkBlock(
@@ -153,87 +196,6 @@ function walkBlock(
           ),
         );
       }
-    };
-
-    const message = stat.message?.();
-    if (message) {
-      addBlockOwner(message, "sync");
-      continue;
-    }
-
-    const asyncMsg = stat.asyncMessage?.();
-    if (asyncMsg) {
-      const from =
-        asyncMsg.From?.() ||
-        asyncMsg.ProvidedFrom?.() ||
-        asyncMsg.Origin?.() ||
-        currentOrigin;
-      const to =
-        asyncMsg.Owner?.() || asyncMsg.to?.()?.getFormattedText?.() || from;
-      const label = normalizeLabel(
-        asyncMsg.content?.()?.getText?.() || asyncMsg.SignatureText?.() || "",
-      );
-      results.push({
-        ...base,
-        kind: "async",
-        from,
-        to,
-        label,
-        isSelf: from === to,
-        hasBlock: false,
-        comment,
-        senderOccurrenceDepth: depthAt(from),
-        targetHasOccurrence: activeOccurrences.has(to),
-      });
-      continue;
-    }
-
-    const creation = stat.creation?.();
-    if (creation) {
-      addBlockOwner(creation, "creation");
-      continue;
-    }
-
-    const ret = stat.ret?.();
-    if (ret) {
-      const label = normalizeLabel(ret.SignatureText?.() || "");
-      const asyncMessage = ret?.asyncMessage?.();
-      const from = asyncMessage?.From?.() || ret?.From?.() || currentOrigin;
-      const to =
-        asyncMessage?.to?.()?.getFormattedText?.() ||
-        ret?.ReturnTo?.() ||
-        _STARTER_;
-      results.push({
-        ...base,
-        kind: "return",
-        from,
-        to,
-        label,
-        isSelf: from === to,
-        hasBlock: false,
-        comment,
-        senderOccurrenceDepth: depthAt(from),
-        targetOccurrenceDepth: depthAt(to),
-        parentBlockKind,
-      });
-      continue;
-    }
-
-    const divider = stat.divider?.();
-    if (divider) {
-      const label = normalizeLabel(
-        divider.getFormattedText?.() || divider.getText?.() || "",
-      );
-      results.push({
-        ...base,
-        kind: "divider",
-        from: "",
-        to: "",
-        label,
-        isSelf: false,
-        hasBlock: false,
-        senderOccurrenceDepth: 0,
-      });
       continue;
     }
 
@@ -242,8 +204,7 @@ function walkBlock(
     // fragment type (e.g. error-recovery artifacts from stray icon tokens like
     // `[rocket]`). The HTML renderer drops these (Statement.tsx renders nothing),
     // so the SVG walk skips them too instead of inventing a spurious Loop (#367).
-    const view = fragmentOf(stat);
-    if (!view) continue;
+    const view = scene.fragment;
     const [first] = view.sections;
     const label =
       view.kind === "ref"
@@ -258,8 +219,6 @@ function walkBlock(
       from: currentOrigin,
       to: "",
       label,
-      isSelf: false,
-      hasBlock: false,
       fragmentKind: view.kind,
       fragmentLabel: label,
       fragmentHeaderLabel: view.heading,
@@ -268,7 +227,6 @@ function walkBlock(
           ? first?.guardKeyword
           : undefined,
       fragmentSections: view.sections,
-      comment,
       statNode: stat,
       senderOccurrenceDepth: depthAt(currentOrigin),
     });

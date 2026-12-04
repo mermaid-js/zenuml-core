@@ -26,6 +26,7 @@ import {
   textEditingAtom,
 } from "@/store/Store";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useRef,
@@ -265,12 +266,6 @@ export const StylePanel = () => {
         );
         const interactionElement = element.closest(".interaction");
         const classList = interactionElement?.classList;
-        const signatureCtx = context
-          ?.messageBody?.()
-          ?.func?.()
-          ?.signature?.()?.[0];
-        const asyncContent = context?.content?.();
-        const creationParams = context?.creationBody?.()?.parameters?.();
         message.currentType = classList?.contains("creation")
           ? "creation"
           : classList?.contains("return")
@@ -282,19 +277,14 @@ export const StylePanel = () => {
         message.target = interactionElement?.getAttribute("data-target") || "";
         message.signature =
           interactionElement?.getAttribute("data-signature") || "";
-        if (classList?.contains("creation")) {
-          message.labelStart = creationParams?.start.start ?? -1;
-          message.labelEnd = creationParams?.stop.stop ?? -1;
-        } else if (classList?.contains("async")) {
-          message.labelStart = asyncContent?.start.start ?? -1;
-          message.labelEnd = asyncContent?.stop.stop ?? -1;
-        } else if (classList?.contains("return")) {
-          message.labelStart = context?.start?.start ?? -1;
-          message.labelEnd = context?.stop?.stop ?? -1;
-        } else {
-          message.labelStart = signatureCtx?.start?.start ?? -1;
-          message.labelEnd = signatureCtx?.stop?.stop ?? -1;
-        }
+        const editable = {
+          creation: () => context?.creationBody?.()?.parameters?.(),
+          async: () => context?.content?.(),
+          return: () => context,
+          sync: () => context?.messageBody?.()?.func?.()?.signature?.()?.[0],
+        }[message.currentType]();
+        message.labelStart = editable?.start?.start ?? -1;
+        message.labelEnd = editable?.stop?.stop ?? -1;
         const range = {
           start: message.labelStart >= 0 ? message.labelStart : message.start,
           end:
@@ -351,6 +341,45 @@ export const StylePanel = () => {
 
   const renameDisabled =
     messageData.current.labelStart < 0 || messageData.current.labelEnd < 0;
+
+  const menuOptions = (mode: Submenu) => {
+    const types = ["sync", "async", "return", "creation"] as const;
+    return (mode === "type" ? types : wrapTypes).map((key) => {
+      const type = key as MessageArrowType;
+      const wrap = mode === "wrap";
+      const enabled = wrap || canTransformMessageType(typeInput(type));
+      const chosen = !wrap && type === messageData.current.currentType;
+      const label = wrap
+        ? `Wrap in ${key} fragment`
+        : `Change to ${key} message type`;
+      const why =
+        type === "sync"
+          ? "Label must be a valid method name (no spaces) to switch to sync"
+          : messageData.current.currentType === "creation"
+            ? "Cannot convert creation messages"
+            : `Cannot convert to ${key}`;
+      return {
+        key,
+        label,
+        enabled,
+        chosen: wrap ? undefined : chosen,
+        title: wrap
+          ? label
+          : chosen
+            ? `Already ${key}`
+            : enabled
+              ? undefined
+              : why,
+      };
+    });
+  };
+  const invoke = (mode: Submenu, key: string) => {
+    if (mode === "wrap") handleWrapClick(key as WrapFragmentType);
+    else {
+      handleTypeClick(key as MessageArrowType);
+      setOpenSubmenu(null);
+    }
+  };
 
   return (
     <FloatingPortal>
@@ -419,83 +448,51 @@ export const StylePanel = () => {
               </button>
             </div>
             <div className="w-px self-stretch bg-gray-200" />
-            <MessageSubmenu
-              kind="type"
-              title="Change message type"
-              label={messageData.current.currentType}
-              active={openSubmenu === "type"}
-              open={openSub}
-              close={closeSub}
-            >
-              {openSubmenu === "type" &&
-                (
-                  ["sync", "async", "return", "creation"] as MessageArrowType[]
-                ).map((type) => {
-                  const canTransform = canTransformMessageType(typeInput(type));
-                  const isCurrent = messageData.current.currentType === type;
-                  const disabledTitle = isCurrent
-                    ? `Already ${type}`
-                    : !canTransform && type === "sync"
-                      ? "Label must be a valid method name (no spaces) to switch to sync"
-                      : !canTransform &&
-                          messageData.current.currentType === "creation"
-                        ? "Cannot convert creation messages"
-                        : !canTransform
-                          ? `Cannot convert to ${type}`
-                          : undefined;
-                  return (
-                    <button
-                      type="button"
-                      key={type}
-                      data-testid={`message-type-${type}`}
-                      aria-label={`Change to ${type} message type`}
-                      aria-pressed={isCurrent}
-                      title={disabledTitle}
-                      aria-disabled={!canTransform ? "true" : undefined}
-                      onClick={() => {
-                        // A disabled item does nothing and the submenu
-                        // stays open.
-                        if (!canTransform) return;
-                        handleTypeClick(type);
-                        setOpenSubmenu(null);
-                      }}
-                      className={cn(
-                        "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-left hover:bg-gray-100 focus-visible:outline-none focus-visible:shadow-zu-focus",
-                        {
-                          "bg-gray-100 font-semibold": isCurrent,
-                          "opacity-40 cursor-not-allowed": !canTransform,
-                          "cursor-pointer": canTransform && !isCurrent,
-                        },
-                      )}
-                    >
-                      {type}
-                    </button>
-                  );
-                })}
-            </MessageSubmenu>
-            <div className="w-px self-stretch bg-gray-200" />
-            <MessageSubmenu
-              kind="wrap"
-              title="Wrap in fragment"
-              label={"Wrap"}
-              active={openSubmenu === "wrap"}
-              open={openSub}
-              close={closeSub}
-            >
-              {wrapTypes.map((type) => (
-                <button
-                  type="button"
-                  key={type}
-                  data-testid={`message-wrap-${type}`}
-                  className="zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-left cursor-pointer hover:bg-gray-100 focus-visible:outline-none focus-visible:shadow-zu-focus"
-                  title={`Wrap in ${type} fragment`}
-                  aria-label={`Wrap in ${type} fragment`}
-                  onClick={() => handleWrapClick(type)}
+            {(["type", "wrap"] as const).map((kind) => (
+              <Fragment key={kind}>
+                {kind === "wrap" && (
+                  <div className="w-px self-stretch bg-gray-200" />
+                )}
+                <MessageSubmenu
+                  kind={kind}
+                  title={
+                    kind === "type" ? "Change message type" : "Wrap in fragment"
+                  }
+                  label={
+                    kind === "type" ? messageData.current.currentType : "Wrap"
+                  }
+                  active={openSubmenu === kind}
+                  open={openSub}
+                  close={closeSub}
                 >
-                  {type}
-                </button>
-              ))}
-            </MessageSubmenu>
+                  {openSubmenu === kind &&
+                    menuOptions(kind).map(
+                      ({ key, label, title, chosen, enabled }) => (
+                        <button
+                          type="button"
+                          key={key}
+                          data-testid={`message-${kind}-${key}`}
+                          aria-label={label}
+                          aria-pressed={chosen}
+                          aria-disabled={!enabled ? "true" : undefined}
+                          title={title}
+                          onClick={() => enabled && invoke(kind, key)}
+                          className={cn(
+                            "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-left hover:bg-gray-100 focus-visible:outline-none focus-visible:shadow-zu-focus",
+                            {
+                              "bg-gray-100 font-semibold": chosen,
+                              "opacity-40 cursor-not-allowed": !enabled,
+                              "cursor-pointer": enabled && !chosen,
+                            },
+                          )}
+                        >
+                          {key}
+                        </button>
+                      ),
+                    )}
+                </MessageSubmenu>
+              </Fragment>
+            ))}
           </div>
         )}
       </div>
