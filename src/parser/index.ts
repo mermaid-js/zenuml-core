@@ -22,7 +22,6 @@ import "./Messages/MessageContext";
 import "./From";
 import "./utils/cloest-ancestor/ClosestAncestor";
 import "./AncestorPath";
-import { recoverAtEof } from "./recoverAtEof";
 import { pruneDanglingStatements } from "./pruneDanglingStatements";
 import {
   BlockOwnershipErrorStrategy,
@@ -175,13 +174,14 @@ function parseSkippingStrayTokens(tokens: Ctx) {
   ];
   for (let pass = 1; ; pass++) {
     tokens.seek(0);
-    const parser: Ctx = recoverAtEof(
-      keepBlocksWithOwners(new sequenceParser(tokens)),
+    const parser: Ctx = keepBlocksWithOwners(
+      new sequenceParser(tokens),
+      true,
+      new StrayStatementStrategy(),
     );
     const listener = new StrayTokenListener();
     parser.removeErrorListeners();
     parser.addErrorListener(listener);
-    parser._errHandler = new StrayStatementStrategy();
     const tree = parser.prog();
     if (listener.strays.length === 0 || pass === MAX_STRAY_PASSES) {
       pruneDanglingStatements(tree);

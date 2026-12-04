@@ -55,29 +55,25 @@ function alternativesEntering(parser: Parser, ruleIndex: number) {
   return alternatives;
 }
 
-let braceBlockAlternatives: Map<number, number> | undefined;
-let elseIfAlternatives: Map<number, number> | undefined;
+const ownerAlternatives = new Map<number, Map<number, number>>();
 
 /** The alternative that keeps the input ahead with its owner, if there is one. */
 function ownerAlternative(parser: Parser, input: Parser, decision: number) {
   const token = input.LA(1);
-  if (token === sequenceParser.OBRACE) {
-    braceBlockAlternatives ??= alternativesEntering(
-      parser,
-      sequenceParser.RULE_braceBlock,
-    );
-    return braceBlockAlternatives.get(decision);
+  const rule =
+    token === sequenceParser.OBRACE
+      ? sequenceParser.RULE_braceBlock
+      : // Treat `else if` as one clause so the `if` does not leave its `alt`.
+        token === sequenceParser.ELSE && input.LA(2) === sequenceParser.IF
+        ? sequenceParser.RULE_elseIfBlock
+        : undefined;
+  if (rule === undefined) return;
+  let alternatives = ownerAlternatives.get(rule);
+  if (!alternatives) {
+    alternatives = alternativesEntering(parser, rule);
+    ownerAlternatives.set(rule, alternatives);
   }
-  // `else if` is one clause. The other reading, a bare `else` and a new `if`,
-  // has the same problem as a skipped block: the `if` leaves its `alt`.
-  if (token === sequenceParser.ELSE && input.LA(2) === sequenceParser.IF) {
-    elseIfAlternatives ??= alternativesEntering(
-      parser,
-      sequenceParser.RULE_elseIfBlock,
-    );
-    return elseIfAlternatives.get(decision);
-  }
-  return undefined;
+  return alternatives.get(decision);
 }
 
 /** Does the `{` at the parser's position have a matching `}`? */
@@ -97,9 +93,7 @@ function isClosed(parser: Parser): boolean {
 function followsBlock(parser: Parser, braceBlock: Parser, token: number) {
   const { atn } = parser._interp;
   const call = atn.states[braceBlock.invokingState].transitions[0];
-  return atn
-    .nextTokens(call.followState, braceBlock.parentCtx)
-    .contains(token);
+  return atn.nextTokens(call.followState, braceBlock.parentCtx).contains(token);
 }
 
 /**
@@ -131,7 +125,8 @@ function isStray(parser: Parser): boolean {
   );
 }
 
-export class BlockOwnershipErrorStrategy extends antlr4.error.DefaultErrorStrategy {
+export class BlockOwnershipErrorStrategy extends antlr4.error
+  .DefaultErrorStrategy {
   sync(parser: Parser) {
     if (
       parser._ctx instanceof sequenceParser.BlockContext ||
@@ -147,9 +142,20 @@ export class BlockOwnershipErrorStrategy extends antlr4.error.DefaultErrorStrate
   }
 }
 
-/** Configure a parser that recovers from errors to keep blocks with owners. */
-export function keepBlocksWithOwners(parser: Parser) {
-  parser._errHandler = new BlockOwnershipErrorStrategy();
+/**
+ * Preserve block ownership, then recover a prediction that survived up to EOF:
+ * the missing tokens close the block, so its valid body can still be drawn.
+ * An alternative that failed before EOF is left to ANTLR's usual recovery.
+ * For example, in `A { ...` the head-only path fails at the opening brace
+ * while the head-and-body path reaches EOF. Keeping the latter also keeps the
+ * statements inside the unclosed body. Only the recovering parser uses this.
+ */
+export function keepBlocksWithOwners(
+  parser: Parser,
+  recoverAtEof = false,
+  strategy = new BlockOwnershipErrorStrategy(),
+) {
+  parser._errHandler = strategy;
   const interp = parser._interp;
   const adaptivePredict = interp.adaptivePredict;
   interp.adaptivePredict = function (
@@ -157,10 +163,24 @@ export function keepBlocksWithOwners(parser: Parser) {
     decision: number,
     outerContext: Parser,
   ) {
-    return (
-      ownerAlternative(parser, input, decision) ??
-      adaptivePredict.call(this, input, decision, outerContext)
-    );
+    try {
+      return (
+        ownerAlternative(parser, input, decision) ??
+        adaptivePredict.call(this, input, decision, outerContext)
+      );
+    } catch (error) {
+      if (
+        recoverAtEof &&
+        error instanceof antlr4.error.NoViableAltException &&
+        error.offendingToken?.type === antlr4.Token.EOF
+      ) {
+        const alts: number[] = (error.deadEndConfigs?.configs ?? []).map(
+          (config: { alt: number }) => config.alt,
+        );
+        if (alts.length > 0) return Math.min(...alts);
+      }
+      throw error;
+    }
   };
   return parser;
 }
