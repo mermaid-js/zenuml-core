@@ -239,18 +239,7 @@ async function main(): Promise<void> {
   // ---------------------------------------------------------------------------
   // Config file merging: config file < CLI flags
   // ---------------------------------------------------------------------------
-  let configScale: number | undefined;
-  let configTheme: string | undefined;
-  let configOutputFormat: string | undefined;
-
-  if (args.configFile) {
-    const cfg = loadConfigFile(args.configFile);
-    if (typeof cfg.scale === "number") configScale = cfg.scale;
-    if (typeof cfg.theme === "string") configTheme = cfg.theme;
-    if (typeof cfg.outputFormat === "string")
-      configOutputFormat = cfg.outputFormat;
-  }
-
+  const cfg = args.configFile ? loadConfigFile(args.configFile) : {};
   // ---------------------------------------------------------------------------
   // Validate: -o as single file + multiple inputs → error
   // ---------------------------------------------------------------------------
@@ -269,9 +258,10 @@ async function main(): Promise<void> {
   }
 
   const config: RenderConfig = {
-    configScale,
-    configTheme,
-    configOutputFormat,
+    configScale: typeof cfg.scale === "number" ? cfg.scale : undefined,
+    configTheme: typeof cfg.theme === "string" ? cfg.theme : undefined,
+    configOutputFormat:
+      typeof cfg.outputFormat === "string" ? cfg.outputFormat : undefined,
     multipleInputs,
   };
 
@@ -297,12 +287,11 @@ async function main(): Promise<void> {
   // ---------------------------------------------------------------------------
   // --watch mode
   // ---------------------------------------------------------------------------
+  const render = isMdMode ? renderMarkdownFile : renderOneFile;
   if (args.watch) {
-    const renderForWatch = (input: string) =>
-      isMdMode
-        ? renderMarkdownFile(input, args, config)
-        : renderOneFile(input, args, config);
-    const watchHandle = await startWatchMode(expandedInputs, renderForWatch);
+    const watchHandle = await startWatchMode(expandedInputs, (input) =>
+      render(input, args, config),
+    );
 
     process.on("SIGINT", () => {
       watchHandle.shutdown();
@@ -314,35 +303,23 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (isMdMode) {
-    try {
-      await renderMarkdownFile(inputArg, args, config);
-      process.exit(0);
-    } catch (err: any) {
-      process.stderr.write(`Error: ${err.message}\n`);
-      process.exit(1);
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Render mode — iterate all expanded inputs
-  // ---------------------------------------------------------------------------
   let rendered = 0;
   let errors = 0;
 
   for (const inputArg of expandedInputs) {
     // Progress reporting
-    if (!args.quiet) {
+    if (!isMdMode && !args.quiet) {
       const displayName = inputArg === "-" ? "<stdin>" : inputArg;
       process.stderr.write(`Rendering ${displayName}...\n`);
     }
 
     try {
-      await renderOneFile(inputArg, args, config);
+      await render(inputArg, args, config);
       rendered++;
     } catch (err: any) {
       errors++;
-      process.stderr.write(`Error: ${inputArg}: ${err.message}\n`);
+      const prefix = isMdMode ? "Error: " : `Error: ${inputArg}: `;
+      process.stderr.write(`${prefix}${err.message}\n`);
     }
   }
 
@@ -351,9 +328,7 @@ async function main(): Promise<void> {
     process.stderr.write(`Rendered ${rendered} files (${errors} errors)\n`);
   }
 
-  if (errors > 0) {
-    process.exit(1);
-  }
+  if (errors || isMdMode) process.exit(errors ? 1 : 0);
 }
 
 if (import.meta.main) {

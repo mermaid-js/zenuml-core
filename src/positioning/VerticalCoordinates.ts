@@ -2,9 +2,7 @@ import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import type { StatementCoordinate } from "@/positioning/vertical/StatementCoordinate";
 import { _STARTER_, OrderedParticipants } from "@/parser/OrderedParticipants";
 import { AllMessages } from "@/parser/MessageCollector";
-import type { LayoutRuntime } from "./vertical/vm/types";
-import { BlockVM } from "./vertical/vm/BlockVM";
-import { DEFAULT_LAYOUT_METRICS as metrics } from "./vertical/LayoutMetrics";
+import { layoutBlock, type LayoutRuntime } from "./vertical/layoutBlock";
 
 export class VerticalCoordinates {
   private readonly statementMap = new Map<string, StatementCoordinate>();
@@ -21,7 +19,6 @@ export class VerticalCoordinates {
       messages.length === 0 ? _STARTER_ : messages[0].from || _STARTER_;
 
     const runtime: LayoutRuntime = {
-      metrics,
       participants,
       recordCoordinate: (statement: any, coordinate: StatementCoordinate) => {
         const key = createStatementKey(statement);
@@ -33,8 +30,7 @@ export class VerticalCoordinates {
       },
     };
 
-    const rootBlockVM = new BlockVM(rootBlock, runtime);
-    this.totalHeight = rootBlockVM.layout(originParticipant, 56); // .message-layer, .pt-14 => 56px
+    this.totalHeight = layoutBlock(runtime, rootBlock, originParticipant, 56); // .message-layer, .pt-14
   }
 
   getCreationTop(participant: string): number | undefined {
