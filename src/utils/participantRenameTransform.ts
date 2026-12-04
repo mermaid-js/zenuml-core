@@ -7,6 +7,7 @@ import {
   squash,
 } from "./dslRoundTrip";
 import { readParticipantDeclaration } from "./participantStyleTransform";
+import { applyDslEdits } from "./dslEdits";
 
 type Range = [number, number];
 
@@ -54,14 +55,6 @@ const analyse = (code: string) => {
   }
 };
 
-const apply = (code: string, positions: Range[], text: string) => {
-  let result = code;
-  for (const [start, end] of positions) {
-    result = result.slice(0, start) + text + result.slice(end);
-  }
-  return result;
-};
-
 /**
  * Rename a participant identifier everywhere it is referenced. The new name is
  * validated by re-parsing: it must replace the old participant one-for-one and
@@ -95,7 +88,7 @@ export const renameParticipantInDsl = (
   // a participant has one, while a rename rewrites the identifier itself.
   const positions: Range[] = [
     ...(oldParticipants.GetNamePositions(oldName) ?? []),
-  ].sort((a, b) => b[0] - a[0]);
+  ];
   if (positions.length === 0) return { error: "Not a valid participant name" };
 
   const candidates = PLAIN_NAME.test(text)
@@ -106,7 +99,10 @@ export const renameParticipantInDsl = (
   const oldShape = treeShape(rootContext);
   const oldDeclaration = readParticipantDeclaration(rootContext, oldName);
   for (const candidate of candidates) {
-    const nextCode = apply(code, positions, candidate);
+    const nextCode = applyDslEdits(
+      code,
+      positions.map((position) => ({ position, text: candidate })),
+    );
     const next = analyse(nextCode);
     if (!next) continue;
     const added = next.names.filter((n) => !oldSet.has(n));
