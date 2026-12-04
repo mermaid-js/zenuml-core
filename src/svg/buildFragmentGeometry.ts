@@ -8,10 +8,11 @@ import type { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
 import { measureSvgFragmentLabelWidth } from "@/positioning/WidthProviderFunc";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { FRAGMENT_MIN_WIDTH } from "@/positioning/Constants";
+import { FRAGMENT_BORDER_WIDTH } from "@/positioning/vertical/LayoutMetrics";
 import {
-  FRAGMENT_BORDER_WIDTH,
-  FRAGMENT_GUARD_HEIGHT,
-} from "@/positioning/vertical/LayoutMetrics";
+  sectionGuardHeight,
+  SECTION_SEPARATOR_HEIGHT,
+} from "@/positioning/vertical/SectionLayout";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { contextFrame } from "@/positioning/ContextFrame";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
@@ -54,28 +55,16 @@ export function buildFragmentGeometry(
     let sectionY = coord.top;
     for (let i = 0; i < info.fragmentSections.length; i++) {
       const section = info.fragmentSections[i];
-      // First section starts at fragment top (no separator line)
-      // Subsequent sections need separator lines
-      if (i > 0) {
-        // Find the first statement key in this section's block to determine the divider Y
-        const sectionBlock = section.blockNode;
-        if (sectionBlock) {
-          const innerStats = sectionBlock.stat?.() || [];
-          if (innerStats.length > 0) {
-            const firstStatKey = createStatementKey(innerStats[0]);
-            if (firstStatKey) {
-              const innerCoord =
-                verticalCoordinates.getStatementCoordinate(firstStatKey);
-              if (innerCoord) {
-                // Section separator is positioned above the first inner statement
-                // Alt guard rows use 28px; catch/finally keep their 20px labels.
-                const labelHeight =
-                  info.fragmentKind === "alt" ? FRAGMENT_GUARD_HEIGHT : 20;
-                sectionY = innerCoord.top - labelHeight - 8 - 8 - 1;
-              }
-            }
-          }
-        }
+      const first = section.blockNode?.stat?.()?.[0];
+      const key = i > 0 && createStatementKey(first);
+      const inner = key
+        ? verticalCoordinates.getStatementCoordinate(key)
+        : undefined;
+      if (inner) {
+        const guardHeight = sectionGuardHeight(
+          info.fragmentKind === "alt" ? "alt" : "tcf",
+        );
+        sectionY = inner.top - guardHeight - SECTION_SEPARATOR_HEIGHT - 8;
       }
 
       const sectionHeight =

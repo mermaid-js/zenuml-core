@@ -44,7 +44,12 @@ export const FragmentMultiSection = (props: {
       expandedClassName={isAlt ? "block" : ""}
     >
       {(layout) => (
-        <FragmentSections sections={sections} number={number} layout={layout} />
+        <FragmentSections
+          kind={kind}
+          sections={sections}
+          number={number}
+          layout={layout}
+        />
       )}
     </FragmentFrame>
   );

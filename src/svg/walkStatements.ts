@@ -6,6 +6,8 @@
  * VerticalCoordinates so they can be joined.
  */
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
+import { invocationLayoutOf } from "@/parser/InvocationLayout";
+import type { Assignment } from "@/parser/Messages/Assignment";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import type { FragmentKind } from "./geometry";
 import { fragmentOf, type FragmentView } from "@/parser/fragmentOf";
@@ -29,6 +31,7 @@ export interface StatementInfo {
   isSelf: boolean;
   /** Whether this statement has a block body (creates an occurrence on the target) */
   hasBlock: boolean;
+  assignment?: Assignment;
   /** For fragments: specific fragment type */
   fragmentKind?: FragmentKind;
   /** For fragments: condition/label text */
@@ -120,7 +123,7 @@ function walkBlock(
     const addBlockOwner = (owner: any, kind: "sync" | "creation") => {
       const from = owner.From?.() || currentOrigin;
       const to = owner.Owner?.() || (kind === "sync" ? _STARTER_ : "");
-      const nested = owner.braceBlock?.()?.block?.();
+      const { block: nested, assignment } = invocationLayoutOf(owner);
       results.push({
         ...base,
         kind,
@@ -131,6 +134,7 @@ function walkBlock(
         ),
         isSelf: kind === "sync" && from === to,
         hasBlock: Boolean(nested),
+        assignment,
         comment,
         statNode: stat,
         senderOccurrenceDepth: depthAt(from),

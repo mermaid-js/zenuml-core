@@ -1,5 +1,6 @@
+import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { CollapseButton } from "./CollapseButton";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/utils";
 import { Block } from "../../../Block";
 import { centerOf } from "../../utils";
@@ -52,15 +53,10 @@ export const Occurrence = (props: {
   }
 
   const computedCenter = () => centerOf(coordinates, props.participant);
-  const hasAnyStatementsExceptReturn = () => {
-    const braceBlock = props.context.braceBlock();
-    if (!braceBlock) return false;
-    const stats = braceBlock.block()?.stat() || [];
-    const len = stats.length;
-    if (len > 1) return true;
-    //when the only one statement is not the RetContext
-    return len === 1 && stats[0]["ret"]() == null;
-  };
+  const { block, assignment } = invocationLayoutOf(props.context);
+  const stats = block?.stat?.() || [];
+  const collapsible =
+    stats.length > 1 || (stats.length === 1 && !stats[0].ret?.());
   const toggle = () => {
     setCollapsed(!collapsed);
   };
@@ -72,32 +68,10 @@ export const Occurrence = (props: {
     setCollapsed(false);
   }, [identityKey]);
 
-  const assigneeData = useMemo(() => {
-    // Check if context has Assignment function (works for both CreationContext and MessageContext)
-    if (typeof props.context?.Assignment !== "function") {
-      return null;
-    }
-
-    const assignment = props.context.Assignment();
-    if (!assignment) return null;
-    const assignee = assignment.assignee || "";
-    if (!assignee) return null;
-    return {
-      assignee: assignment.assignee,
-      type: assignment.type,
-      assigneePosition: assignment.assigneePosition,
-      typePosition: assignment.typePosition,
-    };
-  }, [props.context]);
-
   const statementNumber = props.number
     ? `${props.number}.${props.context?.Statements()?.length + 1}`
     : undefined;
-  const nestedBlockContext = props.context?.braceBlock?.()?.block?.() ?? null;
-  const insertIndex =
-    props.context?.Statements?.()?.length ??
-    nestedBlockContext?.stat?.()?.length ??
-    0;
+  const insertIndex = props.context?.Statements?.()?.length ?? stats.length;
 
   const dragEnabled =
     !!props.enableCreateDrag && messageInsertionEnabled && canCreateMessage;
@@ -147,7 +121,7 @@ export const Occurrence = (props: {
       pointerY: sourceY,
       hoverTarget: null,
       insertIndex,
-      blockContext: nestedBlockContext,
+      blockContext: block ?? null,
       hostContext: props.context,
     });
   };
@@ -188,19 +162,17 @@ export const Occurrence = (props: {
           </div>
         </>
       )}
-      {hasAnyStatementsExceptReturn() && (
-        <CollapseButton collapsed={collapsed} onClick={toggle} />
-      )}
+      {collapsible && <CollapseButton collapsed={collapsed} onClick={toggle} />}
       {props.context.braceBlock() && (
         <Block
           origin={props.participant}
-          context={props.context.braceBlock().block()}
+          context={block}
           number={props.number}
           collapsed={collapsed}
         ></Block>
       )}
       {/* Render return statement for non-self sync message and creation */}
-      {assigneeData && !props.isSelf && (
+      {assignment && !props.isSelf && (
         <div className={cn("statement-container my-4")}>
           <div
             className={cn(
@@ -230,10 +202,10 @@ export const Occurrence = (props: {
               }
             >
               <AssignmentReturnLabel
-                assignee={assigneeData.assignee}
-                type={assigneeData.type}
-                assigneePosition={assigneeData.assigneePosition}
-                typePosition={assigneeData.typePosition}
+                assignee={assignment.assignee}
+                type={assignment.type}
+                assigneePosition={assignment.assigneePosition}
+                typePosition={assignment.typePosition}
                 normalizeText={syncMessageNormalizer}
               />
             </Message>

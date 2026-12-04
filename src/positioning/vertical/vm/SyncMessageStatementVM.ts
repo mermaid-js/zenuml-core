@@ -1,3 +1,4 @@
+import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import {
   MESSAGE_HEIGHT,
@@ -24,9 +25,7 @@ export class SyncMessageStatementVM extends StatementVM {
 
     const source = this.message.From?.() || _STARTER_;
     const target = this.message.Owner?.() || _STARTER_;
-    const block = this.message.braceBlock?.()?.block?.();
-
-    const assignee = this.message.Assignment?.();
+    const { block, assignment } = invocationLayoutOf(this.message);
 
     const isSelf = source === target;
     const messageHeight = isSelf ? SELF_MESSAGE_HEIGHT : MESSAGE_HEIGHT;
@@ -37,12 +36,11 @@ export class SyncMessageStatementVM extends StatementVM {
         this.findLeftParticipant(this.message, origin) || origin;
       cursor = this.layoutBlock(block, fragmentOrigin, cursor, this.kind);
       cursor += 2; // .occurrence.border-2 for bottom
-
     } else {
       cursor += 22; // .occurrence, .min-h-6, .mt-[-2px]
     }
 
-    if (assignee && !isSelf) {
+    if (assignment && !isSelf) {
       cursor += 12;
     }
 

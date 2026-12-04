@@ -1,11 +1,10 @@
 import type { FragmentSection } from "@/parser/fragmentOf";
 import type { StatementCoordinate } from "../StatementCoordinate";
-import { FRAGMENT_BORDER_WIDTH, FRAGMENT_GUARD_HEIGHT } from "../LayoutMetrics";
+import { FRAGMENT_BORDER_WIDTH } from "../LayoutMetrics";
 import { StatementVM } from "./StatementVM";
 import type { LayoutRuntime } from "./types";
 
-const SECTION_SEPARATOR_HEIGHT = 9; // .mt-2 and the top border
-const EXCEPTION_GUARD_HEIGHT = 20;
+import { sectionLayout, SECTION_SEPARATOR_HEIGHT } from "../SectionLayout";
 
 export class FragmentMultiSectionVM extends StatementVM {
   constructor(
@@ -26,18 +25,14 @@ export class FragmentMultiSectionVM extends StatementVM {
       this.metrics.fragmentHeaderHeight +
       this.measureComment(this.fragment);
 
-    for (const { block, guardKeyword, isLeading } of this.sections) {
-      // A bare else/finally has no visible row. A bare else-if/catch still
-      // draws its guard and separator, even when recovery produces no block.
-      if (!block && (guardKeyword === "else" || guardKeyword === "finally")) {
-        continue;
-      }
-      if (guardKeyword !== "try") {
-        cursor +=
-          this.kind === "alt" ? FRAGMENT_GUARD_HEIGHT : EXCEPTION_GUARD_HEIGHT;
-      }
-      if (!isLeading) cursor += SECTION_SEPARATOR_HEIGHT;
-      cursor = this.layoutBlock(block, left, cursor);
+    for (const section of this.sections) {
+      const { visible, separated, guardHeight } = sectionLayout(
+        this.kind,
+        section,
+      );
+      if (!visible) continue;
+      cursor += guardHeight + (separated ? SECTION_SEPARATOR_HEIGHT : 0);
+      cursor = this.layoutBlock(section.block, left, cursor);
     }
 
     cursor += this.metrics.fragmentPaddingBottom + FRAGMENT_BORDER_WIDTH;

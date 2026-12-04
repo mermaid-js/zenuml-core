@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useAtomValue } from "jotai";
 import { identityKeysAtom } from "@/store/Store";
 import type { FragmentSection } from "@/parser/fragmentOf";
+import { sectionLayout } from "@/positioning/vertical/SectionLayout";
 import { blockLength } from "@/utils/Numbering";
 import { Block } from "../../Block";
 import { ConditionLabel } from "./ConditionLabel";
@@ -48,11 +49,12 @@ const SectionGuard = (props: { section: FragmentSection }) => {
  * continues from the statements of the sections before it.
  */
 export const FragmentSections = (props: {
+  kind: "alt" | "tcf";
   sections: FragmentSection[];
   number?: string;
   layout: FragmentFrameLayout;
 }) => {
-  const { sections, number, layout } = props;
+  const { kind, sections, number, layout } = props;
   const identityKeys = useAtomValue(identityKeysAtom);
   const firstIndexes = useMemo(() => {
     let next = 1;
@@ -66,18 +68,16 @@ export const FragmentSections = (props: {
   return (
     <>
       {sections.map((section, index) => {
-        const { guardKeyword, block, isLeading } = section;
-        // A bare `else` / `finally` without a block draws nothing.
-        if (!block && (guardKeyword === "else" || guardKeyword === "finally")) {
-          return null;
-        }
+        const { block } = section;
+        const { visible, separated } = sectionLayout(kind, section);
+        if (!visible) return null;
         return (
           <div
             key={identityKeys.get(section.context) ?? `index-${index}`}
-            className={isLeading ? "segment" : `segment ${SEPARATOR}`}
+            className={separated ? `segment ${SEPARATOR}` : "segment"}
           >
             <SectionGuard section={section} />
-            {(block || !isLeading) && (
+            {(block || separated) && (
               <Block
                 origin={layout.leftParticipant}
                 style={{ paddingLeft: `${layout.paddingLeft}px` }}
