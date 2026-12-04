@@ -11,7 +11,7 @@ describe("measure", () => {
         <div><div data-identity="c1"></div></div>
       </div>
       <div data-identity="m1"></div>`;
-    const { boxes } = measure(root);
+    const boxes = measure(root);
     expect([...boxes.keys()]).toEqual(["p:A", "s:f1", "s:c1", "s:m1"]);
     expect(boxes.get("p:A")).toMatchObject({
       kind: "participant",
@@ -40,14 +40,14 @@ describe("play", () => {
     const original = Element.prototype.animate;
     const svgAnimate = vi.fn(() => ({}) as Animation);
     Element.prototype.animate = svgAnimate as never;
-    const { elements } = measure(root);
+    const measured = measure(root);
     play(
       {
         moves: [],
         reveals: [{ key: "p:A", delay: 20, duration: 200 }],
         removals: [],
       },
-      elements,
+      measured,
       root,
       measure(document.createElement("div")),
     );
@@ -83,14 +83,14 @@ describe("play", () => {
     line.animate = vi.fn() as never;
     const original = Element.prototype.animate;
     Element.prototype.animate = vi.fn(() => ({}) as Animation) as never;
-    const { elements } = measure(root);
+    const measured = measure(root);
     play(
       {
         moves: [],
         reveals: [{ key: "p:A", delay: 20, duration: 200 }],
         removals: [],
       },
-      elements,
+      measured,
       root,
       measure(document.createElement("div")),
     );
@@ -110,10 +110,10 @@ describe("play", () => {
     const line = root.querySelector<HTMLElement>(".line")!;
     box.animate = vi.fn() as never;
     line.animate = vi.fn() as never;
-    const { elements } = measure(root);
+    const measured = measure(root);
     play(
       { moves: [{ key: "p:A", dx: -40, dy: 0 }], reveals: [], removals: [] },
-      elements,
+      measured,
       root,
       measure(document.createElement("div")),
     );
@@ -156,10 +156,10 @@ describe("play: statements", () => {
       ".occurrence",
     ])
       q(s).animate = vi.fn() as never;
-    const { elements } = measure(root);
+    const measured = measure(root);
     play(
       reveal("s:m1"),
-      elements,
+      measured,
       root,
       measure(document.createElement("div")),
     );
@@ -195,10 +195,10 @@ describe("play: statements", () => {
     const line = root.querySelector<HTMLElement>(".line")!;
     line.animate = vi.fn() as never;
     root.querySelector<HTMLElement>(".head")!.animate = vi.fn() as never;
-    const { elements } = measure(root);
+    const measured = measure(root);
     play(
       reveal("s:m1"),
-      elements,
+      measured,
       root,
       measure(document.createElement("div")),
     );
@@ -225,10 +225,10 @@ describe("play: statements", () => {
     const original = Element.prototype.animate;
     const svgAnimate = vi.fn(() => ({}) as Animation);
     Element.prototype.animate = svgAnimate as never;
-    const { elements } = measure(root);
+    const measured = measure(root);
     play(
       reveal("s:f1"),
-      elements,
+      measured,
       root,
       measure(document.createElement("div")),
     );
@@ -270,7 +270,7 @@ describe("settle", () => {
     const glide = fake({ transform: "translate(4px, 0)" });
     const reveal = fake({ clipPath: "inset(0 100% 0 0)" });
     box.getAnimations = (() => [glide, reveal]) as never;
-    settle(root, new Map([["p:A", box]]));
+    settle(root, measure(root));
     expect(glide.finish).toHaveBeenCalled();
     expect(reveal.finish).not.toHaveBeenCalled();
   });
@@ -281,7 +281,7 @@ describe("settle", () => {
     const el = root.firstElementChild as HTMLElement;
     const head = fake({ translate: "-80px 0px" });
     el.getAnimations = (() => [head]) as never;
-    settle(root, new Map([["s:m1", el]]));
+    settle(root, measure(root));
     expect(head.finish).not.toHaveBeenCalled();
   });
 
@@ -301,8 +301,20 @@ describe("followStrokes", () => {
     const box = document.createElement("div");
     followStrokes(
       root,
-      new Map([["p:A", { kind: "participant", x: 40, y: 8, parent: null }]]),
-      new Map([["p:A", box]]),
+      new Map([
+        [
+          "p:A",
+          {
+            kind: "participant",
+            x: 40,
+            y: 8,
+            parent: null,
+            element: box,
+            width: 0,
+            height: 0,
+          },
+        ],
+      ]),
     );
     const stroke = root.querySelector<SVGElement>("[data-writing-stroke]")!;
     expect(stroke.style.left).toBe("40px");
@@ -316,21 +328,21 @@ describe("followStrokes", () => {
     const frag = root.querySelector<HTMLElement>(".fragment")!;
     const original = Element.prototype.animate;
     Element.prototype.animate = vi.fn(() => ({}) as Animation) as never;
-    const { elements } = measure(root);
+    const measured = measure(root);
     play(
       {
         moves: [],
         reveals: [{ key: "s:f1", delay: 0, duration: 200 }],
         removals: [],
       },
-      elements,
+      measured,
       root,
       measure(document.createElement("div")),
     );
     frag.getBoundingClientRect = () =>
       ({ left: 30, top: 50, width: 120, height: 60 }) as DOMRect;
     const next = measure(root);
-    followStrokes(root, next.boxes, next.elements);
+    followStrokes(root, next);
     const stroke = root.querySelector<SVGElement>("[data-writing-stroke]")!;
     expect(stroke.style.left).toBe("30px");
     expect(stroke.style.top).toBe("50px");
@@ -343,7 +355,7 @@ describe("followStrokes", () => {
   it("removes a pen stroke whose participant is gone", () => {
     const root = document.createElement("div");
     root.innerHTML = `<svg data-writing-stroke="p:A"></svg>`;
-    followStrokes(root, new Map(), new Map());
+    followStrokes(root, new Map());
     expect(root.querySelector("[data-writing-stroke]")).toBeNull();
   });
 });

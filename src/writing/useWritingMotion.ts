@@ -95,24 +95,30 @@ function trace(
 const PARTICIPANT = "[data-participant-id]";
 const STATEMENT = "[data-identity]";
 
-interface Measured {
-  boxes: Map<string, Box>;
-  elements: Map<string, HTMLElement>;
-  sizes: Map<string, { w: number; h: number }>;
-}
+type Measured = Map<
+  string,
+  Box & { element: HTMLElement; width: number; height: number }
+>;
 
 /** Keyed elements of the diagram and where each one is, relative to `root`. */
 export function measure(root: HTMLElement): Measured {
   const origin = root.getBoundingClientRect();
-  const boxes = new Map<string, Box>();
-  const elements = new Map<string, HTMLElement>();
-  const sizes = new Map<string, { w: number; h: number }>();
-  const add = (key: string, el: HTMLElement, box: Omit<Box, "x" | "y">) => {
-    if (boxes.has(key)) return;
-    const r = el.getBoundingClientRect();
-    boxes.set(key, { ...box, x: r.left - origin.left, y: r.top - origin.top });
-    elements.set(key, el);
-    sizes.set(key, { w: r.width, h: r.height });
+  const measured: Measured = new Map();
+  const add = (
+    key: string,
+    element: HTMLElement,
+    box: Omit<Box, "x" | "y">,
+  ) => {
+    if (measured.has(key)) return;
+    const r = element.getBoundingClientRect();
+    measured.set(key, {
+      ...box,
+      element,
+      x: r.left - origin.left,
+      y: r.top - origin.top,
+      width: r.width,
+      height: r.height,
+    });
   };
   root.querySelectorAll<HTMLElement>(PARTICIPANT).forEach((el) => {
     add(`p:${el.dataset.participantId}`, el, {
@@ -127,7 +133,7 @@ export function measure(root: HTMLElement): Measured {
       parent: up && root.contains(up) ? `s:${up.dataset.identity}` : null,
     });
   });
-  return { boxes, elements, sizes };
+  return measured;
 }
 
 /**
@@ -137,25 +143,23 @@ export function measure(root: HTMLElement): Measured {
  */
 export function play(
   plan: MotionPlan,
-  elements: Map<string, HTMLElement>,
+  measured: Measured,
   root: HTMLElement,
   previous: Measured,
 ) {
   for (const { key, duration } of plan.removals) {
-    const old = previous.elements.get(key);
-    const box = previous.boxes.get(key);
-    const size = previous.sizes.get(key);
-    if (!old || !box || !size || old.isConnected) continue;
-    const ghost = old.cloneNode(true) as HTMLElement;
+    const old = previous.get(key);
+    if (!old || old.element.isConnected) continue;
+    const ghost = old.element.cloneNode(true) as HTMLElement;
     ghost.setAttribute("data-writing-ghost", "");
     ghost.removeAttribute("data-identity");
     ghost.removeAttribute("data-participant-id");
     Object.assign(ghost.style, {
       position: "absolute",
-      left: `${box.x}px`,
-      top: `${box.y}px`,
-      width: `${size.w}px`,
-      height: `${size.h}px`,
+      left: `${old.x}px`,
+      top: `${old.y}px`,
+      width: `${old.width}px`,
+      height: `${old.height}px`,
       margin: "0",
       pointerEvents: "none",
     });
@@ -181,7 +185,7 @@ export function play(
   };
   for (const { key, dx, dy } of plan.moves) {
     // A participant's lifeline is a separate element: it glides with the box.
-    for (const el of [elements.get(key), ...linesOf(key)]) {
+    for (const el of [measured.get(key)?.element, ...linesOf(key)]) {
       el?.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
         { duration: GLIDE_MS, easing: "ease-out" },
@@ -189,7 +193,7 @@ export function play(
     }
   }
   for (const { key, delay, duration } of plan.reveals) {
-    const el = elements.get(key);
+    const el = measured.get(key)?.element;
     if (!key.startsWith("p:")) {
       if (
         !el ||
@@ -352,9 +356,9 @@ const isGlide = (a: Animation) =>
  * strokes are paint only, so they run on: a frame every keystroke must not
  * cut off a participant that is still being drawn.
  */
-export function settle(root: HTMLElement, elements: Map<string, HTMLElement>) {
-  for (const node of elements.values()) {
-    node
+export function settle(root: HTMLElement, measured: Measured) {
+  for (const { element } of measured.values()) {
+    element
       .getAnimations?.({ subtree: true })
       .forEach((a) => isGlide(a) && a.finish());
   }
@@ -368,15 +372,11 @@ export function settle(root: HTMLElement, elements: Map<string, HTMLElement>) {
  * participant to its new place; a stroke whose participant is gone is removed,
  * and the participant's hidden border with it.
  */
-export function followStrokes(
-  root: HTMLElement,
-  boxes: Map<string, Box>,
-  elements: Map<string, HTMLElement>,
-) {
+export function followStrokes(root: HTMLElement, measured: Measured) {
   root.querySelectorAll<SVGElement>("[data-writing-stroke]").forEach((svg) => {
     const key = svg.getAttribute("data-writing-stroke") ?? "";
-    const box = boxes.get(key);
-    if (!box || !elements.has(key)) {
+    const box = measured.get(key);
+    if (!box) {
       svg.remove();
       return;
     }
@@ -392,12 +392,6 @@ export function followStrokes(
     svg.style.top = `${box.y}px`;
   });
 }
-
-const empty = (): Measured => ({
-  boxes: new Map(),
-  elements: new Map(),
-  sizes: new Map(),
-});
 
 const reducedMotion = () =>
   typeof window.matchMedia === "function" &&
@@ -415,7 +409,7 @@ export function useWritingMotion(
 ) {
   const active = useAtomValue(writingMotionActiveAtom);
   const stroke = useAtomValue(writingStrokeAtom);
-  const last = useRef<Measured>(empty());
+  const last = useRef<Measured>(new Map());
   // The first frame after mount (or after motion turns on) is measured only:
   // a diagram that loads is not written. An empty frame after it is real, so
   // what appears on an empty diagram is revealed.
@@ -424,24 +418,19 @@ export function useWritingMotion(
   useLayoutEffect(() => {
     const el = root.current;
     if (!active || !el) {
-      last.current = empty();
+      last.current = new Map();
       primed.current = false;
       return;
     }
-    settle(el, last.current.elements);
+    settle(el, last.current);
     const next = measure(el);
-    followStrokes(el, next.boxes, next.elements);
+    followStrokes(el, next);
     if (
       primed.current &&
       !reducedMotion() &&
       typeof el.animate === "function"
     ) {
-      play(
-        planMotion(last.current.boxes, next.boxes, stroke),
-        next.elements,
-        el,
-        last.current,
-      );
+      play(planMotion(last.current, next, stroke), next, el, last.current);
     }
     last.current = next;
     primed.current = true;
