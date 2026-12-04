@@ -8,7 +8,7 @@
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import type { FragmentKind } from "./geometry";
-import { fragmentOf } from "@/parser/fragmentOf";
+import { fragmentOf, type FragmentView } from "@/parser/fragmentOf";
 import type { RootContextNode, BlockNode, StatNode } from "@/parser/AntlrTypes";
 
 export interface FragmentSectionInfo {
@@ -114,45 +114,51 @@ function walkBlock(
       : String(ordinal);
     const comment = stat.getComment?.() || "";
 
-    const message = stat.message?.();
-    if (message) {
-      const from = message.From?.() || currentOrigin;
-      const to = message.Owner?.() || _STARTER_;
-      const label = normalizeLabel(message.SignatureText?.() || "");
-      const nestedBlock = message.braceBlock?.()?.block?.();
+    const base = { key, number, depth };
+    const depthAt = (participant: string) =>
+      activeOccurrences.get(participant) || 0;
+    const addBlockOwner = (owner: any, kind: "sync" | "creation") => {
+      const from = owner.From?.() || currentOrigin;
+      const to = owner.Owner?.() || (kind === "sync" ? _STARTER_ : "");
+      const nested = owner.braceBlock?.()?.block?.();
       results.push({
-        key,
-        kind: "sync",
+        ...base,
+        kind,
         from,
         to,
-        label,
-        isSelf: from === to,
-        hasBlock: !!nestedBlock,
+        label: normalizeLabel(
+          owner.SignatureText?.() || (kind === "creation" ? "«create»" : ""),
+        ),
+        isSelf: kind === "sync" && from === to,
+        hasBlock: Boolean(nested),
         comment,
         statNode: stat,
-        senderOccurrenceDepth: activeOccurrences.get(from) || 0,
+        senderOccurrenceDepth: depthAt(from),
         targetHasOccurrence: activeOccurrences.has(to),
-        targetOccurrenceDepth: activeOccurrences.get(to) || 0,
-        number,
-        depth,
+        // Creation uses the presence flag; the numeric depth is for sync calls.
+        ...(kind === "sync" ? { targetOccurrenceDepth: depthAt(to) } : {}),
         parentBlockKind,
       });
 
-      if (nestedBlock) {
-        const innerOccs = new Map(activeOccurrences);
-        innerOccs.set(to, (innerOccs.get(to) || 0) + 1);
+      if (nested) {
+        const inner = new Map(activeOccurrences).set(to, depthAt(to) + 1);
         results.push(
           ...walkBlock(
-            nestedBlock,
-            to,
-            innerOccs,
+            nested,
+            to || currentOrigin,
+            inner,
             number,
             depth + 1,
-            "sync",
+            kind,
             0,
           ),
         );
       }
+    };
+
+    const message = stat.message?.();
+    if (message) {
+      addBlockOwner(message, "sync");
       continue;
     }
 
@@ -169,7 +175,7 @@ function walkBlock(
         asyncMsg.content?.()?.getText?.() || asyncMsg.SignatureText?.() || "",
       );
       results.push({
-        key,
+        ...base,
         kind: "async",
         from,
         to,
@@ -177,52 +183,15 @@ function walkBlock(
         isSelf: from === to,
         hasBlock: false,
         comment,
-        senderOccurrenceDepth: activeOccurrences.get(from) || 0,
+        senderOccurrenceDepth: depthAt(from),
         targetHasOccurrence: activeOccurrences.has(to),
-        number,
-        depth,
       });
       continue;
     }
 
     const creation = stat.creation?.();
     if (creation) {
-      const from = creation.From?.() || currentOrigin;
-      const to = creation.Owner?.() || "";
-      const label = normalizeLabel(creation.SignatureText?.() || "«create»");
-      const creationBlock = creation.braceBlock?.()?.block?.();
-      results.push({
-        key,
-        kind: "creation",
-        from,
-        to,
-        label,
-        isSelf: false,
-        hasBlock: !!creationBlock,
-        comment,
-        statNode: stat,
-        senderOccurrenceDepth: activeOccurrences.get(from) || 0,
-        targetHasOccurrence: activeOccurrences.has(to),
-        number,
-        depth,
-        parentBlockKind,
-      });
-
-      if (creationBlock) {
-        const innerOccs = new Map(activeOccurrences);
-        innerOccs.set(to, (innerOccs.get(to) || 0) + 1);
-        results.push(
-          ...walkBlock(
-            creationBlock,
-            to || currentOrigin,
-            innerOccs,
-            number,
-            depth + 1,
-            "creation",
-            0,
-          ),
-        );
-      }
+      addBlockOwner(creation, "creation");
       continue;
     }
 
@@ -236,7 +205,7 @@ function walkBlock(
         ret?.ReturnTo?.() ||
         _STARTER_;
       results.push({
-        key,
+        ...base,
         kind: "return",
         from,
         to,
@@ -244,10 +213,8 @@ function walkBlock(
         isSelf: from === to,
         hasBlock: false,
         comment,
-        senderOccurrenceDepth: activeOccurrences.get(from) || 0,
-        targetOccurrenceDepth: activeOccurrences.get(to) || 0,
-        number,
-        depth,
+        senderOccurrenceDepth: depthAt(from),
+        targetOccurrenceDepth: depthAt(to),
         parentBlockKind,
       });
       continue;
@@ -259,7 +226,7 @@ function walkBlock(
         divider.getFormattedText?.() || divider.getText?.() || "",
       );
       results.push({
-        key,
+        ...base,
         kind: "divider",
         from: "",
         to: "",
@@ -267,8 +234,6 @@ function walkBlock(
         isSelf: false,
         hasBlock: false,
         senderOccurrenceDepth: 0,
-        number,
-        depth,
       });
       continue;
     }
@@ -278,10 +243,11 @@ function walkBlock(
     // fragment type (e.g. error-recovery artifacts from stray icon tokens like
     // `[rocket]`). The HTML renderer drops these (Statement.tsx renders nothing),
     // so the SVG walk skips them too instead of inventing a spurious Loop (#367).
-    const fragmentInfo = extractFragmentInfo(stat);
-    if (!fragmentInfo) continue;
+    const view = fragmentOf(stat);
+    if (!view) continue;
+    const fragmentInfo = extractFragmentInfo(view);
     results.push({
-      key,
+      ...base,
       kind: "fragment",
       from: currentOrigin,
       to: "",
@@ -295,12 +261,10 @@ function walkBlock(
       fragmentSections: fragmentInfo.sections,
       comment,
       statNode: stat,
-      senderOccurrenceDepth: activeOccurrences.get(currentOrigin) || 0,
-      number,
-      depth,
+      senderOccurrenceDepth: depthAt(currentOrigin),
     });
     walkFragmentBlocks(
-      stat,
+      view,
       currentOrigin,
       results,
       activeOccurrences,
@@ -320,13 +284,7 @@ interface FragmentExtract {
   sections: FragmentSectionInfo[];
 }
 
-function extractFragmentInfo(stat: StatNode): FragmentExtract | null {
-  const view = fragmentOf(stat);
-  // No recognized fragment type. Rather than defaulting to a Loop fragment
-  // (which produced spurious stacked loops for stray icon tokens, issue #367),
-  // return null so the caller skips this statement — matching the HTML renderer.
-  if (!view) return null;
-
+function extractFragmentInfo(view: FragmentView): FragmentExtract {
   switch (view.kind) {
     case "ref":
       return {
@@ -335,30 +293,18 @@ function extractFragmentInfo(stat: StatNode): FragmentExtract | null {
         sections: [],
       };
 
-    case "alt": {
-      // Guard keywords stay separate from the editable condition text.
-      const sections = view.sections.map(
-        (s): FragmentSectionInfo => ({
-          guardKeyword: s.guardKeyword,
-          condition: s.condition,
-          blockNode: s.block,
-        }),
-      );
-      const [first] = view.sections;
-      const firstLabel =
-        first?.guardKeyword === "if" ? (first.condition ?? "") : "";
-      return { fragmentKind: "alt", label: firstLabel, sections };
-    }
-
+    case "alt":
     case "tcf": {
-      const sections = view.sections.map(
-        (s): FragmentSectionInfo => ({
-          guardKeyword: s.guardKeyword,
-          condition: s.condition,
-          blockNode: s.block,
-        }),
-      );
-      return { fragmentKind: "tcf", label: "", sections };
+      const [first] = view.sections;
+      return {
+        fragmentKind: view.kind,
+        label: first?.guardKeyword === "if" ? (first.condition ?? "") : "",
+        sections: view.sections.map((section) => ({
+          guardKeyword: section.guardKeyword,
+          condition: section.condition,
+          blockNode: section.block,
+        })),
+      };
     }
 
     default: {
@@ -383,16 +329,13 @@ function blockLength(block: BlockNode): number {
 
 /** Recurse into fragment inner blocks (loop, opt, alt, try/catch, etc.) */
 function walkFragmentBlocks(
-  stat: StatNode,
+  view: FragmentView,
   origin: string,
   results: StatementInfo[],
   activeOccurrences: Map<string, number>,
   parentNumber: string,
   depth: number,
 ): void {
-  const view = fragmentOf(stat);
-  if (!view) return;
-
   let sectionOffset = 0;
   for (const section of view.sections) {
     const block = section.block;

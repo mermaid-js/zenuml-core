@@ -39,7 +39,6 @@ export function statementFixture(code: string) {
       commentHeight: 0,
       coordinates,
       participants,
-      measureText: WidthProviderOnCanvas,
       diagramWidth: coordinates.getWidth(),
       adjustMap,
       blockChildCount: new Map(),

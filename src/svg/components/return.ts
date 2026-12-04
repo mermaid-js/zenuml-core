@@ -1,6 +1,6 @@
 import type { ReturnGeometry } from "../geometry";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
-import { esc } from "./svgUtils";
+import { esc, renderOpenHead } from "./svgUtils";
 import { renderMessageNumber } from "./numbering";
 
 export function renderReturn(r: ReturnGeometry): string {
@@ -27,22 +27,13 @@ export function renderReturn(r: ReturnGeometry): string {
   // offset when r.y is an integer (assignment return case).
   const labelY = snappedY - 3;
 
-  // Match HTML renderer's ArrowHead.tsx path: M1,1.25 L6.15,4.5 L1,7.75
-  const arrowTipX = r.toX;
-  const w = 5.15;
-  const halfH = 3.25;
-  const dir = r.isReverse ? -1 : 1;
-  const ax1 = arrowTipX - dir * w;
-  const ay1 = lineY - halfH;
-  const ay2 = lineY + halfH;
-
   // Sequence number: always to the left of the return
   const numberX = Math.min(r.fromX, r.toX) - 4;
   const numberSvg = renderMessageNumber(r.number, numberX, labelY);
 
   return `<g class="return">
   <line x1="${r.fromX}" y1="${lineY}" x2="${r.toX}" y2="${lineY}" class="return-line"/>
-  <polyline points="${ax1},${ay1} ${arrowTipX},${lineY} ${ax1},${ay2}" transform="translate(${dir} 0)" fill="none" stroke-linecap="round" class="return-arrow"/>
+  ${renderOpenHead(r.toX, lineY, r.isReverse, "return-arrow")}
   <text x="${labelX}" y="${labelY}" text-anchor="middle" class="return-label">${esc(resolveEmojiInText(r.label))}</text>
   ${numberSvg}
 </g>`;

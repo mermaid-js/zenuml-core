@@ -6,7 +6,6 @@
  */
 import type { Coordinates } from "@/positioning/Coordinates";
 import type { StatementCoordinate } from "@/positioning/vertical/StatementCoordinate";
-import type { TextType } from "@/positioning/Coordinate";
 import type { ParticipantGeometry } from "./geometry";
 
 export interface StatementContext {
@@ -19,7 +18,6 @@ export interface StatementContext {
   commentHeight: number;
   coordinates: Coordinates;
   participants: ParticipantGeometry[];
-  measureText?: (text: string, type: TextType) => number;
   diagramWidth: number;
   /** Return-debt map from computeReturnDebt (statement key and "inner:key"). */
   adjustMap: Map<string, number>;

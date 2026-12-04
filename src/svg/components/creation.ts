@@ -1,5 +1,5 @@
 import type { CreationGeometry } from "../geometry";
-import { esc, styleToAttr } from "./svgUtils";
+import { esc, styleToAttr, renderOpenHead } from "./svgUtils";
 
 export function renderCreation(c: CreationGeometry): string {
   const m = c.message;
@@ -7,15 +7,12 @@ export function renderCreation(c: CreationGeometry): string {
 
   // Arrow stops at participant box edge (not center)
   const isRTL = m.toX < m.fromX;
-  const adjustedToX = isRTL
-    ? p.x + p.width / 2
-    : p.x - p.width / 2;
+  const toX = isRTL ? p.x + p.width / 2 : p.x - p.width / 2;
 
   // fromX: +1 on left endpoint (matching message.ts lifeline offset convention).
   // toX: stop AT the participant rect edge — no +1, because SVG has no
   // z-ordering to hide arrowhead overlap like CSS does in HTML.
   const fromX = isRTL ? m.fromX : m.fromX + 1;
-  const toX = isRTL ? adjustedToX : adjustedToX;
 
   // HTML label sits ~3px toward the sender side of the arrow midpoint.
   // LTR fromX has +1 lifeline offset shifting midpoint +0.5px, so offset is -3.
@@ -37,7 +34,7 @@ export function renderCreation(c: CreationGeometry): string {
 
   return `<g class="creation">
   <line x1="${fromX}" y1="${m.y}" x2="${toX}" y2="${m.y}" class="message-line" stroke-dasharray="6,4"/>
-  ${renderOpenArrow(toX, m.y, isRTL)}
+  ${renderOpenHead(toX, m.y, isRTL, "arrow-head arrow-open")}
   <text x="${labelX}" y="${labelY}" text-anchor="middle" class="message-label">${labelContent}</text>
   ${numberSvg}
 </g>`;
@@ -56,15 +53,4 @@ function renderGuillemets(label: string, styleAttr: string): string {
     return `<tspan${styleAttr}>${esc("«")}</tspan><tspan dx="4"${styleAttr}>${esc(inner)}</tspan><tspan dx="4"${styleAttr}>${esc("»")}</tspan>`;
   }
   return `<tspan${styleAttr}>${esc(label)}</tspan>`;
-}
-
-function renderOpenArrow(tipX: number, tipY: number, pointsLeft: boolean): string {
-  // Match HTML renderer's ArrowHead.tsx path: M1,1.25 L6.15,4.5 L1,7.75
-  const w = 5.15;
-  const halfH = 3.25;
-  const dir = pointsLeft ? 1 : -1;
-  const x1 = tipX + dir * w;
-  const y1 = tipY - halfH;
-  const y2 = tipY + halfH;
-  return `<polyline points="${x1},${y1} ${tipX},${tipY} ${x1},${y2}" transform="translate(${pointsLeft ? -1 : 1} 0)" fill="none" stroke-linecap="round" class="arrow-head arrow-open"/>`;
 }

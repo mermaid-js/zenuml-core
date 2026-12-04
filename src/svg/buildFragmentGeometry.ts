@@ -12,14 +12,9 @@ import {
   FRAGMENT_BORDER_WIDTH,
   FRAGMENT_GUARD_HEIGHT,
 } from "@/positioning/vertical/LayoutMetrics";
-import type { TextType } from "@/positioning/Coordinate";
-import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
-import { fragmentOf } from "@/parser/fragmentOf";
-import { Participants } from "@/parser/index";
+import { contextFrame } from "@/positioning/ContextFrame";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
-import FrameBuilder from "@/parser/FrameBuilder";
-import FrameBorder from "@/positioning/FrameBorder";
 import type {
   FragmentGeometry,
   FragmentSectionGeometry,
@@ -39,78 +34,18 @@ export function buildFragmentGeometry(
   coord: { top: number; height: number },
   coordinates: Coordinates,
   verticalCoordinates: VerticalCoordinates,
-  allParticipants: string[],
-  // Accepted for call-site symmetry with buildStatementGeometry's other
-  // builders, but fragment label width is always measured via
-  // measureSvgFragmentLabelWidth below — this is not wired to a custom
-  // measurer today. See src/svg/buildFragmentGeometry.ts TS6133 fix.
-  _measureText?: (text: string, type: TextType) => number,
   commentHeight: number = 0,
   commentText?: string,
   commentStyle?: Record<string, string>,
   commentYBase?: number,
 ): BuildFragmentResult | null {
-  // Get the fragment's parse tree node to find local participants.
-  // Invariant: callers only reach this function for StatementInfo entries
-  // with kind === "fragment", which walkStatements.ts only produces when
-  // extractFragmentInfo() matched one of the same seven fragment accessors
-  // (loop/opt/par/critical/section/alt/tcf/ref) that findFragmentContext()
-  // below checks — so statNode is always set and fragmentCtx is always found.
   const statNode = info.statNode!;
-
-  // Find the fragment context node (loop, alt, opt, etc.)
-  const fragmentCtx = findFragmentContext(statNode);
-
-  // Left/right participants of the fragment, used below to place its left edge.
-  const localNames = getDeepParticipantNames(
-    fragmentCtx,
-    info.fragmentSections,
-  );
-  const leftParticipant =
-    allParticipants.find((p) => localNames.includes(p)) || "";
-  const rightParticipant =
-    allParticipants
-      .slice()
-      .reverse()
-      .find((p) => localNames.includes(p)) || "";
-
-  // Fragment's own border — use statNode (not fragmentCtx) to match HTML's
-  // TotalWidth which receives the stat context containing the fragment.
-  const frameBuilder = new FrameBuilder(allParticipants as string[]);
-  const frame = frameBuilder.getFrame(statNode);
-  const fragBorder = FrameBorder(frame);
-
-  let fragWidth: number;
-  let fragX: number;
-
-  if (leftParticipant && rightParticipant) {
-    // Width is HTML's canonical TotalWidth (WidthOfContext.ts) on the same stat
-    // context fragBorder is built from: participant span floored at
-    // FRAGMENT_MIN_WIDTH, plus the frame border on both sides, plus the
-    // self-message extra width.
-    //
-    // TotalWidth derives its own left/right participants from
-    // getLocalParticipantNames(statNode); that set is identical to localNames
-    // above — ToCollector walks the whole subtree (ParseTreeWalker.DEFAULT with
-    // no enterStat listener), so Participants(statNode) === Participants(
-    // fragmentCtx) and already subsumes every section block, and a fragment
-    // context's parent is always its StatContext so the two Origin() values
-    // agree. localNames is still needed here because fragX hangs off
-    // leftParticipant, which TotalWidth does not expose.
-    fragWidth = TotalWidth(statNode, coordinates);
-    // Like useFragmentData's offsetX: the fragment starts its own nesting
-    // border to the left of its first participant.
-    fragX =
-      coordinates.getPosition(leftParticipant) -
-      coordinates.half(leftParticipant) -
-      fragBorder.left;
-  } else {
-    fragWidth = Math.max(FRAGMENT_MIN_WIDTH, coordinates.getWidth());
-    fragX = -fragBorder.left;
-  }
-
-  // fragX already includes this fragment's own nesting border, so nested and
-  // sibling fragments of any depth line up as in the DOM.
+  const frame = contextFrame(statNode, coordinates);
+  const fragWidth =
+    frame.left && frame.right
+      ? TotalWidth(statNode, coordinates, frame)
+      : Math.max(FRAGMENT_MIN_WIDTH, coordinates.getWidth());
+  const fragX = frame.x;
 
   // Build section geometry for multi-section fragments (alt, tcf)
   const sections: FragmentSectionGeometry[] = [];
@@ -187,7 +122,7 @@ export function buildFragmentGeometry(
         sections.push({
           y: dividerY,
           height: 0,
-          contentInsetLeft: fragBorder.left + coordinates.half(leftParticipant),
+          contentInsetLeft: frame.border.left + frame.halfLeft,
         });
       }
     }
@@ -229,31 +164,4 @@ export function buildFragmentGeometry(
     },
     comment: fragmentComment,
   };
-}
-
-function findFragmentContext(stat: any): any {
-  return fragmentOf(stat)?.context ?? null;
-}
-
-/**
- * Collects participants from the fragment context and recursively from
- * inner section blocks.  getLocalParticipantNames only does shallow
- * extraction, so nested fragments (e.g. par inside alt) are missed.
- */
-function getDeepParticipantNames(
-  fragmentCtx: any,
-  sections?: { blockNode: any }[],
-): string[] {
-  const names = new Set(getLocalParticipantNames(fragmentCtx));
-
-  // Walk each section's inner block to find participants in nested content
-  if (sections) {
-    for (const section of sections) {
-      if (!section.blockNode) continue;
-      const innerNames = Participants(section.blockNode).Names() as string[];
-      for (const n of innerNames) names.add(n);
-    }
-  }
-
-  return [...names];
 }

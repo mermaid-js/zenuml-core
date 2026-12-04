@@ -10,17 +10,12 @@ import type { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
 import { FRAGMENT_PADDING_X } from "@/positioning/Constants";
 import {
   fragmentHeaderLabel,
-  fragmentHeaderWidth,
+  fragmentLabelMinimum,
 } from "@/positioning/FragmentHeaderWidth";
-import {
-  fragmentGuardKeyword,
-  fragmentGuardWidth,
-} from "@/positioning/FragmentGuardWidth";
 import { TextType } from "@/positioning/Coordinate";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
-import FrameBuilder from "@/parser/FrameBuilder";
-import FrameBorder from "@/positioning/FrameBorder";
+import { contextFrame } from "@/positioning/ContextFrame";
 import type { DiagramGeometry, FragmentGeometry } from "./geometry";
 import type { RootContextNode } from "@/parser/AntlrTypes";
 import { PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
@@ -47,12 +42,8 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   const participantModels = OrderedParticipants(rootContext);
   const totalHeight = verticalCoordinates.getTotalHeight();
 
-  // Compute FrameBorder — extra left/right padding from fragment nesting depth.
-  // Matches HTML renderer's SeqDiagram.tsx frameBorderLeft calculation.
-  const allParticipantNames = coordinates.orderedParticipantNames();
-  const frameBuilder = new FrameBuilder(allParticipantNames as string[]);
-  const frame = frameBuilder.getFrame(rootContext);
-  const frameBorder = FrameBorder(frame);
+  const rootFrame = contextFrame(rootContext, coordinates);
+  const frameBorder = rootFrame.border;
 
   const participants = buildParticipants(
     participantModels,
@@ -65,7 +56,6 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
     coordinates,
     verticalCoordinates,
     participants,
-    measureText,
   );
   const {
     messages,
@@ -126,7 +116,9 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   // TotalWidth as a flag — `frameBorder` above is built from exactly the same
   // (rootContext, orderedParticipantNames) pair TotalWidth uses internally.
   let diagramWidth =
-    TotalWidth(rootContext, coordinates) - frameBorder.left - frameBorder.right;
+    TotalWidth(rootContext, coordinates, rootFrame) -
+    frameBorder.left -
+    frameBorder.right;
 
   // Expand width to fit labels that extend beyond
   if (measureText) {
@@ -198,28 +190,15 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   for (const inner of [...fragments].sort((a, b) => a.height - b.height)) {
     inner.width = Math.max(
       inner.width,
-      fragmentHeaderWidth(
+      fragmentLabelMinimum(
+        inner.kind,
         inner.headerLabel ?? fragmentHeaderLabel(inner.kind),
         inner.number,
+        inner.label,
+        inner.guardKeyword,
+        inner.sections,
       ),
     );
-    if (inner.label)
-      inner.width = Math.max(
-        inner.width,
-        fragmentGuardWidth(
-          inner.label,
-          fragmentGuardKeyword(inner.kind, inner.guardKeyword),
-        ),
-      );
-    // Only alt guard rows are padded boxes; catch/finally labels are sized
-    // by the renderer.
-    for (const section of inner.sections) {
-      if (inner.kind === "alt" && section.guardKeyword)
-        inner.width = Math.max(
-          inner.width,
-          fragmentGuardWidth(section.condition ?? "", section.guardKeyword),
-        );
-    }
     for (const outer of fragments) {
       if (
         outer.y < inner.y &&

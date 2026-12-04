@@ -14,7 +14,6 @@ import {
   LIFELINE_WIDTH,
 } from "@/positioning/Constants";
 import { COMMENT_LINE_HEIGHT } from "@/positioning/vertical/LayoutMetrics";
-import { TextType } from "@/positioning/Coordinate";
 import Anchor2 from "@/positioning/Anchor2";
 import { buildFragmentGeometry } from "./buildFragmentGeometry";
 import { buildCallGeometry } from "./buildCallGeometry";
@@ -59,7 +58,6 @@ export function buildMessages(
   coordinates: Coordinates,
   verticalCoordinates: VerticalCoordinates,
   participants: ParticipantGeometry[],
-  measureText?: (text: string, type: TextType) => number,
 ): BuildMessagesResult {
   const statements = walkStatements(rootContext);
   const out: BuildMessagesResult = {
@@ -73,7 +71,6 @@ export function buildMessages(
     comments: [],
     maxReturnBottom: 0,
   };
-  const allParticipants = coordinates.orderedParticipantNames();
   const blockChildCount = countBlockChildren(statements);
 
   // --- Scope-aware return height debt computation ---
@@ -101,7 +98,6 @@ export function buildMessages(
       ...commentMetrics(info, commentObj),
       coordinates,
       participants,
-      measureText,
       diagramWidth: coordinates.getWidth(),
       adjustMap,
       blockChildCount,
@@ -127,14 +123,7 @@ export function buildMessages(
         addCreation(out, buildCreationGeometry(info, ctx));
         break;
       case "fragment":
-        addFragment(
-          out,
-          info,
-          ctx,
-          verticalCoordinates,
-          allParticipants,
-          commentObj,
-        );
+        addFragment(out, info, ctx, verticalCoordinates, commentObj);
         break;
       case "return": {
         const ret = buildReturnGeometry(info, ctx);
@@ -204,7 +193,6 @@ function addFragment(
   info: StatementInfo,
   ctx: StatementContext,
   verticalCoordinates: VerticalCoordinates,
-  allParticipants: string[],
   commentObj: CommentClass | undefined,
 ): void {
   if (!info.fragmentKind) return;
@@ -214,8 +202,6 @@ function addFragment(
     { top: coord.top + adjust, height: coord.height },
     ctx.coordinates,
     verticalCoordinates,
-    allParticipants,
-    ctx.measureText,
     ctx.commentHeight,
     commentObj?.text,
     commentObj?.commentStyle
