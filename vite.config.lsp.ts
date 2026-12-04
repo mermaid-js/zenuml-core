@@ -26,16 +26,5 @@ export default defineConfig({
       },
     },
   },
-  resolve: {
-    alias: [
-      {
-        find: /^antlr4$/,
-        replacement: resolve(
-          __dirname,
-          "src/parser-langium/lexer/bundleRuntime.js",
-        ),
-      },
-      { find: "@", replacement: alias["@"] },
-    ],
-  },
+  resolve: { alias },
 });

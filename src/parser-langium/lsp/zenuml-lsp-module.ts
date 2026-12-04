@@ -2,8 +2,8 @@
  * Langium **LSP** service wiring for ZenUML (side-car — never imported by the
  * library/browser bundle, only by the LSP server entry and its tests).
  *
- * Reuses the core parser overrides from `../services.ts` (the shared lexer
- * and identity value-converter) and layers the LSP services
+ * Reuses the core parser overrides from `../services.ts` (the Stage-1 token
+ * list / safeMode lexer / identity value-converter) and layers the LSP services
  * (completion, hover, validation) on top via `langium/lsp`. This is the
  * counterpart to `createZenUmlServices` (core, browser-safe) in services.ts —
  * same parser, plus everything `vscode-languageserver` needs.

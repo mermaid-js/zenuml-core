@@ -1,6 +1,30 @@
+/**
+ * Langium service wiring + synchronous parse entry point — Stage 2.
+ *
+ * Imports ONLY from 'langium' (never 'langium/lsp') so no
+ * vscode-languageserver code can reach a browser bundle (07-risk-map B3/R11).
+ *
+ * Overrides:
+ *  - TokenBuilder → the Stage-1 token list (see ./token-builder).
+ *  - Lexer        → DefaultLexer rebuilt with Chevrotain `safeMode: true`.
+ *                   Without safeMode, Chevrotain's first-char optimization
+ *                   silently DROPS the custom-pattern unicode tokens
+ *                   (ID/DIGIT_LEADING_NAME/...), exactly as documented in
+ *                   src/parser-langium/lexer/index.ts for Stage 1.
+ *  - ValueConverter → identity. The default converter rewrites INT to number,
+ *                   strips `^` from ID, etc. — Stage 2 wants the RAW source
+ *                   text in the AST, matching ANTLR token text.
+ */
+import {
+  Lexer as ChevrotainLexer,
+  createTokenInstance,
+  type IToken,
+  type TokenType,
+} from "chevrotain";
 import {
   createDefaultCoreModule,
   createDefaultSharedCoreModule,
+  DefaultLexer,
   DefaultValueConverter,
   EmptyFileSystem,
   createLangiumParser,
@@ -13,16 +37,141 @@ import type {
   LangiumCoreServices,
   LangiumParser,
   LangiumSharedCoreServices,
+  LexerResult,
   Module,
   ParseResult,
   PartialLangiumCoreServices,
+  TokenizeOptions,
   ValueType,
 } from "langium";
+import {
+  applyHeaderRecovery,
+  isEmptyPlan,
+  planHeaderRecovery,
+} from "../parser/headerRecovery";
 import {
   ZenUmlGeneratedModule,
   ZenUmlGeneratedSharedModule,
 } from "./generated/module";
-import { ZenLexer } from "./lexer/shared";
+import { ZenTokenBuilder } from "./token-builder";
+
+class ZenLexer extends DefaultLexer {
+  constructor(services: LangiumCoreServices) {
+    super(services);
+    // Rebuild the underlying Chevrotain lexer with safeMode: the first-char
+    // bucket optimization cannot analyze our custom-pattern tokens and would
+    // drop them from candidate sets (verified in Stage 1).
+    this.chevrotainLexer = new ChevrotainLexer(Object.values(this.definition), {
+      positionTracking: "full",
+      safeMode: true,
+      errorMessageProvider: services.parser.LexerErrorMessageProvider,
+    });
+  }
+
+  /**
+   * Start offsets of stray top-level tokens that the next `tokenize` moves to
+   * the hidden channel. Set only by `withStrayTokenRecovery` for one parse.
+   */
+  strayOffsets: ReadonlySet<number> = new Set();
+
+  override tokenize(text: string, options?: TokenizeOptions): LexerResult {
+    return this.hideStrayTokens(this.recoverHeader(text, options));
+  }
+
+  private hideStrayTokens(result: LexerResult): LexerResult {
+    if (this.strayOffsets.size === 0) return result;
+    const stray = (t: IToken) =>
+      t.image.length > 0 && this.strayOffsets.has(t.startOffset);
+    const hidden = result.tokens.filter(stray);
+    if (hidden.length === 0) return result;
+    return {
+      ...result,
+      tokens: result.tokens.filter((t) => !stray(t)),
+      hidden: [...result.hidden, ...hidden].sort(
+        (a, b) => a.startOffset - b.startOffset,
+      ),
+    };
+  }
+
+  private recoverHeader(text: string, options?: TokenizeOptions): LexerResult {
+    const result = super.tokenize(text, options);
+    const { tokens } = result;
+    const plan = planHeaderRecovery([
+      ...tokens.map((t) => ({
+        kind: t.tokenType.name,
+        line: t.startLine ?? 0,
+      })),
+      { kind: "EOF", line: 0 },
+    ]);
+    if (isEmptyPlan(plan)) return result;
+
+    const errors = plan.errors.map(({ at, expected }) => {
+      const offending = tokens[at];
+      return {
+        offset: offending.startOffset,
+        line: offending.startLine,
+        column: offending.startColumn,
+        length: offending.image.length,
+        message: `missing ${expected} at '${offending.image}'`,
+      };
+    });
+
+    const recovered = applyHeaderRecovery(tokens, plan, {
+      merge: (first, last) => this.mergedToken(text, first, last),
+      retype: (token, kind) => this.retypedToken(kind, token),
+      insertAfter: (token, kind) => this.emptyTokenAfter(kind, token),
+    });
+    return {
+      ...result,
+      tokens: recovered,
+      errors: [...result.errors, ...errors],
+    };
+  }
+
+  private mergedToken(text: string, first: IToken, last: IToken): IToken {
+    return createTokenInstance(
+      (this.definition as Record<string, TokenType>).ID,
+      text.slice(first.startOffset, (last.endOffset ?? 0) + 1),
+      first.startOffset,
+      last.endOffset ?? 0,
+      first.startLine ?? 0,
+      last.endLine ?? 0,
+      first.startColumn ?? 0,
+      last.endColumn ?? 0,
+    );
+  }
+
+  // Same text and source range, another kind (ADR 0007: `return` as `@return`).
+  private retypedToken(kind: string, token: IToken): IToken {
+    return createTokenInstance(
+      (this.definition as Record<string, TokenType>)[kind],
+      token.image,
+      token.startOffset,
+      token.endOffset ?? 0,
+      token.startLine ?? 0,
+      token.endLine ?? 0,
+      token.startColumn ?? 0,
+      token.endColumn ?? 0,
+    );
+  }
+
+  // No width: it starts right after the token it follows.
+  private emptyTokenAfter(kind: string, before: IToken): IToken {
+    const end = before.endOffset ?? 0;
+    const line = before.endLine ?? 0;
+    const column = before.endColumn ?? 0;
+    return createTokenInstance(
+      (this.definition as Record<string, TokenType>)[kind],
+      "",
+      end + 1,
+      end,
+      line,
+      line,
+      column + 1,
+      column,
+    );
+  }
+}
 
 class ZenValueConverter extends DefaultValueConverter {
   protected override runConverter(
@@ -89,7 +238,8 @@ export const ZenUmlModule: Module<
   PartialLangiumCoreServices
 > = {
   parser: {
-    Lexer: () => new ZenLexer(),
+    TokenBuilder: () => new ZenTokenBuilder(),
+    Lexer: (services) => new ZenLexer(services),
     ValueConverter: () => new ZenValueConverter(),
     LangiumParser: (services) =>
       withStrayTokenRecovery(
