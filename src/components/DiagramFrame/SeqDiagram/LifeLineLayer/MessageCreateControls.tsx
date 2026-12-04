@@ -1,13 +1,12 @@
 import { useRequestInlineEdit } from "@/store/interaction/useRequestInlineEdit";
 import { listenToPointerDrag } from "@/store/interaction/listenToPointerDrag";
 import { useCommitCode } from "@/store/useCommitCode";
-import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import {
   codeAtom,
   createMessageDragAtom,
   diagramElementAtom,
   enableMessageInsertionAtom,
-  rootContextAtom,
+  insertableParticipantsAtom,
   selectedAtom,
 } from "@/store/Store";
 import { useCan } from "@/store/interaction/useCan";
@@ -15,7 +14,7 @@ import { canAtom } from "@/store/interaction/interactionAtom";
 import { elementScale, rectToLocal } from "@/utils/diagramCoords";
 import { insertMessageInDsl } from "@/utils/insertMessageInDsl";
 import { useAtomValue, useStore } from "jotai";
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 const DRAG_THRESHOLD = 6;
 
@@ -51,7 +50,6 @@ export const MessageCreateControls = () => {
   // the mode and the text-edit overlay.
   const canCreate = useCan("createMessage");
   const diagramElement = useAtomValue(diagramElementAtom);
-  const rootContext = useAtomValue(rootContextAtom);
   const requestInlineEdit = useRequestInlineEdit();
   const commitCode = useCommitCode();
   const dragState = useAtomValue(createMessageDragAtom);
@@ -59,13 +57,7 @@ export const MessageCreateControls = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const arrowId = useId();
 
-  const participants = useMemo(
-    () =>
-      OrderedParticipants(rootContext).filter(
-        (participant) => participant.name !== _STARTER_,
-      ),
-    [rootContext],
-  );
+  const participants = useAtomValue(insertableParticipantsAtom);
 
   useEffect(() => {
     if (!canCreate && active) store.set(createMessageDragAtom, null);

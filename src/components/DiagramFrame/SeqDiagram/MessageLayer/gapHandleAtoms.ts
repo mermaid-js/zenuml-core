@@ -1,25 +1,18 @@
 import { atom } from "jotai";
-import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import {
   enableDividerInsertionAtom,
   enableMessageInsertionAtom,
   modeAtom,
   RenderMode,
-  rootContextAtom,
+  insertableParticipantsAtom,
 } from "@/store/Store";
 
 export const FIRST_GAP_CLEARANCE = 12;
 
-const insertableParticipantCountAtom = atom(
-  (get) =>
-    OrderedParticipants(get(rootContextAtom)).filter(
-      (p) => p.name !== _STARTER_,
-    ).length,
-);
-
 export const configuredMessageCreationAtom = atom(
   (get) =>
-    get(enableMessageInsertionAtom) && get(insertableParticipantCountAtom) >= 2,
+    get(enableMessageInsertionAtom) &&
+    get(insertableParticipantsAtom).length >= 2,
 );
 
 export const gapHandlesShownAtom = atom(

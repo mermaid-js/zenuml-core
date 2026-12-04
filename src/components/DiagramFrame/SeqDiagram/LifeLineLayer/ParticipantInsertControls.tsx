@@ -1,9 +1,9 @@
 import { useCommitCode } from "@/store/useCommitCode";
-import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import {
   coordinatesAtom,
   enableParticipantInsertionAtom,
   codeAtom,
+  insertableParticipantsAtom,
   rootContextAtom,
 } from "@/store/Store";
 import { insertParticipantIntoDsl } from "@/utils/participantInsertTransform";
@@ -82,22 +82,10 @@ export const ParticipantInsertControls = () => {
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
 
-  const participantModels = useMemo(
-    () =>
-      OrderedParticipants(rootContext).filter(
-        (participant) => participant.name !== _STARTER_,
-      ),
-    [rootContext],
-  );
-
-  const existingNames = useMemo(
-    () => new Set(participantModels.map((p) => p.name)),
-    [participantModels],
-  );
-
+  const participants = useAtomValue(insertableParticipantsAtom);
   const participantNames = useMemo(
-    () => participantModels.map((p) => p.name),
-    [participantModels],
+    () => participants.map(({ name }) => name),
+    [participants],
   );
 
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -135,34 +123,9 @@ export const ParticipantInsertControls = () => {
     [coordinates, domEdges],
   );
 
-  const gapAnchors = useMemo(() => {
-    if (participantModels.length < 2) return [];
-    const anchors: number[] = [];
-    for (let i = 0; i < participantModels.length - 1; i++) {
-      anchors.push(
-        computeGapAnchor(
-          anchorCoordinates,
-          participantModels[i].name,
-          participantModels[i + 1].name,
-        ),
-      );
-    }
-    return anchors;
-  }, [anchorCoordinates, participantModels]);
-
-  const prependAnchor = useMemo(
-    () => computePrependAnchor(anchorCoordinates, participantNames),
-    [anchorCoordinates, participantNames],
-  );
-
-  const appendAnchor = useMemo(
-    () => computeAppendAnchor(anchorCoordinates, participantNames),
-    [anchorCoordinates, participantNames],
-  );
-
   const handleInsert = (insertIndex: number) => {
     if (!rootContext || !enabled || !canInsert) return;
-    const name = generateName(existingNames);
+    const name = generateName(new Set(participantNames));
     const nextCode = insertParticipantIntoDsl({
       code,
       rootContext,
@@ -173,7 +136,7 @@ export const ParticipantInsertControls = () => {
     commitCode(nextCode, { action: "participant_added", label: "gap" });
   };
 
-  if (!enabled || !canInsert || participantModels.length === 0) {
+  if (!enabled || !canInsert || participantNames.length === 0) {
     return null;
   }
 
@@ -190,39 +153,32 @@ export const ParticipantInsertControls = () => {
     height: BUTTON_SIZE,
   };
 
-  const renderInsertButton = (
-    left: number,
-    position: number,
-    testId: string,
-    title: string,
-    label = title,
-    key?: number,
-  ) => (
-    <div
-      key={key}
-      className="group absolute -translate-x-1/2"
-      style={{
-        left,
-        top: HIT_AREA_TOP,
-        width: HIT_AREA_SIZE,
-        height: HIT_AREA_SIZE,
-        pointerEvents: "auto",
-      }}
-    >
-      <button
-        type="button"
-        data-cap="insertParticipant"
-        data-testid={testId}
-        title={title}
-        aria-label={label}
-        className={insertButtonClass}
-        style={insertButtonStyle}
-        onClick={() => handleInsert(position)}
-      >
-        +
-      </button>
-    </div>
-  );
+  const add = "Add participant";
+  const buttons = participantNames.map((name, i) => {
+    const previous = participantNames[i - 1];
+    const title = previous
+      ? `Insert participant between ${previous} and ${name}`
+      : add;
+    return previous
+      ? {
+          left: computeGapAnchor(anchorCoordinates, previous, name),
+          testId: `participant-insert-button-${i - 1}`,
+          title,
+          label: title,
+        }
+      : {
+          left: computePrependAnchor(anchorCoordinates, participantNames),
+          testId: "participant-prepend-button",
+          title,
+          label: "Add participant at the start",
+        };
+  });
+  buttons.push({
+    left: computeAppendAnchor(anchorCoordinates, participantNames),
+    testId: "participant-append-button",
+    title: add,
+    label: add,
+  });
 
   return (
     <>
@@ -238,32 +194,32 @@ export const ParticipantInsertControls = () => {
           pointerEvents: "none",
         }}
       />
-      {prependAnchor !== null &&
-        renderInsertButton(
-          prependAnchor,
-          0,
-          "participant-prepend-button",
-          "Add participant",
-          "Add participant at the start",
-        )}
-      {gapAnchors.map((left, index) => {
-        const label = `Insert participant between ${participantModels[index].name} and ${participantModels[index + 1].name}`;
-        return renderInsertButton(
-          left,
-          index + 1,
-          `participant-insert-button-${index}`,
-          label,
-          label,
-          index,
-        );
-      })}
-      {appendAnchor !== null &&
-        renderInsertButton(
-          appendAnchor,
-          participantModels.length,
-          "participant-append-button",
-          "Add participant",
-        )}
+      {buttons.map(({ left, testId, title, label }, position) => (
+        <div
+          key={testId}
+          className="group absolute -translate-x-1/2"
+          style={{
+            left: left ?? undefined,
+            top: HIT_AREA_TOP,
+            width: HIT_AREA_SIZE,
+            height: HIT_AREA_SIZE,
+            pointerEvents: "auto",
+          }}
+        >
+          <button
+            type="button"
+            data-cap="insertParticipant"
+            data-testid={testId}
+            title={title}
+            aria-label={label}
+            className={insertButtonClass}
+            style={insertButtonStyle}
+            onClick={() => handleInsert(position)}
+          >
+            +
+          </button>
+        </div>
+      ))}
     </>
   );
 };

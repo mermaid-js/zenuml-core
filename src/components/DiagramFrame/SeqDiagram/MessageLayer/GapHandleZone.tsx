@@ -1,6 +1,5 @@
 import { useRequestInlineEdit } from "@/store/interaction/useRequestInlineEdit";
 import { useCommitCode } from "@/store/useCommitCode";
-import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import { cn } from "@/utils";
 import { usePopoverPresence } from "@/components/common/usePopoverPresence";
 import {
@@ -10,7 +9,7 @@ import {
   createMessageDragAtom,
   diagramElementAtom,
   enableDividerInsertionAtom,
-  rootContextAtom,
+  insertableParticipantsAtom,
 } from "@/store/Store";
 import { centerOf } from "./Block/Statement/utils";
 import { useCan, useTextEditing } from "@/store/interaction/useCan";
@@ -27,14 +26,7 @@ import {
   FIRST_GAP_CLEARANCE,
   gapHandlesShownAtom,
 } from "./gapHandleAtoms";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 const GAP_HEIGHT_EMPTY = 48;
 const HANDLE_SIZE = 12;
@@ -58,7 +50,6 @@ export const GapHandleZone = (props: {
   // While a label editor is active the zone steps out of its way: the zone
   // overlaps the rows next to the gap.
   const textEditing = useTextEditing();
-  const rootContext = useAtomValue(rootContextAtom);
   const coordinates = useAtomValue(coordinatesAtom);
   const diagramElement = useAtomValue(diagramElementAtom);
   const dragState = useAtomValue(createMessageDragAtom);
@@ -120,10 +111,7 @@ export const GapHandleZone = (props: {
     if (menuOpen) menuItemRef.current?.focus();
   }, [menuOpen]);
 
-  const participants = useMemo(
-    () => OrderedParticipants(rootContext).filter((p) => p.name !== _STARTER_),
-    [rootContext],
-  );
+  const participants = useAtomValue(insertableParticipantsAtom);
   const configuredMessageCreation = useAtomValue(configuredMessageCreationAtom);
   const gapHandlesShown = useAtomValue(gapHandlesShownAtom);
   const canCreateMessage = canCreate && configuredMessageCreation;

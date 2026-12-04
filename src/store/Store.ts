@@ -1,6 +1,7 @@
 import { atom } from "jotai";
 import { atomWithLocalStorage, atomWithFunctionValue } from "./utils.ts";
 import { RootContext, Participants } from "@/parser";
+import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import WidthProviderOnBrowser, {
   WidthProviderOnCanvas,
 } from "../positioning/WidthProviderFunc";
@@ -90,6 +91,13 @@ const identityTrackerAtom = atom(() => createIdentityTracker());
  */
 export const identityKeysAtom = atom((get) =>
   get(identityTrackerAtom).update(get(rootContextAtom)),
+);
+
+/** Visible participants that can be used by canvas insertion controls. */
+export const insertableParticipantsAtom = atom((get) =>
+  OrderedParticipants(get(rootContextAtom)).filter(
+    ({ name }) => name !== _STARTER_,
+  ),
 );
 
 export const participantsAtom = atom((get) => {

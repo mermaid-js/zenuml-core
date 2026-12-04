@@ -4,6 +4,7 @@ import {
   codeAtom,
   diagramElementAtom,
   participantPreviewAtom,
+  insertableParticipantsAtom,
   rootContextAtom,
   selectedAtom,
 } from "@/store/Store";
@@ -15,8 +16,8 @@ import {
 } from "@/utils/participantStyleTransform";
 import { insertParticipantIntoDsl } from "@/utils/participantInsertTransform";
 import { renameParticipantInDsl } from "@/utils/participantRenameTransform";
-import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import { RootContext } from "@/parser";
+import { OrderedParticipants } from "@/parser/OrderedParticipants";
 import { cn } from "@/utils";
 import { usePopoverPresence } from "@/components/common/usePopoverPresence";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
@@ -41,6 +42,7 @@ export const ParticipantStylePanel = () => {
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
   const rootContext = useAtomValue(rootContextAtom);
+  const participants = useAtomValue(insertableParticipantsAtom);
   const [selected, setSelectedRaw] = useAtom(selectedAtom);
   const diagramElement = useAtomValue(diagramElementAtom);
   const themeClasses = Array.from(diagramElement?.classList ?? [])
@@ -152,9 +154,9 @@ export const ParticipantStylePanel = () => {
     let workingCode = code;
     let workingRoot = rootContext;
     if (!declaration) {
-      const insertIndex = OrderedParticipants(rootContext)
-        .filter((p) => p.name !== _STARTER_)
-        .findIndex((p) => p.name === participantName);
+      const insertIndex = participants.findIndex(
+        (p) => p.name === participantName,
+      );
       workingCode = insertParticipantIntoDsl({
         code: workingCode,
         rootContext,
