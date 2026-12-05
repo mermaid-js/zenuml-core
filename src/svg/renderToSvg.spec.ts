@@ -11,6 +11,12 @@ describe("renderToSvg", () => {
       expect(result.svg).toContain(`class="guard-keyword">${keyword}</text>`);
     },
   );
+  it("does not draw a comment written above a divider", () => {
+    // The HTML view does not show it, and drawing it would overlap the divider.
+    const { svg, geometry } = renderToSvg("A\n// c\n== div ==");
+    expect(geometry?.comments).toEqual([]);
+    expect(svg).not.toContain('class="comment-text"');
+  });
   it("renders if, else-if and else guard keywords without bracket decorations", () => {
     const { svg } = renderToSvg(
       "if(approved) {\n A->B:first\n} else if(retry) {\n A->B:second\n} else {\n B->A:third\n}",

@@ -193,7 +193,8 @@ class Walk {
       key,
       number,
       depth,
-      comment: stat.getComment?.() || "",
+      // A divider draws no comment, as in the HTML view.
+      comment: scene.kind === "divider" ? "" : stat.getComment?.() || "",
       hasBlock: false,
       isSelf: false,
       top,

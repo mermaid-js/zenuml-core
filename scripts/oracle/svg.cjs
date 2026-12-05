@@ -16,6 +16,7 @@ const extras = {
     "A B C D\nA->B.m(){if (ready) { C->D.other() } else { D->C.other() }}",
   assignmentRtl: "A B C\nA->C.first(){ a = A.open() { new B() } }",
   nestedCreation: "A\nA.outer(){A.inner(){b=new B(){ b->A: hi\n}}}",
+  dividerComment: "A\n// c\n== div ==",
 };
 const serializedGeometry = (result) => JSON.stringify(result?.geometry);
 const themes = ["theme-default", "theme-dark", "theme-clean-light"];
@@ -97,7 +98,7 @@ async function captureNoDom() {
 
 (async () => {
   const cases = { ...(await import("./svg-cases.mjs")).CASES, ...extras };
-  assert.equal(Object.keys(cases).length, 158);
+  assert.equal(Object.keys(cases).length, 159);
   const browser = await chromium.launch();
   const server = await serve();
   try {
