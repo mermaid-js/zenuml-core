@@ -8,25 +8,17 @@ import {
 import { useStore } from "jotai";
 import { useEffect } from "react";
 import {
+  CAPABILITIES,
+  can,
   derivedInteractionAtom,
   exitInteractionAtom,
   interactionAtom,
+  pressExits,
   yieldMenuAtom,
-} from "./interactionAtom";
-import {
-  CAPABILITIES,
-  can,
   type Capability,
   type InteractionState,
 } from "./interactionAtom";
 import { type ExitCause, exitListenersOf } from "./useCan";
-
-/** States a press can leave. A drag holds the pointer; only Escape ends it. */
-const PRESS_EXITS: ReadonlySet<InteractionState["kind"]> = new Set([
-  "participantEditor",
-  "messageMenu",
-  "gapMenu",
-]);
 
 const isCapability = (value: string | null): value is Capability =>
   !!value && (CAPABILITIES as readonly string[]).includes(value);
@@ -118,7 +110,7 @@ export const InteractionController = () => {
       // and nothing else.
       if (store.get(textEditingAtom)) return;
       const state = store.get(interactionAtom);
-      if (!PRESS_EXITS.has(state.kind)) return;
+      if (!pressExits(state)) return;
       if (target?.closest(surfaceSelector(state))) return;
 
       const diagram = store.get(diagramElementAtom);
