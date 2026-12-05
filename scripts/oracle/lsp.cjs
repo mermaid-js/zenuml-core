@@ -14,9 +14,10 @@ const documentCases = require("./lsp-document-cases.json");
 const lexicalCases = require("./lsp-lexical-cases.json");
 const checks = [...documentCases, ...lexicalCases];
 const silentRecovery = require("./lsp-silent-recovery-cases.json");
+const spellingCases = require("./lsp-spelling-cases.json");
 
 // This collector runs unchanged against the two public transports.
-async function collect(send, subscribe, checks, workspace, silentRecovery) {
+async function collect(send, subscribe, checks, workspace, silentRecovery, spellingCases) {
   let id = 0;
   const pending = new Map(), diagnostics = new Map(), registrations = [];
   const post = msg => send({ jsonrpc: "2.0", ...msg });
@@ -143,7 +144,16 @@ async function collect(send, subscribe, checks, workspace, silentRecovery) {
     }
     notify("textDocument/didClose", { textDocument: { uri } });
   }
-  return { init, records, lifecycle, edit, missingDiagnostics };
+  const spelling = [];
+  const names = (symbols) => (symbols ?? []).flatMap(({ name, children }) => [name, ...names(children)]);
+  for (const { id, source } of spellingCases) {
+    const uri = "file:///oracle-" + id + ".zenuml";
+    const diagnostics = (await open(uri, source)).map(({ severity, message }) => ({ severity, message }));
+    const symbols = names(await ask("textDocument/documentSymbol", { textDocument: { uri } }));
+    spelling.push({ diagnostics, symbols });
+    notify("textDocument/didClose", { textDocument: { uri } });
+  }
+  return { init, records, lifecycle, edit, missingDiagnostics, spelling };
 
 }
 
@@ -174,7 +184,7 @@ async function stdio(arm, workspace) {
           buffer = buffer.subarray(end);
         }
       });
-    }, checks, workspace, silentRecovery);
+    }, checks, workspace, silentRecovery, spellingCases);
     return await Promise.race([response, died]);
   } finally {
     clearTimeout(timer);
@@ -187,19 +197,19 @@ async function worker(browser, port, arm, workspace) {
   try {
     await page.goto("http://127.0.0.1:" + port);
     await page.addScriptTag({ content: collect.toString() });
-    return await page.evaluate(async ({ bundle, checks, workspace, silentRecovery }) => {
+    return await page.evaluate(async ({ bundle, checks, workspace, silentRecovery, spellingCases }) => {
       const w = new Worker(bundle, { type: "module" });
       let timer;
       try {
         return await Promise.race([
-          window.collect(msg => w.postMessage(msg), receive => w.onmessage = ({ data }) => receive(data), checks, workspace, silentRecovery),
+          window.collect(msg => w.postMessage(msg), receive => w.onmessage = ({ data }) => receive(data), checks, workspace, silentRecovery, spellingCases),
           new Promise((_, reject) => {
             w.onerror = e => reject(new Error(e.message));
             timer = setTimeout(() => reject(new Error("Worker timed out")), 60_000);
           }),
         ]);
       } finally { clearTimeout(timer); w.terminate(); }
-    }, { bundle: url(arm, "worker"), checks, workspace, silentRecovery });
+    }, { bundle: url(arm, "worker"), checks, workspace, silentRecovery, spellingCases });
   } finally { await page.close(); }
 }
 
@@ -214,7 +224,7 @@ async function worker(browser, port, arm, workspace) {
     writeFileSync(join(directory, fileName), `${name}\nOther\n${name}->Other: hi`);
   }
   const workspace = { root: pathToFileURL(directory).href, disk: pathToFileURL(join(directory, "disk.zenuml")).href };
-  const lifecycle = {}, incremental = {}, missingDiagnostics = {};
+  const lifecycle = {}, incremental = {}, missingDiagnostics = {}, spelling = {};
   const differences = [], wireShapeDifferences = [];
   // The only non-JSON properties in the accepted changes are leaf symbol
   // children. The published Worker sends them even when they are undefined.
@@ -240,6 +250,7 @@ async function worker(browser, port, arm, workspace) {
       const [before, after] = [await capture("baseline"), await capture("candidate")];
       lifecycle[transport] = { baseline: before.lifecycle, candidate: after.lifecycle };
       incremental[transport] = { baseline: before.edit, candidate: after.edit };
+      spelling[transport] = { baseline: before.spelling, candidate: after.spelling };
       missingDiagnostics[transport] = { baseline: before.missingDiagnostics, candidate: after.missingDiagnostics };
       compare({ transport, field: "initialize" }, before.init, after.init);
       for (const [i, row] of before.records.entries()) {
@@ -253,7 +264,7 @@ async function worker(browser, port, arm, workspace) {
         }
       }
     }
-    save("lsp", { documents: checks.length, lexicalBoundaries: lexicalCases.length, differences, wireShapeDifferences, lifecycle, incremental, missingDiagnostics });
+    save("lsp", { documents: checks.length, lexicalBoundaries: lexicalCases.length, differences, wireShapeDifferences, lifecycle, incremental, missingDiagnostics, spelling });
     const expected = transports.flatMap(transport =>
       acceptedDifferences.map(difference => ({ transport, ...difference })),
     );
@@ -273,6 +284,14 @@ async function worker(browser, port, arm, workspace) {
       assert.deepEqual(baseline.map(row => row.length), silentRecovery.map(row => row.baseline),
         transport + " baseline diagnostics on known silent-recovery cases");
       assert.deepEqual(candidate, silentRecovery.map(() => []), transport + " accepted diagnostic drops");
+    }
+    for (const [transport, { baseline, candidate }] of Object.entries(spelling)) {
+      for (const [i, fixture] of spellingCases.entries()) {
+        const responses = [baseline[i], candidate[i]];
+        assert.deepEqual(responses.map(row => row.diagnostics.filter(d => d.severity === 1).length),
+          fixture.errors, transport + " syntax error count for " + fixture.id);
+        assert.deepEqual(responses, fixture.responses, transport + " spelling response for " + fixture.id);
+      }
     }
     for (const [transport, { baseline, candidate }] of Object.entries(lifecycle)) {
       assert.deepEqual(candidate, baseline, transport + " workspace document lifecycle changed");
