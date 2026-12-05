@@ -108,11 +108,26 @@ describe("ZenUML LSP", () => {
   test("completion keeps participants around a stray token (#667)", async () => {
     for (const text of [
       "Q.x()\nP.a()\n|\n/\nP.c()\nR.d()",
+      "Q.x()\nP.a()\n/\nP.c()\nR.d()\n|",
       "Q.x()\nP.a()\nelse\nP.c()\nR.d()\n|",
       "Q.x()\nP.a()\n}\nP.c()\nR.d()\n|",
     ]) {
       expect(await participants(text)).toEqual(["P", "Q", "R"]);
     }
+  });
+
+  test("an edit is answered from the edited text", async () => {
+    const { at } = await open("A->B: hi\n|");
+    const changed = new Promise<any[]>((r) =>
+      diagnostics.set(at.textDocument.uri, r),
+    );
+    client.sendNotification("textDocument/didChange", {
+      textDocument: { ...at.textDocument, version: 2 },
+      contentChanges: [{ text: "A->B: hi\nC.go(\n" }],
+    });
+    expect(await changed).toHaveLength(1);
+    const list: any = await client.sendRequest("textDocument/completion", at);
+    expect(list.items.map((i: any) => i.label)).toEqual(["A", "B", "C"]);
   });
 
   test("hover shows a participant with its type and stereotype", async () => {
@@ -126,6 +141,40 @@ describe("ZenUML LSP", () => {
         contents: { kind: "markdown", value },
       });
     }
+  });
+
+  test("references, highlight, rename and workspace symbols use the name itself", async () => {
+    const { at } = await open("@Actor |Admin\nAdmin->DB: query");
+    const range = {
+      start: { line: 0, character: 7 },
+      end: { line: 0, character: 12 },
+    };
+    const uri = at.textDocument.uri;
+    expect(
+      await client.sendRequest("textDocument/references", {
+        ...at,
+        context: { includeDeclaration: true },
+      }),
+    ).toEqual([{ uri, range }]);
+    expect(
+      await client.sendRequest("textDocument/documentHighlight", at),
+    ).toEqual([{ range }]);
+    expect(await client.sendRequest("textDocument/prepareRename", at)).toEqual(
+      range,
+    );
+    expect(
+      await client.sendRequest("textDocument/rename", { ...at, newName: "Z" }),
+    ).toEqual({
+      changes: { [uri]: [{ range, newText: "Z" }] },
+    });
+    const symbols: any = await client.sendRequest("workspace/symbol", {
+      query: "adm",
+    });
+    expect(symbols).toContainEqual({
+      kind: 8,
+      name: "Admin",
+      location: { range, uri },
+    });
   });
 
   test("symbols, folding and definition follow the names and blocks", async () => {

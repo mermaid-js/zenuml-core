@@ -5,6 +5,7 @@
 import {
   TextDocuments,
   type Connection,
+  type TextDocumentPositionParams,
   type Range,
 } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
@@ -164,15 +165,37 @@ function hoverText({ ctx, symbol }: ReturnType<typeof analyse>["named"][0]) {
   return undefined;
 }
 
+// Every query character in order, from the start of a word on: a camelCase or
+// snake_case boundary starts one, as in the Langium workspace symbol search.
+function fuzzy(query: string, text: string) {
+  let matched = 0;
+  let started = false;
+  for (let i = 0; i < text.length && matched < query.length; i++) {
+    if (text[i].toUpperCase() !== query[matched].toUpperCase()) continue;
+    const [previous, current] = [text[i - 1] ?? "", text[i]];
+    started ||=
+      i === 0 ||
+      (/[a-z]/.test(previous) && /[A-Z]/.test(current)) ||
+      (previous === "_" && current !== "_");
+    if (started) matched++;
+  }
+  return matched === query.length;
+}
+
 export function startServer(connection: Connection) {
   const documents = new TextDocuments(TextDocument);
-  const cache = new WeakMap<TextDocument, ReturnType<typeof analyse>>();
+  // An edit updates the same document object, so its version keys the result.
+  const cache = new WeakMap<
+    TextDocument,
+    [number, ReturnType<typeof analyse>]
+  >();
   const analysis = (uri: string) => {
     const doc = documents.get(uri);
     if (!doc) return undefined;
-    let result = cache.get(doc);
-    if (!result) cache.set(doc, (result = analyse(doc)));
-    return { doc, ...result };
+    let entry = cache.get(doc);
+    if (entry?.[0] !== doc.version)
+      cache.set(doc, (entry = [doc.version, analyse(doc)]));
+    return { doc, ...entry[1] };
   };
   // The name under the cursor, or just before it as an editor reads a word end.
   const nameAt = (
@@ -190,14 +213,32 @@ export function startServer(connection: Connection) {
     });
   };
 
+  // The capabilities the Langium server announced, in its order.
   connection.onInitialize(() => ({
     capabilities: {
-      textDocumentSync: 2,
+      workspace: { workspaceFolders: { supported: true } },
+      textDocumentSync: {
+        change: 2,
+        openClose: true,
+        save: false,
+        willSave: false,
+        willSaveWaitUntil: false,
+      },
       completionProvider: {},
-      hoverProvider: true,
+      referencesProvider: true,
       documentSymbolProvider: true,
-      foldingRangeProvider: true,
       definitionProvider: true,
+      typeDefinitionProvider: false,
+      documentHighlightProvider: true,
+      codeActionProvider: false,
+      documentFormattingProvider: false,
+      documentRangeFormattingProvider: false,
+      foldingRangeProvider: true,
+      hoverProvider: true,
+      renameProvider: { prepareProvider: true },
+      implementationProvider: false,
+      declarationProvider: false,
+      workspaceSymbolProvider: { resolveProvider: false },
     },
   }));
   documents.onDidChangeContent(({ document }) => {
@@ -246,6 +287,39 @@ export function startServer(connection: Connection) {
         ]
       : null;
   });
+  // Names are plain text, not references: each name refers only to itself.
+  const self = ({ textDocument, position }: TextDocumentPositionParams) =>
+    nameAt(textDocument.uri, position)?.symbol.selectionRange;
+  connection.onReferences((params) => {
+    const range = self(params);
+    return range ? [{ uri: params.textDocument.uri, range }] : [];
+  });
+  connection.onDocumentHighlight((params) => {
+    const range = self(params);
+    return range ? [{ range }] : [];
+  });
+  connection.onPrepareRename((params) => self(params) ?? null);
+  connection.onRenameRequest((params) => {
+    const range = self(params);
+    if (!range) return null;
+    const edit = [{ range, newText: params.newName }];
+    return { changes: { [params.textDocument.uri]: edit } };
+  });
+  // Participants and groups of every open document's head, by fuzzy name.
+  connection.onWorkspaceSymbol(({ query }) =>
+    documents.all().flatMap((doc) =>
+      analysis(doc.uri)!
+        .named.filter(
+          ({ ctx, symbol }) =>
+            ctx.parentCtx instanceof P.HeadContext && fuzzy(query, symbol.name),
+        )
+        .map(({ symbol: { kind, name, selectionRange: range } }) => ({
+          kind,
+          name,
+          location: { range, uri: doc.uri },
+        })),
+    ),
+  );
   documents.listen(connection);
   connection.listen();
 }
