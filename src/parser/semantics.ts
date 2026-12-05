@@ -296,9 +296,11 @@ function ownerOf(message: {
   To(): string | undefined;
   parentCtx: RuleContext | null;
 }) {
+  const explicit = message.To();
+  if (explicit) return explicit;
   let caller = message.parentCtx;
   while (caller && !isCaller(caller)) caller = caller.parentCtx;
-  return message.To() || (caller ? receiverOf(caller) : undefined);
+  return caller ? receiverOf(caller) : undefined;
 }
 
 type DirectMessage =

@@ -66,7 +66,9 @@ function message(type: OwnableMessageType, ctx: Messenger): OwnableMessage {
   return { from: from!, signature, type, to: to! };
 }
 
-function collect(root: Node): Collected {
+function collect(root: Node, only?: keyof Collected): Collected {
+  const wantParticipants = only !== "messages";
+  const wantMessages = only !== "participants";
   const participants = new Participants();
   const messages: OwnableMessage[] = [];
   let groupId: string | undefined;
@@ -76,7 +78,7 @@ function collect(root: Node): Collected {
   // Messages skip parameters only; any `)` of a parameter list ends the skip.
   let inParameters = false;
   const add = (type: OwnableMessageType, ctx: Messenger) => {
-    if (!inParameters) messages.push(message(type, ctx));
+    if (wantMessages && !inParameters) messages.push(message(type, ctx));
   };
 
   const enter = (ctx: RuleContext) => {
@@ -84,17 +86,20 @@ function collect(root: Node): Collected {
     // rule number before narrowing a node to its specific context type.
     switch (ctx.ruleIndex) {
       case Grammar.RULE_participant:
-        if (!blind && isContext(ctx, "ParticipantContext")) declaration(ctx);
+        if (wantParticipants && !blind && isContext(ctx, "ParticipantContext"))
+          declaration(ctx);
         break;
       case Grammar.RULE_from:
       case Grammar.RULE_to:
         if (
+          wantParticipants &&
           !blind &&
           (isContext(ctx, "FromContext") || isContext(ctx, "ToContext"))
         )
           endpoint(ctx);
         break;
       case Grammar.RULE_starter: {
+        if (!wantParticipants) break;
         const name = ctx.getFormattedText();
         // `@Starter("")` declares no starter.
         if (name) {
@@ -108,12 +113,12 @@ function collect(root: Node): Collected {
       }
       case Grammar.RULE_creation:
         if (isContext(ctx, "CreationContext")) {
-          if (!blind) creation(ctx);
+          if (wantParticipants && !blind) creation(ctx);
           add(OwnableMessageType.CreationMessage, ctx);
         }
         break;
       case Grammar.RULE_ref:
-        if (isContext(ctx, "RefContext")) {
+        if (wantParticipants && isContext(ctx, "RefContext")) {
           for (const name of ctx.Participants()) {
             participants.Add(name.getText(), {
               isStarter: false,
@@ -133,32 +138,33 @@ function collect(root: Node): Collected {
       case Grammar.RULE_group:
         // group { A } => groupId = undefined
         // group group1 { A } => groupId = "group1"
-        if (isContext(ctx, "GroupContext"))
+        if (wantParticipants && isContext(ctx, "GroupContext"))
           groupId = ctx.name()?.getFormattedText();
         break;
       case Grammar.RULE_ret:
         if (isContext(ctx, "RetContext")) {
-          if (!ctx.asyncMessage()) {
+          const async = ctx.asyncMessage();
+          if (wantParticipants && !async) {
             const returnFrom = ctx.From();
             if (returnFrom) participants.Add(returnFrom);
             const returnTo = ctx.ReturnTo();
             if (returnTo) participants.Add(returnTo);
           }
           // The walk visits the asyncMessage/returnAsyncMessage later.
-          if (!ctx.asyncMessage() && !ctx.returnAsyncMessage())
+          if (wantMessages && !async && !ctx.returnAsyncMessage())
             add(OwnableMessageType.ReturnMessage, ctx);
         }
         break;
       case Grammar.RULE_message:
-        if (isContext(ctx, "MessageContext"))
+        if (wantMessages && isContext(ctx, "MessageContext"))
           add(OwnableMessageType.SyncMessage, ctx);
         break;
       case Grammar.RULE_asyncMessage:
-        if (isContext(ctx, "AsyncMessageContext"))
+        if (wantMessages && isContext(ctx, "AsyncMessageContext"))
           add(OwnableMessageType.AsyncMessage, ctx);
         break;
       case Grammar.RULE_returnAsyncMessage:
-        if (isContext(ctx, "ReturnAsyncMessageContext"))
+        if (wantMessages && isContext(ctx, "ReturnAsyncMessageContext"))
           add(OwnableMessageType.ReturnMessage, ctx);
         break;
     }
@@ -274,25 +280,32 @@ function collect(root: Node): Collected {
 
 // A walk is a pure function of the (immutable) parse tree and consumers only
 // read its result, so results are cached per context node.
-const collected = new WeakMap<object, Collected>();
+const collected = new WeakMap<Node, Partial<Collected>>();
 
-// Callers pass any part of a parse tree, typed by their own reading of it.
-function collectedOf(context: unknown): Collected | undefined {
+// Layout reads both aggregates at the program root, but many fragment queries
+// only need local participants or messages. Don't compute the unused aggregate.
+function collectedOf<K extends keyof Collected>(context: unknown, key: K) {
   if (!context) return undefined;
   const node = context as Node;
   let result = collected.get(node);
-  if (!result) collected.set(node, (result = collect(node)));
-  return result;
+  if (!result) collected.set(node, (result = {}));
+  if (!result[key]) {
+    const both = !("symbol" in node) && node.ruleIndex === Grammar.RULE_prog;
+    const { participants, messages } = collect(node, both ? undefined : key);
+    if (both || key === "participants") result.participants = participants;
+    if (both || key === "messages") result.messages = messages;
+  }
+  return result[key];
 }
 
 /** Every message under `ctx`, with its sender and receiver. */
 export function AllMessages(ctx: unknown): OwnableMessage[] {
-  return collectedOf(ctx)?.messages ?? [];
+  return collectedOf(ctx, "messages") ?? [];
 }
 
 const ToCollector = {
   getParticipants(context: unknown): Participants {
-    return collectedOf(context)?.participants ?? new Participants();
+    return collectedOf(context, "participants") ?? new Participants();
   },
 };
 
