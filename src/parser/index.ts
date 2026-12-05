@@ -1,4 +1,7 @@
 import antlr4 from "antlr4";
+// Install the context methods first: this also keeps the generated lexer ahead
+// of the parser in the published bundle, where that order compresses best.
+import "./semantics";
 import { default as sequenceParser } from "../generated-parser/sequenceParser";
 import {
   readDotColonAsArrow,
@@ -8,7 +11,6 @@ import {
 } from "./tokenRepairs";
 import { HeaderRecoveringLexer } from "./HeaderRecoveringLexer";
 import ToCollector from "./ToCollector";
-import "./semantics";
 import { pruneDanglingStatements } from "./pruneDanglingStatements";
 import {
   BlockOwnershipErrorStrategy,
