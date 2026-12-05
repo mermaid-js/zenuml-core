@@ -1,9 +1,6 @@
-import { getLineHead } from "./StringUtil";
-import {
-  getLineTail,
-  insertStatementLine,
-  withInsertedLabel,
-} from "./insertStatementLine";
+import { getLineHead, getLineTail, indentOf } from "./StringUtil";
+import { replaceDslRange } from "./dslEdits";
+import { insertStatementLine, withInsertedLabel } from "./insertStatementLine";
 
 type InsertMessageInput = {
   code: string;
@@ -35,7 +32,7 @@ export const insertMessageInDsl = ({
     const lineStart = getLineHead(code, hostContext.start.start);
     const lineEnd = getLineTail(code, hostContext.stop.stop);
     const originalLine = code.slice(lineStart, lineEnd).replace(/\n$/, "");
-    const indent = originalLine.match(/^\s*/)?.[0] ?? "";
+    const indent = indentOf(originalLine);
     const trimmedLine = originalLine.trimStart();
     const innerIndent = `${indent}  `;
     const trailingNewline =
@@ -43,7 +40,7 @@ export const insertMessageInDsl = ({
     const beforeLabel = `${indent}${trimmedLine} {\n${innerIndent}${prefix}`;
     const replacement = `${beforeLabel}${signature}\n${indent}}${trailingNewline}`;
     return withInsertedLabel(
-      code.slice(0, lineStart) + replacement + code.slice(lineEnd),
+      replaceDslRange(code, lineStart, lineEnd, replacement),
       lineStart + beforeLabel.length,
       signature,
     );

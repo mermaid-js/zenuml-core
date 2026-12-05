@@ -14,8 +14,11 @@ const { DECLARATION_KEYS, parseNotWorse, safeParse, sameDeclaration, squash } =
 
 const snap = (pass: boolean, errors: number) => ({
   pass,
-  errors,
-  rootContext: null,
+  errorDetails: Array.from({ length: errors }, () => ({
+    line: 1,
+    column: 0,
+    msg: "error",
+  })),
 });
 
 describe("squash", () => {
@@ -46,13 +49,13 @@ describe("sameDeclaration", () => {
 describe("safeParse", () => {
   it("returns pass, error count and root context for valid code", () => {
     const r = safeParse("A->B: hi");
-    expect(r).toMatchObject({ pass: true, errors: 0 });
+    expect(r).toMatchObject({ pass: true, errorDetails: [] });
     expect(r?.rootContext).toBeTruthy();
   });
   it("reports errors for broken code", () => {
     const r = safeParse("A.m(");
     expect(r?.pass).toBe(false);
-    expect(r!.errors).toBeGreaterThan(0);
+    expect(r!.errorDetails.length).toBeGreaterThan(0);
   });
   it("returns null when the parser throws", () => {
     expect(safeParse("THROW-sentinel")).toBeNull();

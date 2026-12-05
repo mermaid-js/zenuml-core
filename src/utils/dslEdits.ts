@@ -20,3 +20,9 @@ export function applyDslEdits(
   }
   return code;
 }
+
+/** Editable labels use inclusive token offsets rather than splice boundaries. */
+export const labelRange = (start: number, label: string): [number, number] => [
+  start,
+  start + label.length - 1,
+];

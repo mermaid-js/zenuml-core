@@ -4,6 +4,7 @@ import {
   safeParse,
   sameDeclaration,
 } from "./dslRoundTrip";
+import { replaceDslRange } from "./dslEdits";
 import { stereotypeName, stereotypeNameRange } from "@/parser/stereotypeName";
 import {
   PLAIN_PARTICIPANT_ID,
@@ -29,8 +30,8 @@ export const formatParticipantDeclaration = (
 ): string =>
   printParticipantDeclaration({
     ...participant,
-    type: participant.type || undefined,
-    color: participant.color || undefined,
+    type: participant.type ?? undefined,
+    color: participant.color ?? undefined,
     name: quoteIfNeeded(participant.name),
     stereotype: participant.stereotype
       ? quoteIfNeeded(participant.stereotype, forceQuotes)
@@ -88,41 +89,35 @@ const buildStyle = (
   updates: ParticipantUpdates,
   forceQuotes: boolean,
 ): string => {
-  const spelling = (
+  const spell = (
     field: "label" | "stereotype",
     original: () => string | undefined,
-  ): string | undefined => {
-    if (field in updates) {
-      const value = updates[field];
-      if (!value || (field === "label" && value === existing.name))
-        return undefined;
-      return quoteIfNeeded(value, forceQuotes);
-    }
+  ) => {
     const value = existing[field];
-    return value ? (original() ?? quoteIfNeeded(value)) : undefined;
+    if (!value) return undefined;
+    return field in updates
+      ? quoteIfNeeded(value, forceQuotes)
+      : (original() ?? quoteIfNeeded(value));
   };
   const text = printParticipantDeclaration({
-    type: ("type" in updates ? updates.type : existing.type) ?? undefined,
-    color: ("color" in updates ? updates.color : existing.color) ?? undefined,
+    ...existing,
     name: rawOf(code, ctx.name()) ?? quoteIfNeeded(existing.name),
-    width: existing.width
-      ? (rawOf(code, ctx.width?.()) ?? existing.width)
-      : undefined,
-    emoji: existing.emoji
-      ? (rawOf(code, ctx.emoji?.()?.name?.()) ?? existing.emoji)
-      : undefined,
-    label: spelling("label", () => rawOf(code, ctx.label?.()?.name?.())),
-    stereotype: spelling("stereotype", () =>
+    width: existing.width && (rawOf(code, ctx.width?.()) ?? existing.width),
+    emoji:
+      existing.emoji &&
+      (rawOf(code, ctx.emoji?.()?.name?.()) ?? existing.emoji),
+    label: spell("label", () => rawOf(code, ctx.label?.()?.name?.())),
+    stereotype: spell("stereotype", () =>
       rawOfRange(code, ...stereotypeNameRange(ctx.stereotype?.())),
     ),
   });
-  return code.slice(0, ctx.start.start) + text + code.slice(ctx.stop.stop + 1);
+  return replaceDslRange(code, ctx.start.start, ctx.stop.stop + 1, text);
 };
 
 export type StyleResult = { code: string } | { error: string };
 
 /**
- * `setParticipantStyleInDsl` plus a round-trip check: the result must parse
+ * The edited declaration must parse
  * (or not add parse errors to an already broken input) and read back as the
  * full expected declaration, so untouched attributes cannot be corrupted.
  * Values the grammar cannot carry are reported instead of written as broken DSL.
@@ -143,7 +138,7 @@ export const setParticipantStyleChecked = (
     }
     if ("label" in updates && next.label === next.name) next.label = undefined;
     for (const forceQuotes of [false, true]) {
-      const candidate = buildStyle(code, ctx, before, updates, forceQuotes);
+      const candidate = buildStyle(code, ctx, next, updates, forceQuotes);
       const parsed = safeParse(candidate);
       if (!parsed || !parseNotWorse(base, parsed)) continue;
       const actual = readParticipantDeclaration(
@@ -165,20 +160,4 @@ export const setParticipantStyleChecked = (
         ? "Not a valid display name"
         : "Could not apply the change";
   return { error };
-};
-
-/** Like `setParticipantStyleChecked`, but returns the input unchanged on failure. */
-export const setParticipantStyleInDsl = (
-  code: string,
-  rootContext: any,
-  participantName: string,
-  updates: ParticipantUpdates,
-): string => {
-  const result = setParticipantStyleChecked(
-    code,
-    rootContext,
-    participantName,
-    updates,
-  );
-  return "code" in result ? result.code : code;
 };

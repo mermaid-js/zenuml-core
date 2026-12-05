@@ -1,4 +1,5 @@
-import { getLineHead } from "@/utils/StringUtil";
+import { getLineHead, getLineTail, indentOf } from "./StringUtil";
+import { replaceDslRange } from "./dslEdits";
 
 type ReorderMessageInput = {
   code: string;
@@ -7,38 +8,22 @@ type ReorderMessageInput = {
   place: "before" | "after";
 };
 
-const lineTail = (code: string, index: number) => {
-  const next = code.indexOf("\n", index);
-  return next === -1 ? code.length : next + 1;
-};
+const baseIndentLength = (text: string) =>
+  indentOf(text.split("\n").find((line) => line.trim()) ?? "").length;
 
-const getIndent = (line: string) => line.match(/^\s*/)?.[0] ?? "";
-
-const getBaseIndent = (text: string) => {
-  const lines = text.split("\n").filter((line) => line.trim().length > 0);
-  if (lines.length === 0) {
-    return "";
-  }
-  return getIndent(lines[0]);
-};
-
-const shiftIndent = (text: string, indentDelta: number) =>
-  text
+function shiftIndent(text: string, delta: number) {
+  if (delta === 0) return text;
+  const prefix = delta > 0 ? " ".repeat(delta) : "";
+  return text
     .split("\n")
     .map((line) => {
-      if (line.length === 0) {
-        return line;
-      }
-      if (indentDelta > 0) {
-        return `${" ".repeat(indentDelta)}${line}`;
-      }
-      if (indentDelta < 0) {
-        const trimCount = Math.min(getIndent(line).length, Math.abs(indentDelta));
-        return line.slice(trimCount);
-      }
-      return line;
+      if (!line) return line;
+      return prefix
+        ? prefix + line
+        : line.slice(Math.min(indentOf(line).length, -delta));
     })
     .join("\n");
+}
 
 export const reorderMessageInDsl = ({
   code,
@@ -49,9 +34,9 @@ export const reorderMessageInDsl = ({
   const [sourceStart, sourceEnd] = sourceRange;
   const [targetStart, targetEnd] = targetRange;
   const sourceLineStart = getLineHead(code, sourceStart);
-  const sourceLineEnd = lineTail(code, sourceEnd);
+  const sourceLineEnd = getLineTail(code, sourceEnd);
   const targetLineStart = getLineHead(code, targetStart);
-  const targetLineEnd = lineTail(code, targetEnd);
+  const targetLineEnd = getLineTail(code, targetEnd);
 
   if (sourceLineStart === targetLineStart) {
     return code;
@@ -59,20 +44,20 @@ export const reorderMessageInDsl = ({
 
   const sourceText = code.slice(sourceLineStart, sourceLineEnd);
   const targetText = code.slice(targetLineStart, targetLineEnd);
-  const withoutSource = code.slice(0, sourceLineStart) + code.slice(sourceLineEnd);
-  const sourceBeforeTarget = sourceLineStart < targetLineStart;
-  const targetLineStartInWithoutSource = sourceBeforeTarget
-    ? targetLineStart - sourceText.length
-    : targetLineStart;
-  const targetLineEndInWithoutSource = sourceBeforeTarget
-    ? targetLineEnd - sourceText.length
-    : targetLineEnd;
-  const insertionPoint = place === "before"
-    ? targetLineStartInWithoutSource
-    : targetLineEndInWithoutSource;
-  const sourceIndent = getBaseIndent(sourceText).length;
-  const targetIndent = getBaseIndent(targetText).length;
-  const movedBlock = shiftIndent(sourceText, targetIndent - sourceIndent);
+  const withoutSource = replaceDslRange(
+    code,
+    sourceLineStart,
+    sourceLineEnd,
+    "",
+  );
+  const targetBoundary = place === "before" ? targetLineStart : targetLineEnd;
+  const insertionPoint =
+    targetBoundary -
+    (sourceLineStart < targetLineStart ? sourceText.length : 0);
+  const movedBlock = shiftIndent(
+    sourceText,
+    baseIndentLength(targetText) - baseIndentLength(sourceText),
+  );
   const needsLeadingNewline =
     insertionPoint > 0 &&
     withoutSource[insertionPoint - 1] !== "\n" &&
@@ -85,9 +70,10 @@ export const reorderMessageInDsl = ({
     needsTrailingNewline ? "\n" : ""
   }`;
 
-  return (
-    withoutSource.slice(0, insertionPoint) +
-    movedText +
-    withoutSource.slice(insertionPoint)
+  return replaceDslRange(
+    withoutSource,
+    insertionPoint,
+    insertionPoint,
+    movedText,
   );
 };

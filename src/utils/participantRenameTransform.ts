@@ -41,17 +41,25 @@ export type RenameResult = { code: string; name: string } | { error: string };
 // Names Participants() would produce for `code`, or null when the parse throws.
 // `parse` is the silent, reentrant entry point, so rejected candidates do not
 // print ANTLR errors to the console.
-const analyse = (code: string) => {
-  const parsed = safeParse(code);
-  if (!parsed) return null;
+function inspectParticipants<T>(
+  root: any,
+  read: (participants: ReturnType<typeof Participants>) => T,
+) {
   try {
-    return {
-      ...parsed,
-      names: Participants(parsed.rootContext).Names() as string[],
-    };
+    return read(Participants(root));
   } catch {
     return null;
   }
+}
+
+const analyse = (code: string) => {
+  const parsed = safeParse(code);
+  if (!parsed) return null;
+  const names = inspectParticipants(
+    parsed.rootContext,
+    (people) => people.Names() as string[],
+  );
+  return names ? { ...parsed, names } : null;
 };
 
 /**
@@ -72,13 +80,7 @@ export const renameParticipantInDsl = (
     return { error: "Rename assigned participants in the code editor" };
   }
 
-  const oldParticipants = (() => {
-    try {
-      return Participants(rootContext);
-    } catch {
-      return null;
-    }
-  })();
+  const oldParticipants = inspectParticipants(rootContext, (people) => people);
   if (!oldParticipants) return { error: "Not a valid participant name" };
   const oldNames = oldParticipants.Names() as string[];
   const oldSet = new Set(oldNames);

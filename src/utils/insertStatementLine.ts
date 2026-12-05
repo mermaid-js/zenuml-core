@@ -1,17 +1,10 @@
-import { getLineHead } from "./StringUtil";
+import { getLineHead, getLineTail } from "./StringUtil";
+import { replaceDslRange, labelRange } from "./dslEdits";
 
 type StatementRange = { start: { start: number }; stop: { stop: number } };
 
-export const getLineTail = (code: string, offset: number) => {
-  const next = code.indexOf("\n", offset);
-  return next === -1 ? code.length : next + 1;
-};
-
 export function withInsertedLabel(code: string, start: number, label: string) {
-  return {
-    code,
-    labelPosition: [start, start + label.length - 1] as [number, number],
-  };
+  return { code, labelPosition: labelRange(start, label) };
 }
 
 /** Insert a DSL statement on its own line and select just its editable label. */
@@ -33,13 +26,12 @@ export function insertStatementLine(
   const trailing = offset < code.length && code[offset] !== "\n" ? "\n" : "";
 
   return withInsertedLabel(
-    code.slice(0, offset) +
-      leading +
-      prefix +
-      label +
-      suffix +
-      trailing +
-      code.slice(offset),
+    replaceDslRange(
+      code,
+      offset,
+      offset,
+      leading + prefix + label + suffix + trailing,
+    ),
     offset + leading.length + prefix.length,
     label,
   );

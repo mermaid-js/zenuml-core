@@ -25,31 +25,24 @@ export const sameDeclaration = <
   keys: readonly K[] = DECLARATION_KEYS as unknown as readonly K[],
 ): boolean => keys.every((key) => squash(a[key]) === squash(b[key]));
 
-export type ParseSnapshot = {
-  pass: boolean;
-  errors: number;
-  rootContext: any;
-};
-
-/** `parse` is the silent, reentrant entry point. Returns null when it throws. */
-export const safeParse = (code: string): ParseSnapshot | null => {
+export const safeParse = (code: string) => {
   try {
-    const parsed = parse(code);
-    return {
-      pass: !!parsed.pass,
-      errors: parsed.errorDetails?.length ?? 0,
-      rootContext: parsed.rootContext,
-    };
+    return parse(code);
   } catch {
     return null;
   }
 };
+
+type ParseStatus = Pick<ReturnType<typeof parse>, "pass" | "errorDetails">;
 
 /**
  * A clean base must stay clean; a broken base may not gain errors. A base that
  * could not be parsed at all (`null`) accepts only an error-free result.
  */
 export const parseNotWorse = (
-  base: ParseSnapshot | null,
-  next: ParseSnapshot,
-): boolean => (base?.pass ? next.pass : next.errors <= (base?.errors ?? 0));
+  base: ParseStatus | null,
+  next: ParseStatus,
+): boolean =>
+  base?.pass
+    ? next.pass
+    : next.errorDetails.length <= (base?.errorDetails.length ?? 0);

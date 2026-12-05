@@ -1,22 +1,12 @@
 import pako from "pako";
 
-function urlParameters(errorMessage: string) {
+export function extractCodeFromURL() {
   try {
-    return new URL(window.location.href).searchParams;
+    return new URL(window.location.href).searchParams.get("code") || null;
   } catch (error) {
-    console.error(errorMessage, error);
+    console.error("Error extracting code from URL:", error);
     return null;
   }
-}
-
-export function extractCodeFromURL() {
-  return urlParameters("Error extracting code from URL:")?.get("code") || null;
-}
-
-export function hasCodeParameter() {
-  return (
-    urlParameters("Error checking for code parameter:")?.has("code") ?? false
-  );
 }
 
 export function decodeBase64(encoded: string): string {

@@ -1,3 +1,4 @@
+import { replaceDslRange } from "./dslEdits";
 import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import { specialCharRegex } from "@/utils/messageNormalizers";
 import {
@@ -47,25 +48,15 @@ const buildParticipantLines = (
     rootContext,
   ).filter((participant) => participant.name !== _STARTER_);
 
-  const declaration = {
-    name,
-    label: undefined,
+  const style = {
     type: type === "default" ? undefined : type,
-    stereotype: undefined,
     color: color ?? undefined,
-    emoji: undefined,
   };
   if (materializeExisting) {
     const index = current.findIndex((participant) => participant.name === name);
-    if (index >= 0) {
-      current[index] = {
-        ...current[index],
-        type: declaration.type,
-        color: declaration.color,
-      };
-    }
+    if (index >= 0) current[index] = { ...current[index], ...style };
   } else {
-    current.splice(insertIndex, 0, declaration);
+    current.splice(insertIndex, 0, { name, ...style });
   }
 
   return current
@@ -113,7 +104,7 @@ export const insertParticipantIntoDsl = ({
     const nextHead = starterText
       ? `${participantLines}\n${starterText}`
       : participantLines;
-    return code.slice(0, headStart) + nextHead + code.slice(headEnd);
+    return replaceDslRange(code, headStart, headEnd, nextHead);
   }
 
   const insertionPoint = block

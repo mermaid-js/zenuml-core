@@ -4,11 +4,7 @@ export const blockLength = (block: BlockNode | null | undefined): number =>
   block?.stat?.()?.filter((statement) => !statement.divider?.()).length ?? 0;
 
 export const increaseNumber = (number: string, value: number) => {
-  if (number) {
-    const arr: Array<number | string> = number.split(".");
-    arr[arr.length - 1] = Number(arr[arr.length - 1]) + value;
-    return arr.join(".");
-  } else {
-    return String(value);
-  }
+  if (!number) return String(value);
+  const last = number.lastIndexOf(".") + 1;
+  return number.slice(0, last) + (Number(number.slice(last)) + value);
 };
