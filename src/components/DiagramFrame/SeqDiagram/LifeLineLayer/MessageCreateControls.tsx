@@ -15,6 +15,12 @@ import { elementScale, rectToLocal } from "@/utils/diagramCoords";
 import { insertMessageInDsl } from "@/utils/insertMessageInDsl";
 import { useAtomValue, useStore } from "jotai";
 import { useEffect, useId, useRef } from "react";
+import { cn } from "@/utils";
+import {
+  clampTip,
+  tooltipClass,
+  tooltipStyle,
+} from "../MessageLayer/GapHandleZone";
 
 const DRAG_THRESHOLD = 6;
 
@@ -150,31 +156,25 @@ export const MessageCreateControls = () => {
   const diagramRect = diagramElement.getBoundingClientRect();
   const scale = elementScale(diagramElement, diagramRect);
   const containerRect = containerRef.current?.getBoundingClientRect();
-  const containerLocal = containerRect
+  const origin = containerRect ?? diagramRect;
+  const { x: offsetX, y: offsetY } = containerRect
     ? rectToLocal(diagramElement, containerRect)
-    : null;
-  const offsetX = containerLocal ? containerLocal.x : 0;
-  const offsetY = containerLocal ? containerLocal.y : 0;
-  const targetElement = dragState?.hoverTarget
-    ? (diagramElement.querySelector(
-        `[data-participant-id="${CSS.escape(dragState.hoverTarget)}"]`,
-      ) as HTMLElement | null)
-    : null;
-  const targetRect = targetElement?.getBoundingClientRect();
+    : { x: 0, y: 0 };
+  const targetRect = dragState?.hoverTarget
+    ? diagramElement
+        .querySelector(
+          `[data-participant-id="${CSS.escape(dragState.hoverTarget)}"]`,
+        )
+        ?.getBoundingClientRect()
+    : undefined;
   const targetX = targetRect
     ? rectToLocal(diagramElement, targetRect).centerX - offsetX
     : null;
-  const tooltipX =
-    targetX === null
-      ? 0
-      : Math.max(
-          90,
-          Math.min(
-            targetX,
-            (containerRef.current?.offsetWidth ?? diagramElement.offsetWidth) -
-              90,
-          ),
-        );
+  const targetTop = targetRect ? (targetRect.top - origin.top) / scale : 0;
+  const at = (x: number, y: number) => ({
+    left: x - offsetX,
+    top: y - offsetY,
+  });
 
   return (
     <div
@@ -226,8 +226,7 @@ export const MessageCreateControls = () => {
             style={{
               width: 6,
               height: 6,
-              left: dragState.sourceX - offsetX,
-              top: dragState.sourceY - offsetY,
+              ...at(dragState.sourceX, dragState.sourceY),
             }}
             aria-hidden="true"
           />
@@ -239,14 +238,8 @@ export const MessageCreateControls = () => {
           data-testid={`message-create-target-${dragState.hoverTarget}`}
           className="absolute z-20 rounded-zu-md border-2 border-blue-600 pointer-events-none"
           style={{
-            left:
-              (targetRect.left - (containerRect?.left ?? diagramRect.left)) /
-                scale -
-              4,
-            top:
-              (targetRect.top - (containerRect?.top ?? diagramRect.top)) /
-                scale -
-              4,
+            left: (targetRect.left - origin.left) / scale - 4,
+            top: targetTop - 4,
             width: targetRect.width / scale + 8,
             height: targetRect.height / scale + 8,
           }}
@@ -255,17 +248,14 @@ export const MessageCreateControls = () => {
       {dragState && targetRect && (
         <div
           data-testid="message-create-release-tooltip"
-          className="absolute z-40 -translate-x-1/2 -translate-y-full rounded-zu-sm bg-gray-900 px-2 py-1 text-[11px] leading-4 text-white shadow-zu-sm pointer-events-none"
+          className={cn("z-40", tooltipClass)}
           style={{
-            left: tooltipX,
-            top:
-              (targetRect.top - (containerRect?.top ?? diagramRect.top)) /
-                scale -
-              8,
-            width: "max-content",
-            maxWidth: "min(180px, calc(100% - 16px))",
-            whiteSpace: "normal",
-            overflowWrap: "anywhere",
+            left: clampTip(
+              targetX!,
+              containerRef.current?.offsetWidth ?? diagramElement.offsetWidth,
+            ),
+            top: targetTop - 8,
+            ...tooltipStyle,
           }}
         >
           Release to insert {dragState.source} → {dragState.hoverTarget}
