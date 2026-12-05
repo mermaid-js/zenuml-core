@@ -1,6 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { RootContext } from "@/parser";
-import { parseZen } from "@/parser-langium/services";
+import { parse, RootContext } from "@/parser";
 
 // Issue #400: PlantUML/ZenUML wrapper directives (@startuml/@enduml/
 // @startzenuml/@endzenuml and `!theme …`) must be ignored as no-ops rather
@@ -30,21 +29,18 @@ describe("wrapper directives are ignored (#400)", () => {
     // `!x` must still lex as NOT x, not get swallowed by the theme directive.
     const code = "if(!x){\n A.m\n}";
     expect(() => RootContext(code)).not.toThrow();
-    const r = parseZen(code) as any;
-    expect(r.parserErrors).toHaveLength(0);
+    expect(parse(code).errorDetails).toEqual([]);
     // The if-condition still renders as an alt fragment with `!x`.
     expect(tree(code)).not.toBe(bare);
   });
 
-  it("the Langium side-car parser agrees (no lexer/parser errors)", () => {
+  it("the published parser that serves the LSP reports no error", () => {
     for (const code of [
       "@startuml\nA.m\n@enduml",
       "@startzenuml\nA.m\n@endzenuml",
       "!theme plain\nA.m",
     ]) {
-      const r = parseZen(code) as any;
-      expect(r.lexerErrors).toHaveLength(0);
-      expect(r.parserErrors).toHaveLength(0);
+      expect(parse(code).errorDetails).toEqual([]);
     }
   });
 });

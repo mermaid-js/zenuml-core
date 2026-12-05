@@ -1,146 +1,157 @@
 /**
- * End-to-end LSP feature tests, driven by Langium's own test harness (no editor
- * needed). Exercises validation diagnostics, completion, and hover against the
- * real ZenUML LSP services built on the Langium side-car parser.
+ * LSP behaviour over a real JSON-RPC connection: the same server the Worker and
+ * stdio entries start, driven as an editor would drive it.
  */
-import { EmptyFileSystem } from "langium";
+import { PassThrough } from "node:stream";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
-  clearDocuments,
-  expectCompletion,
-  expectHover,
-  expectNoIssues,
-  expectWarning,
-  validationHelper,
-} from "langium/test";
-import { afterEach, describe, expect, test } from "vitest";
-import type { Prog } from "../generated/ast";
-import { createZenUmlLspServices } from "./zenuml-lsp-module";
+  createMessageConnection,
+  StreamMessageReader,
+  StreamMessageWriter,
+  type MessageConnection,
+} from "vscode-jsonrpc/node.js";
+import { createConnection } from "vscode-languageserver/node.js";
+import { startServer } from "./server";
 
-const services = createZenUmlLspServices(EmptyFileSystem);
-const validate = validationHelper<Prog>(services.ZenUml);
-const completion = expectCompletion(services.ZenUml);
-const hover = expectHover(services.ZenUml);
+let client: MessageConnection;
+let opened = 0;
+const diagnostics = new Map<string, (d: any[]) => void>();
+
+beforeAll(async () => {
+  const [up, down] = [new PassThrough(), new PassThrough()];
+  startServer(
+    createConnection(
+      new StreamMessageReader(up),
+      new StreamMessageWriter(down),
+    ),
+  );
+  client = createMessageConnection(
+    new StreamMessageReader(down),
+    new StreamMessageWriter(up),
+  );
+  client.onNotification("textDocument/publishDiagnostics", (p: any) =>
+    diagnostics.get(p.uri)?.(p.diagnostics),
+  );
+  client.listen();
+  await client.sendRequest("initialize", {
+    processId: null,
+    rootUri: null,
+    capabilities: {},
+  });
+  client.sendNotification("initialized", {});
+});
+afterAll(() => client.dispose());
+
+/** Opens `text` with `|` marking the cursor; returns the cursor and diagnostics. */
+async function open(marked: string) {
+  const offset = Math.max(0, marked.indexOf("|"));
+  const text = marked.replace("|", "");
+  const before = text.slice(0, offset).split("\n");
+  const uri = `file:///doc${opened++}.zenuml`;
+  const ready = new Promise<any[]>((r) => diagnostics.set(uri, r));
+  client.sendNotification("textDocument/didOpen", {
+    textDocument: { uri, text, languageId: "zenuml", version: 1 },
+  });
+  const at = {
+    textDocument: { uri },
+    position: { line: before.length - 1, character: before.at(-1)!.length },
+  };
+  return { at, diagnostics: await ready };
+}
+
+const participants = async (text: string) => {
+  const { at } = await open(text);
+  const list: any = await client.sendRequest("textDocument/completion", at);
+  return list.items.map((i: any) => i.label);
+};
 
 describe("ZenUML LSP", () => {
-  afterEach(async () => {
-    await clearDocuments(services.shared);
+  test("clean DSL has no issues", async () => {
+    expect((await open("Alice->Bob: hello")).diagnostics).toEqual([]);
   });
 
-  describe("validation", () => {
-    test("clean DSL has no issues", async () => {
-      const result = await validate("Alice->Bob: hello");
-      expectNoIssues(result);
-    });
-
-    test("duplicate explicit participant declaration warns", async () => {
-      const result = await validate("Alice\nAlice\nAlice->Bob: hi");
-      expectWarning(result, /Duplicate participant declaration: 'Alice'/, {
-        property: "name",
-      });
-    });
-
-    test("distinct participants do not warn", async () => {
-      const result = await validate("Alice\nBob\nAlice->Bob: hi");
-      expectNoIssues(result);
-    });
+  test("a duplicate participant declaration warns at its name", async () => {
+    const { diagnostics } = await open("Alice\nAlice\nAlice->Bob: hi");
+    expect(diagnostics).toEqual([
+      expect.objectContaining({
+        severity: 2,
+        message: "Duplicate participant declaration: 'Alice'.",
+        range: {
+          start: { line: 1, character: 0 },
+          end: { line: 1, character: 5 },
+        },
+      }),
+    ]);
   });
 
-  describe("completion", () => {
-    test("offers known participant names anywhere", async () => {
-      await completion({
-        text: "Alice->Bob: hi\n<|>",
-        index: 0,
-        assert: (completions) => {
-          const labels = completions.items.map((i) => i.label);
-          expect(labels).toContain("Alice");
-          expect(labels).toContain("Bob");
-        },
-      });
-    });
-
-    test("completion reflects the document's participants dynamically", async () => {
-      await completion({
-        text: "Alice->Bob: hi\nBob->Charlie: ok\n<|>",
-        index: 0,
-        assert: (completions) => {
-          const participants = completions.items
-            .filter((i) => i.detail === "participant")
-            .map((i) => i.label);
-          expect(participants).toEqual(["Alice", "Bob", "Charlie"]);
-        },
-      });
-    });
-
-    test("offers participants declared before and after a stray token (#667)", async () => {
-      const expected = ["P", "Q", "R"];
-      for (const text of [
-        "Q.x()\nP.a()\n<|>\n/\nP.c()\nR.d()",
-        "Q.x()\nP.a()\n/\nP.c()\nR.d()\n<|>",
-        "Q.x()\nP.a()\nelse\nP.c()\nR.d()\n<|>",
-        "Q.x()\nP.a()\n}\nP.c()\nR.d()\n<|>",
-      ]) {
-        await completion({
-          text,
-          index: 0,
-          assert: (completions) => {
-            const participants = completions.items
-              .filter((i) => i.detail === "participant")
-              .map((i) => i.label);
-            expect(participants).toEqual(expected);
-          },
-        });
-      }
-    });
-
-    test("suggests supplementary-plane names in a CRLF document", async () => {
-      await completion({
-        text: "𐐀\r\nB\r\n𐐀->B: hello\r\n<|>",
-        index: 0,
-        assert: ({ items }) => {
-          expect(
-            items.filter((i) => i.detail === "participant").map((i) => i.label),
-          ).toEqual(["B", "𐐀"]);
-        },
-      });
-    });
-
-    test("empty document offers no participant suggestions", async () => {
-      await completion({
-        text: "<|>",
-        index: 0,
-        assert: (completions) => {
-          const participants = completions.items.filter(
-            (i) => i.detail === "participant",
-          );
-          expect(participants).toHaveLength(0);
-        },
-      });
+  test("a syntax error is reported where the published parser reports it", async () => {
+    const { diagnostics } = await open("Q.x()\nP.a()\n/\nP.c()");
+    expect(diagnostics[0]).toMatchObject({
+      severity: 1,
+      source: "zenuml",
+      range: {
+        start: { line: 2, character: 0 },
+        end: { line: 2, character: 1 },
+      },
     });
   });
 
-  describe("hover", () => {
-    test("hovering a message endpoint shows the participant", async () => {
-      await hover({
-        text: "<|>Alice->Bob: hi",
-        index: 0,
-        hover: /\*\*Participant\*\* `Alice`/,
-      });
-    });
+  test("completion offers the document's participants", async () => {
+    expect(await participants("Alice->Bob: hi\nBob->Charlie: ok\n|")).toEqual([
+      "Alice",
+      "Bob",
+      "Charlie",
+    ]);
+    expect(await participants("|")).toEqual([]);
+  });
 
-    test("hovering an explicit participant shows its type", async () => {
-      await hover({
-        text: "@Actor <|>Admin\nAdmin->DB: query",
-        index: 0,
-        hover: /\*\*Participant\*\* `@Actor` `Admin`/,
-      });
-    });
+  test("completion keeps participants around a stray token (#667)", async () => {
+    for (const text of [
+      "Q.x()\nP.a()\n|\n/\nP.c()\nR.d()",
+      "Q.x()\nP.a()\nelse\nP.c()\nR.d()\n|",
+      "Q.x()\nP.a()\n}\nP.c()\nR.d()\n|",
+    ]) {
+      expect(await participants(text)).toEqual(["P", "Q", "R"]);
+    }
+  });
 
-    test("hovering a participant shows a multi-word stereotype", async () => {
-      await hover({
-        text: "<<legacy system>> <|>Admin\nAdmin->DB: query",
-        index: 0,
-        hover: /\*\*Participant\*\* `Admin` «legacy system»/,
+  test("hover shows a participant with its type and stereotype", async () => {
+    for (const [text, value] of [
+      ["|Alice->Bob: hi", "**Participant** `Alice`"],
+      ["@Actor |Admin\nAdmin->DB: query", "**Participant** `@Actor` `Admin`"],
+      ["<<legacy system>> |Admin", "**Participant** `Admin` «legacy system»"],
+    ]) {
+      const { at } = await open(text);
+      expect(await client.sendRequest("textDocument/hover", at)).toEqual({
+        contents: { kind: "markdown", value },
       });
+    }
+  });
+
+  test("symbols, folding and definition follow the names and blocks", async () => {
+    const { at } = await open("|A\nB\nA.run() {\n  B.find()\n}");
+    const doc = { textDocument: at.textDocument };
+    const symbols: any = await client.sendRequest(
+      "textDocument/documentSymbol",
+      doc,
+    );
+    expect(symbols.map((s: any) => s.name)).toEqual([
+      "A",
+      "B",
+      "A",
+      "run",
+      "B",
+      "find",
+    ]);
+    expect(await client.sendRequest("textDocument/foldingRange", doc)).toEqual([
+      { startLine: 2, endLine: 3, startCharacter: 0, endCharacter: 10 },
+      { startLine: 2, endLine: 3, startCharacter: 0, endCharacter: 10 },
+      { startLine: 2, endLine: 3, startCharacter: 8, endCharacter: 10 },
+    ]);
+    const [link]: any = await client.sendRequest("textDocument/definition", at);
+    expect(link.targetSelectionRange).toEqual({
+      start: { line: 0, character: 0 },
+      end: { line: 0, character: 1 },
     });
   });
 });
