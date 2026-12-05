@@ -70,6 +70,13 @@ const glyph = (body: React.ReactNode) => (
   </svg>
 );
 
+/** A text draft that resyncs from `value` when it or `owner` changes. */
+const useDraft = (value: string, owner: unknown) => {
+  const [draft, setDraft] = useState("");
+  useEffect(() => setDraft(value), [owner, value]);
+  return [draft, setDraft, value] as const;
+};
+
 export const ParticipantStylePanel = () => {
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
@@ -116,35 +123,25 @@ export const ParticipantStylePanel = () => {
 
   // Text fields are committed on Enter/blur, so they keep local drafts that
   // resync whenever the participant or its declaration changes underneath.
-  const [nameDraft, setNameDraft] = useState("");
-  const [stereotypeDraft, setStereotypeDraft] = useState("");
-  const [labelDraft, setLabelDraft] = useState("");
+  // `participantName` resyncs every draft, so switching to a participant
+  // whose value is identical (e.g. both unlabeled) still resets the field.
+  const fields = {
+    name: useDraft(participantName ?? "", participantName),
+    stereotype: useDraft(currentStereotype, participantName),
+    label: useDraft(currentLabel, participantName),
+  };
+  const [nameDraft, setNameDraft] = fields.name;
+  const stereotypeDraft = fields.stereotype[0];
+  const labelDraft = fields.label[0];
   const [nameError, setNameError] = useState<string | null>(null);
   const [styleError, setStyleError] = useState<string | null>(null);
   // Escape discards the drafts; the blur that follows must not commit them.
   const skipCommitRef = useRef(false);
-  // `participantName` is a dependency of every draft so that switching to
-  // another participant whose value is identical (e.g. both unlabeled) still
-  // resets the field.
   useEffect(() => {
-    setNameDraft(participantName ?? "");
     setNameError(null);
     setStyleError(null);
     skipCommitRef.current = false;
   }, [participantName]);
-  useEffect(
-    () => setStereotypeDraft(currentStereotype),
-    [participantName, currentStereotype],
-  );
-  useEffect(() => setLabelDraft(currentLabel), [participantName, currentLabel]);
-
-  // Escape: discard the field's draft; the blur that follows must not commit.
-  const discard = (field: DraftField) => {
-    skipCommitRef.current = true;
-    if (field === "name") setNameDraft(participantName ?? "");
-    else if (field === "stereotype") setStereotypeDraft(currentStereotype);
-    else setLabelDraft(currentLabel);
-  };
 
   // Picker open state lives here so Escape in a picker closes only it (D11).
   const [openPicker, setOpenPicker] = useState<Picker | null>(null);
@@ -423,34 +420,38 @@ export const ParticipantStylePanel = () => {
     return next === current || applyStyle({ [field]: next || null });
   };
 
-  const onEnterBlur = (commit: () => boolean, field: DraftField) => ({
-    onBlur: () => {
-      commit();
-    },
-    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Escape") {
-        // Discard the draft and close; the blur on unmount must not commit.
-        discard(field);
-        close();
-        return;
-      }
-      if (e.key === "Enter") {
-        // A rejected draft keeps focus, its text and the error alert.
-        e.preventDefault();
+  // One text field: Enter or blur commits; Escape discards the draft and
+  // closes, and the blur on unmount must not commit.
+  const field = (name: DraftField, commit: () => boolean) => {
+    const [draft, setDraft, value] = fields[name];
+    return {
+      value: draft,
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+        setDraft(e.target.value);
+        (name === "name" ? setNameError : setStyleError)(null);
+      },
+      onBlur: () => {
         commit();
-      }
-      // Keep other keys from reaching the canvas shortcuts.
-      e.stopPropagation();
-    },
-  });
-  const nameHandlers = onEnterBlur(commitName, "name");
-  const labelHandlers = onEnterBlur(
-    () => commitStyle("label", labelDraft, currentLabel),
-    "label",
-  );
-  const stereotypeHandlers = onEnterBlur(
-    () => commitStyle("stereotype", stereotypeDraft, currentStereotype),
-    "stereotype",
+      },
+      onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "Escape") {
+          skipCommitRef.current = true;
+          setDraft(value);
+          close();
+          return;
+        }
+        if (e.key === "Enter") {
+          // A rejected draft keeps focus, its text and the error alert.
+          e.preventDefault();
+          commit();
+        }
+        // Keep other keys from reaching the canvas shortcuts.
+        e.stopPropagation();
+      },
+    };
+  };
+  const stereotypeField = field("stereotype", () =>
+    commitStyle("stereotype", stereotypeDraft, currentStereotype),
   );
 
   const error = nameError ?? styleError;
@@ -596,19 +597,15 @@ export const ParticipantStylePanel = () => {
               <input
                 id="zenuml-participant-stereotype"
                 type="text"
-                value={stereotypeDraft}
+                {...stereotypeField}
                 size={Math.max(stereotypeDraft.length, 8)}
                 autoFocus={stereotypeEditing && !currentStereotype}
-                onChange={(e) => {
-                  setStereotypeDraft(e.target.value);
-                  setStyleError(null);
-                }}
                 onBlur={() => {
-                  stereotypeHandlers.onBlur();
+                  stereotypeField.onBlur();
                   setStereotypeEditing(false);
                 }}
                 onKeyDown={(e) => {
-                  stereotypeHandlers.onKeyDown(e);
+                  stereotypeField.onKeyDown(e);
                   // An erased stereotype turns back into the placeholder.
                   if (e.key === "Enter" && !stereotypeDraft.trim()) {
                     setStereotypeEditing(false);
@@ -727,13 +724,8 @@ export const ParticipantStylePanel = () => {
                 <input
                   id="zenuml-participant-name"
                   type="text"
-                  value={nameDraft}
-                  onChange={(e) => {
-                    setNameDraft(e.target.value);
-                    setNameError(null);
-                  }}
+                  {...field("name", commitName)}
                   aria-invalid={nameError ? true : undefined}
-                  {...nameHandlers}
                   className={cn(
                     rowInputClass,
                     "w-[76px] font-semibold",
@@ -749,13 +741,10 @@ export const ParticipantStylePanel = () => {
                 <input
                   id="zenuml-participant-label"
                   type="text"
-                  value={labelDraft}
+                  {...field("label", () =>
+                    commitStyle("label", labelDraft, currentLabel),
+                  )}
                   placeholder="Display name"
-                  onChange={(e) => {
-                    setLabelDraft(e.target.value);
-                    setStyleError(null);
-                  }}
-                  {...labelHandlers}
                   className={cn(
                     rowInputClass,
                     labelDraft
