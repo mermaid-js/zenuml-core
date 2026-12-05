@@ -83,18 +83,18 @@ export function buildGeometry(input: BuildGeometryInput) {
   // and HTML's CSS adds ~60px of space below the last return. Empirically: +47 (= viewHeight
   // overhead) gives the right frame height matching HTML. Other content uses +13 (= SVG
   // bottom space = viewHeight_overhead(47) - headerLineY(34)).
+  // Reduced, not spread: a spread argument list overflows on large diagrams.
+  const bottoms = [
+    ...occurrences.map((o) => o.y + o.height),
+    ...messages.map((m) => m.y),
+    ...selfCalls.map((s) => s.y + s.height),
+    ...creations.map((c) => c.message.y + PARTICIPANT_VISUAL_HEIGHT),
+    ...fragments.map((f) => f.y + f.height),
+    ...dividers.map((d) => d.y),
+  ];
   const diagramHeight = Math.max(
     totalHeight + 28,
-    13 +
-      Math.max(
-        0,
-        ...occurrences.map((o) => o.y + o.height),
-        ...messages.map((m) => m.y),
-        ...selfCalls.map((s) => s.y + s.height),
-        ...creations.map((c) => c.message.y + PARTICIPANT_VISUAL_HEIGHT),
-        ...fragments.map((f) => f.y + f.height),
-        ...dividers.map((d) => d.y),
-      ),
+    13 + bottoms.reduce((max, y) => Math.max(max, y), 0),
     buildResult.maxReturnBottom,
   );
   const lifelineBottom = diagramHeight + PARTICIPANT_VISUAL_HEIGHT - 28;

@@ -9,6 +9,24 @@ import { WidthProviderOnCanvas } from "@/positioning/WidthProviderFunc";
 import { renderToSvg } from "./renderToSvg";
 import { layoutOf } from "./walkStatements";
 import { PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
+import { buildMessages } from "./buildStatementGeometry";
+import { buildParticipants } from "./buildParticipantGeometry";
+import { OrderedParticipants } from "@/parser/OrderedParticipants";
+import { CASES } from "../../e2e/data/compare-cases.js";
+
+/** The lowest point the returns of a diagram need below them. */
+function returnBottom(code: string) {
+  const root = RootContext(code)!;
+  const coordinates = new Coordinates(root, WidthProviderOnCanvas);
+  const layout = layoutOf(root);
+  const participants = buildParticipants(
+    OrderedParticipants(root),
+    coordinates,
+    layout.creationTops,
+    WidthProviderOnCanvas,
+  );
+  return buildMessages(layout, coordinates, participants).maxReturnBottom;
+}
 
 // Pins the per-statement geometry at the renderToSvg entry.
 function geometryOf(code: string) {
@@ -81,6 +99,7 @@ describe("call geometry", () => {
     });
     const occ = geometry.occurrences.find((o) => o.participantName === "B")!;
     expect(ret.y).toBe(occ.y + occ.height - 2);
+    expect(returnBottom("r = A->B.m() {\n  B.n()\n}")).toBe(ret.y + 46);
   });
 
   it("sender with an occurrence starts the arrow at its near edge", () => {
@@ -126,7 +145,7 @@ describe("creation geometry", () => {
 
   it("styles the arrow label from the styling comment", () => {
     const { geometry } = geometryOf("// [red]\nnew B");
-    expect(geometry.creations[0].message.style).toBeDefined();
+    expect(geometry.creations[0].message.style).toEqual({ fill: "red" });
   });
 
   it("right-to-left creation points the arrow leftwards", () => {
@@ -142,6 +161,7 @@ describe("return, divider and comment geometry", () => {
     const ret = geometry.returns.find((r) => r.label === "r")!;
     expect(ret.isReverse).toBe(true);
     expect(ret.y).toBe(info.top + info.adjust + 16.5);
+    expect(returnBottom("A->B.m() {\n  return r\n}")).toBe(ret.y + 45.5);
   });
 
   it("a divider spans the diagram at half its height", () => {
@@ -165,14 +185,16 @@ describe("return, divider and comment geometry", () => {
     expect(geometry.comments[0].y).toBe(info.top + info.adjust + 15);
   });
 
-  it("overlapping returns are pushed 16px apart in y order", () => {
-    const { geometry } = geometryOf(
-      "x = A.m() {\n  B.n() {\n    return y\n  }\n  return z\n}",
-    );
-    const ys = geometry.returns.map((r) => r.y);
-    expect([...ys].sort((a, b) => a - b)).toEqual(ys);
-    for (let i = 1; i < ys.length; i++)
-      expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(16);
+  it("sorts returns by y and pushes overlapping ones 16px apart", () => {
+    const { geometry } = geometryOf(CASES["return"]);
+    expect(geometry.returns.map((r) => [r.label, r.y])).toEqual([
+      ["ret1_annotation_ltr", 151.5],
+      ["ret5_assign_ltr", 216],
+      ["ret2_return_ltr", 282.5],
+      ["ret0_assign_rtl", 316],
+      ["ret2_return_rtl", 349.5],
+      ["ret4_annotation_rtl", 382.5],
+    ]);
   });
 
   it("nests an occurrence one side width right per containing occurrence", () => {
@@ -182,6 +204,13 @@ describe("return, divider and comment geometry", () => {
         .filter((o) => o.participantName === "B")
         .map((o) => o.x - (x("B") - SIDE)),
     ).toEqual([0, SIDE, 2 * SIDE]);
+  });
+
+  it("leaves another participant's occurrence inside that range alone", () => {
+    const { geometry, x } = geometryOf("B.a() {\n  C.b()\n}");
+    expect(geometry.occurrences.find((o) => o.participantName === "C")!.x).toBe(
+      x("C") - SIDE,
+    );
   });
 
   it("routes each statement kind to its own geometry list", () => {
