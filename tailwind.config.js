@@ -1,6 +1,15 @@
 const { rules } = require("./src/assets/themeTokens.js");
 const { skinFor } = require("./src/assets/themeRoles.js");
 
+// Chrome utilities publish stable class names through the scoped stylesheet.
+const chrome = (tokens, prefix, aliases = {}) =>
+  Object.fromEntries(
+    tokens.map((name) => [
+      "zu-" + name,
+      `var(--zu-${prefix}${aliases[name] ?? name})`,
+    ]),
+  );
+
 module.exports = {
   important: ".zenuml",
   content: ["./src/**/*.{js,jsx,ts,tsx}", "./index.html"],
@@ -20,7 +29,6 @@ module.exports = {
     "theme-anz",
     "theme-nab",
     "theme-google",
-    "theme-diagramly",
     "theme-creately",
     "theme-purple",
     {
@@ -138,45 +146,29 @@ module.exports = {
         "zu-focus-selected": "var(--zu-focus-ring), 0 0 0 1px #0ea5e9", // zenuml-owned
         "zu-selected": "0 0 0 1px #0ea5e9", // zenuml-owned, selection ring until P3
       },
-      borderRadius: {
-        "zu-xs": "var(--zu-radius-xs)",
-        "zu-sm": "var(--zu-radius-sm)",
-        "zu-md": "var(--zu-radius-md)",
-        "zu-lg": "var(--zu-radius-lg)",
-        "zu-panel": "var(--zu-radius-panel)",
-        "zu-dialog": "var(--zu-radius-dialog)",
-      },
-      spacing: {
-        "zu-control": "var(--zu-h-control)",
-        "zu-control-nested": "var(--zu-h-control-nested)",
-        "zu-gap-xs": "var(--zu-gap-xs)",
-        "zu-gap-sm": "var(--zu-gap-sm)",
-        "zu-gap-md": "var(--zu-gap-md)",
-      },
-      transitionDuration: {
-        "zu-fast": "var(--zu-dur-fast)",
-        "zu-snap": "var(--zu-dur-snap)",
-        "zu-base": "var(--zu-dur-base)",
-        "zu-sheet": "var(--zu-dur-sheet)",
-        "zu-slow": "var(--zu-dur-slow)",
-      },
-      transitionTimingFunction: {
-        "zu-out": "var(--zu-ease-out)",
-        "zu-snap": "var(--zu-ease-snap)",
-        "zu-overshoot": "var(--zu-ease-overshoot)",
-        "zu-spring": "var(--zu-ease-spring)",
-        "zu-standard": "var(--zu-ease-standard)",
-      },
+      borderRadius: chrome(
+        ["xs", "sm", "md", "lg", "panel", "dialog"],
+        "radius-",
+      ),
+      spacing: chrome(
+        ["control", "control-nested", "gap-xs", "gap-sm", "gap-md"],
+        "",
+        {
+          control: "h-control",
+          "control-nested": "h-control-nested",
+        },
+      ),
+      transitionDuration: chrome(
+        ["fast", "snap", "base", "sheet", "slow"],
+        "dur-",
+      ),
+      transitionTimingFunction: chrome(
+        ["out", "snap", "overshoot", "spring", "standard"],
+        "ease-",
+      ),
       ringColor: {
         "zu-ring": "var(--zu-ring-color)",
       },
-    },
-  },
-  variants: {
-    extend: {
-      overflow: ["hover", "focus"],
-      whitespace: ["hover", "focus"],
-      display: ["group-hover"],
     },
   },
   corePlugins: {
