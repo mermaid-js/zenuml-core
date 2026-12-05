@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useInteractionExit } from "@/store/interaction/useInteractionExit";
+import { useInteractionExit } from "@/store/interaction/useCan";
 
 /**
  * Press-following for the participant editor (ADR 0002): a press on a

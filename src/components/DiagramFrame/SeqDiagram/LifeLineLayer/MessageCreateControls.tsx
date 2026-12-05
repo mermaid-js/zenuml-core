@@ -1,5 +1,5 @@
-import { useRequestInlineEdit } from "@/store/interaction/useRequestInlineEdit";
-import { listenToPointerDrag } from "@/store/interaction/listenToPointerDrag";
+import { useRequestInlineEdit } from "@/store/interaction/useCan";
+import { listenToPointerDrag } from "@/store/interaction/useCan";
 import { useCommitCode } from "@/store/useCommitCode";
 import {
   codeAtom,

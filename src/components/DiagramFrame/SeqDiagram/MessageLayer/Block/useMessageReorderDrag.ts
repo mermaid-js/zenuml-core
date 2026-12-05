@@ -1,4 +1,4 @@
-import { listenToPointerDrag } from "@/store/interaction/listenToPointerDrag";
+import { listenToPointerDrag } from "@/store/interaction/useCan";
 import { useCommitCode } from "@/store/useCommitCode";
 import { useEffect } from "react";
 import { useAtomValue, useStore } from "jotai";

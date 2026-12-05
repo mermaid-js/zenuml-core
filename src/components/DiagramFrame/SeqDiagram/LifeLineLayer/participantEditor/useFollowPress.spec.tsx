@@ -2,8 +2,8 @@ import { act, fireEvent, renderHook } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { exitListenersOf } from "@/store/interaction/useInteractionExit";
-import type { InteractionState } from "@/store/interaction/policy";
+import { exitListenersOf } from "@/store/interaction/useCan";
+import type { InteractionState } from "@/store/interaction/interactionAtom";
 import { useFollowPress } from "./useFollowPress";
 
 type Props = {
