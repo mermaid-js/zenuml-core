@@ -142,7 +142,8 @@ describe("incremental documents", () => {
       } = await open(text);
       for (let version = 2; version <= 101; version++) {
         const changes: Parameters<typeof TextDocument.update>[1] = [];
-        for (const _ of Array.from({ length: version % 4 === 0 ? 2 : 1 })) {
+        const count = version % 4 === 0 ? 2 : 1;
+        for (let change = 0; change < count; change++) {
           const doc = TextDocument.create(uri, "zenuml", version, text);
           const offsets = Array.from(
             { length: text.length + 1 },
