@@ -7,17 +7,18 @@ function median(sorted) {
     : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-// Resample whole ABBA blocks so both orderings stay balanced in each draw.
-function interval(differences) {
+// Keep paired orderings balanced and keep measurements from each reused
+// native warm process together, since its JIT tier is shared by its samples.
+function interval(differences, groupSize) {
   let seed = 520330672;
-  const blocks = differences.length / 2;
+  const blocks = differences.length / groupSize;
   const draws = [];
   for (let i = 0; i < 5000; i++) {
     const resample = [];
     for (let j = 0; j < blocks; j++) {
       seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-      const start = 2 * Math.floor((seed / 2 ** 32) * blocks);
-      resample.push(differences[start], differences[start + 1]);
+      const start = groupSize * Math.floor((seed / 2 ** 32) * blocks);
+      resample.push(...differences.slice(start, start + groupSize));
     }
     draws.push(median(ordered(resample)));
   }
@@ -26,13 +27,13 @@ function interval(differences) {
 }
 
 const threshold = 10;
-const summarize = (rows, key) => {
+const summarize = (rows, key, groupSize = 2) => {
   const baseline = rows.map((r) => r.baseline[key]);
   const candidate = rows.map((r) => r.candidate[key]);
   const deltas = rows.map((r, i) => 100 * (candidate[i] / baseline[i] - 1));
   const base = ordered(baseline);
   const current = ordered(candidate);
-  const ci95 = interval(deltas);
+  const ci95 = interval(deltas, groupSize);
   return {
     baselineMedian: median(base),
     candidateMedian: median(current),
@@ -46,5 +47,5 @@ const summarize = (rows, key) => {
 };
 
 const gate =
-  "FAIL if either wall or CPU paired median's ABBA-block bootstrap 95% interval is wholly above +10%; p95 is descriptive.";
+  "FAIL if either wall or CPU paired median's grouped bootstrap 95% interval is wholly above +10%; p95 is descriptive.";
 module.exports = { gate, summarize };

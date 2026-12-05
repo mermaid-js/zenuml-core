@@ -14,6 +14,7 @@ const pairCounts = {
   cold: Number(process.env.ORACLE_RENDER_COLD_PAIRS ?? 60),
   warm: Number(process.env.ORACLE_RENDER_WARM_PAIRS ?? 300),
 };
+const nativeWarmGroup = 30;
 const order = (i) => (i % 2 ? [...arms].reverse() : arms);
 const main = (arm) => import(pathToFileURL(file(arm, "main")));
 function diagram(seed, recovered) {
@@ -172,6 +173,10 @@ async function measure() {
       `Use at least ${min} ${phase} pairs and complete ABBA blocks`,
     );
   }
+  assert(
+    pairCounts.warm % nativeWarmGroup === 0,
+    "Warm pairs must fill groups of 30 for independent native processes",
+  );
   const loadBefore = loadavg();
   const samples = [];
   const timing = [];
@@ -198,10 +203,21 @@ async function measure() {
   }
   assert.deepEqual(validate.candidate, validate.baseline);
 
-  async function paired(surface, phase, kind, render) {
+  async function paired(surface, phase, kind, render, setupGroup) {
     const rows = [];
+    const groupSize = setupGroup ? nativeWarmGroup : 2;
     for (let index = 0; index < pairCounts[phase]; index++) {
-      const row = { surface, phase, kind, index, order: order(index) };
+      const bootstrapGroup = Math.floor(index / groupSize);
+      if (setupGroup && index % groupSize === 0)
+        await setupGroup(bootstrapGroup);
+      const row = {
+        surface,
+        phase,
+        kind,
+        index,
+        bootstrapGroup,
+        order: order(index),
+      };
       const batch = {};
       for (const arm of row.order) {
         batch[arm] = await render(arm, index);
@@ -228,10 +244,19 @@ async function measure() {
       rows.push(row);
       samples.push(row);
     }
-    const wall = summarize(rows, "ms");
-    const cpu = summarize(rows, "cpuMs");
+    const wall = summarize(rows, "ms", groupSize);
+    const cpu = summarize(rows, "cpuMs", groupSize);
     const fail = wall.fail || cpu.fail;
-    timing.push({ surface, phase, kind, pairs: rows.length, wall, cpu, fail });
+    timing.push({
+      surface,
+      phase,
+      kind,
+      pairs: rows.length,
+      groupSize,
+      wall,
+      cpu,
+      fail,
+    });
     const description = (value) => {
       const { pairedMedianPercent, ci95, baselineP95, candidateP95 } = value;
       return `${pairedMedianPercent.toFixed(2)}% [${ci95.map((n) => n.toFixed(2)).join(", ")}], p95 ${baselineP95.toFixed(2)} → ${candidateP95.toFixed(2)} ms`;
@@ -252,17 +277,29 @@ async function measure() {
         ),
       ),
     );
-    const sessions = Object.fromEntries(
-      arms.map((arm) => [arm, nativeSession(arm)]),
-    );
+    let sessions = {};
+    const closeSessions = () => {
+      for (const session of Object.values(sessions)) session.close();
+    };
     try {
-      for (let i = 0; i < 24; i++)
-        for (const arm of order(i)) await sessions[arm].render(-1 - i, kind);
-      await paired("native-svg", "warm", kind, (arm, i) =>
-        sessions[arm].render(i, kind),
+      await paired(
+        "native-svg",
+        "warm",
+        kind,
+        (arm, i) => sessions[arm].render(i, kind),
+        async (group) => {
+          closeSessions();
+          sessions = Object.fromEntries(
+            order(group).map((arm) => [arm, nativeSession(arm)]),
+          );
+          const warmups = kind === "valid" ? 64 : 24;
+          for (let i = 0; i < warmups; i++)
+            for (const arm of order(i))
+              await sessions[arm].render(-1 - group * 100 - i, kind);
+        },
       );
     } finally {
-      for (const session of Object.values(sessions)) session.close();
+      closeSessions();
     }
   }
 
@@ -303,6 +340,10 @@ async function measure() {
   save("render-speed", {
     gate,
     pairCounts,
+    bootstrap: {
+      nativeWarm: "independent 30-pair process cohorts",
+      others: "two-pair ABBA blocks",
+    },
     clocks: {
       native: {
         wall: "performance.now",

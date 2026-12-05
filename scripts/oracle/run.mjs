@@ -156,7 +156,7 @@ const coverage = {
   lsp: "99 documents, including 87 lexical boundaries, on both transports",
   browser: "6 editor flows, 4 menu actions, 16 DSL command scenarios + Playwright",
   site: "deployed page flows, exact CSS and declaration hashes",
-  "render-speed": "paired wall and CPU median, ABBA-bootstrap 95% interval above +10%, with p95 reported",
+  "render-speed": "paired wall and CPU median, grouped-bootstrap 95% interval above +10%, with p95 reported",
   size: "gzip-9 bytes + paired 400 kbps / 1.5 Mbps cold starts",
 };
 for (const [s, row] of Object.entries(report.sections)) {

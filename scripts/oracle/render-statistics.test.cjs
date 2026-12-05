@@ -32,3 +32,14 @@ test("a consistent regression fails while isolated wall stalls only affect p95",
   assert.equal(tail.pairedMedianPercent, 0);
   assert.equal(tail.fail, false);
 });
+
+test("reused native process samples are resampled as a cohort", () => {
+  const rows = Array.from({ length: 300 }, (_, i) => ({
+    baseline: { ms: 100 },
+    candidate: { ms: i < 180 ? 120 : 100 },
+  }));
+  assert.equal(summarize(rows, "ms").fail, true);
+  const grouped = summarize(rows, "ms", 30);
+  assert.equal(grouped.fail, false);
+  assert.equal(grouped.ci95[0], 0);
+});
