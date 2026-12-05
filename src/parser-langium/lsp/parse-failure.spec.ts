@@ -96,4 +96,35 @@ describe("a parse that throws", () => {
     });
     expect(answer.contents.value).toContain("A");
   });
+
+  test("replaces the document's diagnostics with one saying analysis failed", async () => {
+    const uri = "file:///stale.zenuml";
+    expect((await open(uri, "A->B.m(")).length).toBeGreaterThan(0);
+    const replaced = new Promise<any[]>((r) => diagnostics.set(uri, r));
+    client.sendNotification("textDocument/didChange", {
+      textDocument: { uri, version: 2 },
+      contentChanges: [{ text: THROWS }],
+    });
+    const published = await Promise.race([
+      replaced,
+      new Promise<string>((r) => setTimeout(() => r("none published"), 2000)),
+    ]);
+    expect(published).toEqual([
+      expect.objectContaining({
+        severity: 1,
+        message: expect.stringContaining("Analysis failed"),
+      }),
+    ]);
+  });
+
+  test("leaves workspace symbols of the other documents", async () => {
+    await open("file:///symbols-broken.zenuml", THROWS);
+    await open("file:///symbols-ok.zenuml", "Zed\nZed->Q: hi");
+    const symbols: any[] = await client.sendRequest("workspace/symbol", {
+      query: "Zed",
+    });
+    expect(symbols.map((s) => s.location.uri)).toContain(
+      "file:///symbols-ok.zenuml",
+    );
+  });
 });
