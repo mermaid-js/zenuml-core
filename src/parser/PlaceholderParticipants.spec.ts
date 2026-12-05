@@ -2,7 +2,7 @@ import { describe, it, expect } from "bun:test";
 import { RootContext } from "@/parser";
 import ToCollector from "@/parser/ToCollector";
 import { renderToSvg } from "@/svg/renderToSvg";
-import { walkStatements } from "@/svg/walkStatements";
+import { statementInfosOf } from "@/svg/walkStatements";
 
 const names = (dsl: string) =>
   ToCollector.getParticipants(RootContext(dsl))
@@ -53,7 +53,7 @@ describe("complete participants and creations are unchanged (#673)", () => {
 });
 
 const messages = (dsl: string) =>
-  walkStatements(RootContext(dsl) as any)
+  statementInfosOf(RootContext(dsl) as any)
     .filter((s) => s.kind === "sync")
     .map((s) => `${s.number} ${s.from}>${s.to}:${s.label}`);
 

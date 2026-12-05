@@ -6,7 +6,6 @@
 import { RootContext } from "@/parser";
 import { DIAGRAM_HEADER_HEIGHT } from "@/positioning/Constants";
 import { Coordinates } from "@/positioning/Coordinates";
-import { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
 import { WidthProviderOnCanvas } from "@/positioning/WidthProviderFunc";
 import { buildGeometry } from "./buildGeometry";
 import { renderParticipant } from "./components/participant";
@@ -87,7 +86,6 @@ export function renderToSvg(
 
   // 2. Layout (uses canvas provider — no DOM)
   const coordinates = new Coordinates(rootContext, WidthProviderOnCanvas);
-  const verticalCoordinates = new VerticalCoordinates(rootContext);
 
   // 3. Extract title (resolve emoji shortcodes)
   const titleContext = rootContext.title?.();
@@ -101,7 +99,6 @@ export function renderToSvg(
   const geometry = buildGeometry({
     rootContext,
     coordinates,
-    verticalCoordinates,
     title,
     measureText: WidthProviderOnCanvas,
     enableNumbering: options?.enableNumbering,
@@ -243,9 +240,10 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   const defs = `<defs>\n  <style>${buildThemeStyles(resolveSvgPalette(options))}</style>\n</defs>`;
   const frame = `${frameSvg}\n${headerLineSvg}\n${titleSvg}`;
   const content = `<g transform="translate(${contentLeftMargin}, ${headerLineY})">\n${parts.join("\n")}\n</g>`;
-  const backing = options?.backingColor !== undefined
-    ? `<rect class="export-backing" x="0" y="0" width="${viewWidth}" height="${viewHeight}" style="fill: ${normaliseBackingColor(options.backingColor)} !important"/>`
-    : "";
+  const backing =
+    options?.backingColor !== undefined
+      ? `<rect class="export-backing" x="0" y="0" width="${viewWidth}" height="${viewHeight}" style="fill: ${normaliseBackingColor(options.backingColor)} !important"/>`
+      : "";
   const background =
     surface.backgroundColor !== "transparent"
       ? `<rect class="canvas-background" x="0" y="0" width="${viewWidth}" height="${viewHeight}" fill="${surface.backgroundColor}"/>`

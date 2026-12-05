@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MarkdownMeasurer } from "./MarkdownMeasurer";
-import { COMMENT_LINE_HEIGHT } from "./LayoutMetrics";
+import { commentHeight, COMMENT_LINE_HEIGHT } from "@/svg/walkStatements";
 
 const L = COMMENT_LINE_HEIGHT;
 const measure = (text: string | null | undefined) =>
-  new MarkdownMeasurer().measure(text);
+  commentHeight({ getComment: () => text });
 
-describe("MarkdownMeasurer.measure", () => {
+describe("comment height", () => {
   it("returns 0 for null, undefined, empty and whitespace-only text", () => {
     expect(measure(undefined)).toBe(0);
     expect(measure(null)).toBe(0);

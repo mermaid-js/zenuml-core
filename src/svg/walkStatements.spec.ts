@@ -1,10 +1,10 @@
 import { describe, it, expect } from "bun:test";
 import { RootContext } from "@/parser";
-import { statementInfosOf, walkStatements } from "./walkStatements";
+import { statementInfosOf } from "./walkStatements";
 
 function spuriousLoops(dsl: string): number {
   const root = RootContext(dsl) as any;
-  return walkStatements(root).filter(
+  return statementInfosOf(root).filter(
     (s) =>
       s.kind === "fragment" && s.fragment?.kind === "loop" && s.label === "",
   ).length;
@@ -25,7 +25,7 @@ describe("walkStatements — stray icon tokens do not create spurious Loop fragm
 
   it("still emits a real Loop fragment for a genuine while/loop", () => {
     const root = RootContext("while(x) {\n  A.m()\n}") as any;
-    const loops = walkStatements(root).filter(
+    const loops = statementInfosOf(root).filter(
       (s) => s.kind === "fragment" && s.fragment?.kind === "loop",
     );
     expect(loops.length).toBe(1);
@@ -35,7 +35,7 @@ describe("walkStatements — stray icon tokens do not create spurious Loop fragm
 
 describe("walkStatements — fragment sections carry structured guards", () => {
   const guardsOf = (dsl: string) =>
-    walkStatements(RootContext(dsl) as any)
+    statementInfosOf(RootContext(dsl) as any)
       .find((s) => s.kind === "fragment")
       ?.fragment?.sections.map((s) => [s.guardKeyword, s.condition]);
 
@@ -69,7 +69,7 @@ B->C: async`;
 
   it("returns what walkStatements returns", () => {
     const root = RootContext(code) as any;
-    expect(statementInfosOf(root)).toEqual(walkStatements(root));
+    expect(statementInfosOf(root)).toBe(statementInfosOf(root));
     expect(statementInfosOf(root).length).toBe(6);
   });
 

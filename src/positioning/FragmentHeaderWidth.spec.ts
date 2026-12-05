@@ -1,7 +1,7 @@
 import { Coordinates } from "./Coordinates";
 import { stubWidthProvider } from "@/../test/unit/parser/fixture/Fixture";
 import { RootContext } from "@/parser";
-import { walkStatements } from "@/svg/walkStatements";
+import { statementInfosOf } from "@/svg/walkStatements";
 import { FRAGMENT_PADDING_X } from "./Constants";
 import { fragmentGuardKeyword, fragmentGuardWidth } from "./FragmentGuardWidth";
 import { fragmentMinimumWidth } from "./FragmentHeaderWidth";
@@ -22,7 +22,7 @@ opt {
 }`;
     const rootContext = RootContext(code);
     const coordinates = new Coordinates(rootContext, stubWidthProvider);
-    const infos = walkStatements(rootContext);
+    const infos = statementInfosOf(rootContext);
     const opt = infos.find((info) => info.fragment?.kind === "opt")!;
 
     expect(fragmentMinimumWidth(opt, infos, coordinates, false)).toBe(

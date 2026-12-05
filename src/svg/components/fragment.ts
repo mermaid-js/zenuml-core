@@ -15,12 +15,10 @@ import {
   fragmentHeaderWidth,
 } from "@/positioning/FragmentHeaderWidth";
 import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
-import { DEFAULT_LAYOUT_METRICS } from "@/positioning/vertical/LayoutMetrics";
+import { FRAGMENT_HEADER_HEIGHT as HEADER_HEIGHT } from "../walkStatements";
 import { fragmentGuardKeyword } from "@/positioning/FragmentGuardWidth";
 
-// Same header band the vertical layout engine reserves via
-// LayoutMetrics.fragmentHeaderHeight (.fragment .leading-4).
-const HEADER_HEIGHT = DEFAULT_LAYOUT_METRICS.fragmentHeaderHeight;
+// The header band the layout reserves (.fragment .leading-4).
 // Vertical lift that centres a 14px all-small-caps title on the header's
 // icon and number (mirrors `-translate-y-[1.5px]` on the HTML title).
 const SMALL_CAPS_OPTICAL_LIFT = 1.5;
