@@ -7,15 +7,12 @@ import {
   type MessageArrowType,
   retypeMessageInDsl,
 } from "@/utils/messageTypeTransform";
-import {
-  type WrapFragmentType,
-  wrapMessageInFragment,
-} from "@/utils/messageWrapTransform";
+import { wrapMessageInFragment } from "@/utils/messageWrapTransform";
 import {
   parseStyleComment,
   toggleMessageStyle,
 } from "@/utils/messageStyleToggle";
-import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
 import {
   codeAtom,
   diagramElementAtom,
@@ -24,14 +21,7 @@ import {
   selectedMessageAtom,
   textEditingAtom,
 } from "@/store/Store";
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   enterMenuAtom,
   exitMenuAtom,
@@ -40,83 +30,24 @@ import {
 import { useActiveSurface, useTextEditing } from "@/store/interaction/useCan";
 import { FloatingPortal, useFloating } from "@floating-ui/react";
 
-const btns = [
-  {
-    name: "bold",
-    content: "B",
-    class: "font-bold",
-  },
-  {
-    name: "italic",
-    content: "I",
-    class: "italic",
-  },
-  {
-    name: "underline",
-    content: "U",
-    class: "underline",
-  },
-  {
-    name: "strikethrough",
-    content: "S",
-    class: "line-through",
-  },
-];
+const STYLES = [
+  ["bold", "B", "font-bold"],
+  ["italic", "I", "italic"],
+  ["underline", "U", "underline"],
+  ["strikethrough", "S", "line-through"],
+] as const;
+const SUBMENUS = {
+  type: ["sync", "async", "return", "creation"],
+  wrap: ["alt", "loop", "opt", "par"],
+} as const;
+type Submenu = keyof typeof SUBMENUS;
 
-const wrapTypes: WrapFragmentType[] = ["alt", "loop", "opt", "par"];
+const pressable =
+  "zu-press rounded-zu-md text-black focus-visible:outline-none focus-visible:shadow-zu-focus";
+const toolbarButton = `${pressable} px-2 py-1 text-[11px] uppercase tracking-wide text-center cursor-pointer hover:bg-gray-200`;
+const divider = <div className="w-px self-stretch bg-gray-200" />;
 
-type Submenu = "type" | "wrap";
-const toolbarButton =
-  "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-center cursor-pointer hover:bg-gray-200 focus-visible:outline-none focus-visible:shadow-zu-focus";
-
-function MessageSubmenu({
-  kind,
-  active,
-  open,
-  close,
-  title,
-  label,
-  children,
-}: {
-  kind: Submenu;
-  active: boolean;
-  open: (menu: Submenu) => void;
-  close: () => void;
-  title: string;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className="relative"
-      onPointerEnter={() => open(kind)}
-      onPointerLeave={close}
-    >
-      <button
-        type="button"
-        data-testid={`message-${kind}-menu`}
-        className={cn(toolbarButton, { "bg-gray-100": active })}
-        title={title}
-        aria-expanded={active}
-        aria-haspopup="true"
-        onClick={() => open(kind)}
-      >
-        {label} ▾
-      </button>
-      {active && (
-        <div
-          className={cn(
-            "absolute left-0 top-full mt-1 bg-white shadow-zu-pop rounded-zu-lg border border-gray-200 p-1 flex flex-col gap-0.5 z-50",
-            kind === "type" ? "min-w-[90px]" : "min-w-[70px]",
-          )}
-        >
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
+/** The message menu: style toggles, rename, retype and wrap commands. */
 export const StylePanel = () => {
   const store = useStore();
   const code = useAtomValue(codeAtom);
@@ -125,39 +56,41 @@ export const StylePanel = () => {
   const setOnMessageClick = useSetAtom(onMessageClickAtom);
   const requestInlineEdit = useRequestInlineEdit();
   const setSelectedParticipants = useSetAtom(selectedAtom);
-  const [selectedMessage, setSelectedMessage] = useAtom(selectedMessageAtom);
+  const selectedMessage = useAtomValue(selectedMessageAtom);
+  const setSelectedMessage = useSetAtom(selectedMessageAtom);
   // A label edit that starts while the menu is open ends the menu.
   const textEditing = useTextEditing();
-  // The menu's buttons show while `messageMenu` is the active surface.
-  const surfaceShown = useActiveSurface()?.kind === "messageMenu";
   // P2: the card stays mounted for its 120 ms exit animation.
-  const presence = usePopoverPresence(surfaceShown);
+  const presence = usePopoverPresence(
+    useActiveSurface()?.kind === "messageMenu",
+  );
   const themeClasses = Array.from(diagramElement?.classList ?? [])
     .filter((name) => name.startsWith("theme-"))
     .join(" ");
-  // The open state is the diagram's interaction state (ADR 0002, P2): the
-  // menu is open while the interaction is `messageMenu`. A selected message
-  // with its menu closed is `idle` and blocks nothing.
+  // The open state is the diagram's interaction state (ADR 0002, P2). A
+  // selected message with its menu closed is `idle` and blocks nothing.
   const isOpen = useAtomValue(interactionAtom).kind === "messageMenu";
   const enterMenu = useSetAtom(enterMenuAtom);
   const exitMenu = useSetAtom(exitMenuAtom);
-  const closeMenu = useCallback(
-    () => exitMenu({ kind: "messageMenu" }),
-    [exitMenu],
-  );
+  const closeMenu = () => exitMenu({ kind: "messageMenu" });
   const [existingStyles, setExistingStyles] = useState<string[]>([]);
+  const [openSubmenu, setOpenSubmenu] = useState<Submenu | null>(null);
+  const submenuTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const messageData = useRef({
+  // The clicked message. Its line is read from the current code, so a
+  // retyped message keeps its menu.
+  const message = useRef({
     start: -1,
-    lineHead: 0,
-    line: "",
-    currentType: "sync" as MessageArrowType,
+    type: "sync" as MessageArrowType,
     source: "",
     target: "",
     signature: "",
-    labelStart: -1,
-    labelEnd: -1,
-  });
+    label: [-1, -1] as [number, number],
+  }).current;
+  const lineHead = getLineHead(code, message.start);
+  const lineTail = code.indexOf("\n", lineHead);
+  const line = code.slice(lineHead, lineTail === -1 ? undefined : lineTail);
+  const renameDisabled = message.label[0] < 0 || message.label[1] < 0;
 
   const { refs, floatingStyles } = useFloating({
     open: isOpen,
@@ -166,110 +99,43 @@ export const StylePanel = () => {
     },
   });
 
-  const handleClick = (style: string) => {
-    closeMenu();
-    if (messageData.current.start < 0) return;
-    commitCode(
-      toggleMessageStyle({
-        code,
-        messageStart: messageData.current.start,
-        style,
-      }),
-    );
-  };
-
   // The exact command used by the button is also its availability check.
-  const retype = (targetType: MessageArrowType) => {
-    const { line, lineHead, currentType, source, target, signature } =
-      messageData.current;
-    return retypeMessageInDsl({
+  const retype = (targetType: MessageArrowType) =>
+    retypeMessageInDsl({
       code,
       lineHead,
       line,
-      currentType,
+      currentType: message.type,
       targetType,
-      source,
-      target,
-      signature,
+      source: message.source,
+      target: message.target,
+      signature: message.signature,
     });
-  };
-  const handleTypeClick = (
-    targetType: MessageArrowType,
-    next: ReturnType<typeof retype>,
-  ) => {
-    const message = messageData.current;
-    if (!next) return;
-    commitCode(next.code);
-    message.currentType = targetType;
-    message.line = next.line;
-    if (next.labelPosition) {
-      const [start, end] = next.labelPosition;
-      setSelectedMessage({ start, end, token: Date.now() });
-      // The menu stays open on the re-typed message.
-      enterMenu({ kind: "messageMenu", start, end });
-    }
-  };
 
-  const handleRenameClick = () => {
-    const message = messageData.current;
-    // Disabled for a message with no label: aria-disabled keeps the control
-    // focusable and its title readable, so the click itself does nothing.
-    if (renameDisabled) {
-      return;
-    }
-    closeMenu();
-    requestInlineEdit(message.labelStart, message.labelEnd);
-  };
-
-  const handleWrapClick = (type: WrapFragmentType) => {
-    closeMenu();
-    const message = messageData.current;
-    const next = wrapMessageInFragment({
-      code,
-      line: message.line,
-      lineHead: message.lineHead,
-      type,
-    });
-    commitCode(next.code);
-    setSelectedMessage(null);
-    requestInlineEdit(next.conditionPosition[0], next.conditionPosition[1]);
-  };
-
-  // Click-away and Escape belong to the interaction state (ADR 0002, P3):
-  // `InteractionController` closes this menu and clears the message
-  // selection, keeping it when the press lands on the selected message.
-
+  // Click-away and Escape belong to the interaction state (ADR 0002, P3).
   useEffect(() => {
     setOnMessageClick(({ type, statement, menuLabel }, element) => {
       // make sure this is triggered after the outsideclicking
       setTimeout(() => {
         // A quick double click can begin editing before this callback runs.
-        if (store.get(textEditingAtom)) return;
-        const message = messageData.current;
-        if (statement[0] === undefined) return;
-        message.start = statement[0];
-        message.lineHead = getLineHead(code, message.start);
-        const lineTail = code.indexOf("\n", message.lineHead);
-        message.line =
-          lineTail === -1
-            ? code.slice(message.lineHead)
-            : code.slice(message.lineHead, lineTail);
+        if (store.get(textEditingAtom) || statement[0] === undefined) return;
+        const data = element.closest(".interaction");
+        Object.assign(message, {
+          start: statement[0],
+          type,
+          source: data?.getAttribute("data-source") || "",
+          target: data?.getAttribute("data-target") || "",
+          signature: data?.getAttribute("data-signature") || "",
+          label: [menuLabel[0] ?? -1, menuLabel[1] ?? -1],
+        });
         setExistingStyles(
           parseStyleComment(getPrevLine(code, message.start)).styles,
         );
-        const interactionElement = element.closest(".interaction");
-        message.currentType = type;
-        message.source = interactionElement?.getAttribute("data-source") || "";
-        message.target = interactionElement?.getAttribute("data-target") || "";
-        message.signature =
-          interactionElement?.getAttribute("data-signature") || "";
-        message.labelStart = menuLabel[0] ?? -1;
-        message.labelEnd = menuLabel[1] ?? -1;
         const range = {
-          start: message.labelStart >= 0 ? message.labelStart : message.start,
+          start: message.label[0] >= 0 ? message.label[0] : message.start,
           end:
-            message.labelEnd >= 0
-              ? message.labelEnd
+            message.label[1] >= 0
+              ? message.label[1]
               : (statement[1] ?? message.start),
         };
         setSelectedParticipants([]);
@@ -281,6 +147,7 @@ export const StylePanel = () => {
   }, [
     code,
     enterMenu,
+    message,
     refs,
     setOnMessageClick,
     setSelectedMessage,
@@ -289,77 +156,91 @@ export const StylePanel = () => {
   ]);
 
   useEffect(() => {
-    if (!selectedMessage) {
-      closeMenu();
-    }
-  }, [closeMenu, selectedMessage]);
-
-  useEffect(() => {
-    if (textEditing) closeMenu();
-  }, [closeMenu, textEditing]);
-
-  const [openSubmenu, setOpenSubmenu] = useState<Submenu | null>(null);
-  const submenuTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const openSub = useCallback((menu: Submenu) => {
-    if (submenuTimer.current) {
-      clearTimeout(submenuTimer.current);
-      submenuTimer.current = null;
-    }
-    setOpenSubmenu(menu);
-  }, []);
-
-  const closeSub = useCallback(() => {
-    submenuTimer.current = setTimeout(() => setOpenSubmenu(null), 120);
-  }, []);
+    if (!selectedMessage || textEditing) exitMenu({ kind: "messageMenu" });
+  }, [exitMenu, selectedMessage, textEditing]);
 
   // Reset submenu when panel closes
   useEffect(() => {
     if (!isOpen) setOpenSubmenu(null);
   }, [isOpen]);
 
-  const renameDisabled =
-    messageData.current.labelStart < 0 || messageData.current.labelEnd < 0;
+  const openSub = (menu: Submenu) => {
+    clearTimeout(submenuTimer.current);
+    submenuTimer.current = undefined;
+    setOpenSubmenu(menu);
+  };
 
-  const menuOptions = (mode: Submenu) => {
-    const types = ["sync", "async", "return", "creation"] as const;
-    return (mode === "type" ? types : wrapTypes).map((key) => {
+  const toggleStyle = (style: string) => {
+    closeMenu();
+    if (message.start >= 0)
+      commitCode(
+        toggleMessageStyle({ code, messageStart: message.start, style }),
+      );
+  };
+
+  const rename = () => {
+    // Disabled for a message with no label: aria-disabled keeps the control
+    // focusable and its title readable, so the click itself does nothing.
+    if (renameDisabled) return;
+    closeMenu();
+    requestInlineEdit(...message.label);
+  };
+
+  const submenuItems = (kind: Submenu) =>
+    SUBMENUS[kind].map((key) => {
+      if (kind === "wrap") {
+        const label = `Wrap in ${key} fragment`;
+        return {
+          key,
+          label,
+          title: label,
+          enabled: true,
+          run: () => {
+            closeMenu();
+            const next = wrapMessageInFragment({
+              code,
+              line,
+              lineHead,
+              type: key as (typeof SUBMENUS)["wrap"][number],
+            });
+            commitCode(next.code);
+            setSelectedMessage(null);
+            requestInlineEdit(...next.conditionPosition);
+          },
+        };
+      }
       const type = key as MessageArrowType;
-      const wrap = mode === "wrap";
-      const change = wrap ? null : retype(type);
-      const enabled = wrap || change !== null;
-      const chosen = !wrap && type === messageData.current.currentType;
-      const label = wrap
-        ? `Wrap in ${key} fragment`
-        : `Change to ${key} message type`;
-      const why =
-        type === "sync"
-          ? "Label must be a valid method name (no spaces) to switch to sync"
-          : messageData.current.currentType === "creation"
-            ? "Cannot convert creation messages"
-            : `Cannot convert to ${key}`;
+      const next = retype(type);
+      const chosen = type === message.type;
       return {
         key,
-        label,
-        enabled,
+        label: `Change to ${key} message type`,
+        chosen,
+        enabled: next !== null,
+        title: chosen
+          ? `Already ${key}`
+          : next
+            ? undefined
+            : type === "sync"
+              ? "Label must be a valid method name (no spaces) to switch to sync"
+              : message.type === "creation"
+                ? "Cannot convert creation messages"
+                : `Cannot convert to ${key}`,
         run: () => {
-          if (wrap) handleWrapClick(key as WrapFragmentType);
-          else {
-            handleTypeClick(type, change);
-            setOpenSubmenu(null);
+          if (!next) return;
+          commitCode(next.code);
+          message.type = type;
+          if (next.labelPosition) {
+            const [start, end] = next.labelPosition;
+            setSelectedMessage({ start, end, token: Date.now() });
+            // The menu stays open on the re-typed message.
+            enterMenu({ kind: "messageMenu", start, end });
           }
+          setOpenSubmenu(null);
         },
-        chosen: wrap ? undefined : chosen,
-        title: wrap
-          ? label
-          : chosen
-            ? `Already ${key}`
-            : enabled
-              ? undefined
-              : why,
       };
     });
-  };
+
   return (
     <FloatingPortal>
       <div
@@ -379,39 +260,34 @@ export const StylePanel = () => {
             )}
           >
             <div className="flex">
-              {btns.map((btn) => (
-                <button
-                  type="button"
-                  key={btn.name}
-                  aria-label={btn.name}
-                  aria-pressed={existingStyles.includes(btn.class)}
-                  title={
-                    existingStyles.includes(btn.class)
-                      ? `Remove ${btn.name}`
-                      : `Apply ${btn.name}`
-                  }
-                  onClick={() => handleClick(btn.class)}
-                  className={cn(
-                    "zu-press w-6 mx-1 py-1 rounded-zu-md text-black text-center cursor-pointer hover:bg-gray-200 focus-visible:outline-none focus-visible:shadow-zu-focus",
-                    [
-                      btn.class,
-                      { "bg-gray-100": existingStyles.includes(btn.class) },
-                    ],
-                  )}
-                >
-                  {btn.content}
-                </button>
-              ))}
+              {STYLES.map(([name, content, style]) => {
+                const on = existingStyles.includes(style);
+                return (
+                  <button
+                    type="button"
+                    key={name}
+                    aria-label={name}
+                    aria-pressed={on}
+                    title={on ? `Remove ${name}` : `Apply ${name}`}
+                    onClick={() => toggleStyle(style)}
+                    className={cn(
+                      pressable,
+                      "w-6 mx-1 py-1 text-center cursor-pointer hover:bg-gray-200",
+                      [style, { "bg-gray-100": on }],
+                    )}
+                  >
+                    {content}
+                  </button>
+                );
+              })}
             </div>
-            <div className="w-px self-stretch bg-gray-200" />
+            {divider}
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 data-testid="message-rename"
-                // Not borrowed from Claude (assessment P4): dimming a row while
-                // keeping its inner controls readable. A disabled control here
-                // is aria-disabled, stays focusable and explains itself in its
-                // title.
+                // A disabled control here is aria-disabled, stays focusable
+                // and explains itself in its title.
                 aria-disabled={renameDisabled ? "true" : undefined}
                 className={cn(toolbarButton, {
                   "opacity-40 cursor-not-allowed": renameDisabled,
@@ -421,57 +297,80 @@ export const StylePanel = () => {
                     ? "Cannot rename: message has no label"
                     : "Rename message label"
                 }
-                onClick={handleRenameClick}
+                onClick={rename}
               >
                 Rename
               </button>
             </div>
-            <div className="w-px self-stretch bg-gray-200" />
-            {(["type", "wrap"] as const).map((kind) => (
-              <Fragment key={kind}>
-                {kind === "wrap" && (
-                  <div className="w-px self-stretch bg-gray-200" />
-                )}
-                <MessageSubmenu
-                  kind={kind}
-                  title={
-                    kind === "type" ? "Change message type" : "Wrap in fragment"
-                  }
-                  label={
-                    kind === "type" ? messageData.current.currentType : "Wrap"
-                  }
-                  active={openSubmenu === kind}
-                  open={openSub}
-                  close={closeSub}
-                >
-                  {openSubmenu === kind &&
-                    menuOptions(kind).map(
-                      ({ key, label, title, chosen, enabled, run }) => (
-                        <button
-                          type="button"
-                          key={key}
-                          data-testid={`message-${kind}-${key}`}
-                          aria-label={label}
-                          aria-pressed={chosen}
-                          aria-disabled={!enabled ? "true" : undefined}
-                          title={title}
-                          onClick={enabled ? run : undefined}
-                          className={cn(
-                            "zu-press px-2 py-1 rounded-zu-md text-[11px] uppercase tracking-wide text-black text-left hover:bg-gray-100 focus-visible:outline-none focus-visible:shadow-zu-focus",
-                            {
-                              "bg-gray-100 font-semibold": chosen,
-                              "opacity-40 cursor-not-allowed": !enabled,
-                              "cursor-pointer": enabled && !chosen,
-                            },
-                          )}
-                        >
-                          {key}
-                        </button>
-                      ),
+            {divider}
+            {(["type", "wrap"] as const).map((kind) => {
+              const active = openSubmenu === kind;
+              return (
+                <Fragment key={kind}>
+                  {kind === "wrap" && divider}
+                  <div
+                    className="relative"
+                    onPointerEnter={() => openSub(kind)}
+                    onPointerLeave={() => {
+                      submenuTimer.current = setTimeout(
+                        () => setOpenSubmenu(null),
+                        120,
+                      );
+                    }}
+                  >
+                    <button
+                      type="button"
+                      data-testid={`message-${kind}-menu`}
+                      className={cn(toolbarButton, { "bg-gray-100": active })}
+                      title={
+                        kind === "type"
+                          ? "Change message type"
+                          : "Wrap in fragment"
+                      }
+                      aria-expanded={active}
+                      aria-haspopup="true"
+                      onClick={() => openSub(kind)}
+                    >
+                      {kind === "type" ? message.type : "Wrap"} ▾
+                    </button>
+                    {active && (
+                      <div
+                        className={cn(
+                          "absolute left-0 top-full mt-1 bg-white shadow-zu-pop rounded-zu-lg border border-gray-200 p-1 flex flex-col gap-0.5 z-50",
+                          kind === "type" ? "min-w-[90px]" : "min-w-[70px]",
+                        )}
+                      >
+                        {submenuItems(kind).map(
+                          ({ key, label, title, chosen, enabled, run }) => (
+                            <button
+                              type="button"
+                              key={key}
+                              data-testid={`message-${kind}-${key}`}
+                              aria-label={label}
+                              aria-pressed={chosen}
+                              aria-disabled={!enabled ? "true" : undefined}
+                              title={title}
+                              onClick={enabled ? run : undefined}
+                              className={cn(
+                                pressable,
+                                "px-2 py-1 text-[11px] uppercase tracking-wide text-left hover:bg-gray-100",
+                                {
+                                  "bg-gray-100 font-semibold": chosen,
+                                  "opacity-40 cursor-not-allowed": !enabled,
+                                  "cursor-pointer": enabled && !chosen,
+                                },
+                              )}
+                            >
+                              {key}
+                            </button>
+                          ),
+                        )}
+                      </div>
                     )}
-                </MessageSubmenu>
-              </Fragment>
-            ))}
+                  </div>
+                </Fragment>
+              );
+            })}
           </div>
         )}
       </div>
