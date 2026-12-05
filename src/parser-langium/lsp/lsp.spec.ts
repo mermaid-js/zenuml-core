@@ -129,6 +129,14 @@ describe("incremental documents", () => {
 });
 
 describe("ZenUML LSP", () => {
+  test("serializes positions in the baseline character-then-line order", async () => {
+    const { at } = await open("A->|B: hi");
+    const result = await client.sendRequest("textDocument/prepareRename", at);
+    expect(JSON.stringify(result)).toBe(
+      '{"start":{"character":3,"line":0},"end":{"character":4,"line":0}}',
+    );
+  });
+
   test("clean DSL has no issues", async () => {
     expect((await open("Alice->Bob: hello")).diagnostics).toEqual([]);
   });

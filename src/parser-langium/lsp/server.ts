@@ -63,9 +63,13 @@ interface DocumentSymbol {
 function analyse(doc: TextDocument) {
   const text = doc.getText();
   const { rootContext, errorDetails } = parse(text);
+  const positionAt = (offset: number) => {
+    const { character, line } = doc.positionAt(offset);
+    return { character, line };
+  };
   const range = (node: Ctx): Range => {
     const [from, to] = offsets(node);
-    return { start: doc.positionAt(from), end: doc.positionAt(to) };
+    return { start: positionAt(from), end: positionAt(to) };
   };
   const named: { ctx: Ctx; name: Ctx; symbol: DocumentSymbol }[] = [];
   const folds: Range[] = [];
@@ -76,7 +80,7 @@ function analyse(doc: TextDocument) {
       const { start, end } = whole;
       if (end.line - start.line > 1) {
         const last = /[})\]]$/.test(doc.getText(whole))
-          ? doc.positionAt(doc.offsetAt({ line: end.line, character: 0 }) - 1)
+          ? positionAt(doc.offsetAt({ line: end.line, character: 0 }) - 1)
           : end;
         folds.push({ start, end: last });
       }
@@ -102,7 +106,7 @@ function analyse(doc: TextDocument) {
   const diagnostics: Diagnostic[] = errorDetails.map(
     ({ line, column, msg }) => {
       const token = tokens.find((t) => t.line === line && t.column === column);
-      const start = { line: line - 1, character: column };
+      const start = { character: column, line: line - 1 };
       return {
         severity: 1,
         range: token ? range({ symbol: token }) : { start, end: start },
