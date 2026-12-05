@@ -1,0 +1,96 @@
+/**
+ * A parse that throws must not stop the language server: the request that
+ * needed the parse fails, and the server keeps answering other documents.
+ */
+import { PassThrough } from "node:stream";
+import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+import {
+  createMessageConnection,
+  StreamMessageReader,
+  StreamMessageWriter,
+  type MessageConnection,
+} from "vscode-jsonrpc/node.js";
+import * as publicParser from "../../parser/public";
+
+const realParse = publicParser.parse;
+mock.module("../../parser/public", () => ({
+  ...publicParser,
+  parse: (text: string) => {
+    if (text.includes("THROW")) throw new Error("parse failed");
+    return realParse(text);
+  },
+}));
+
+let client: MessageConnection;
+const diagnostics = new Map<string, (d: unknown[]) => void>();
+
+beforeAll(async () => {
+  const { createConnection } = await import("vscode-languageserver/node.js");
+  const { startServer } = await import("./server");
+  const [up, down] = [new PassThrough(), new PassThrough()];
+  startServer(
+    createConnection(
+      new StreamMessageReader(up),
+      new StreamMessageWriter(down),
+    ),
+  );
+  client = createMessageConnection(
+    new StreamMessageReader(down),
+    new StreamMessageWriter(up),
+  );
+  client.onNotification("textDocument/publishDiagnostics", (p: any) =>
+    diagnostics.get(p.uri)?.(p.diagnostics),
+  );
+  client.listen();
+  await client.sendRequest("initialize", {
+    processId: null,
+    rootUri: null,
+    capabilities: {},
+  });
+  client.sendNotification("initialized", {});
+});
+afterAll(() => client.dispose());
+
+const open = (uri: string, text: string) => {
+  const ready = new Promise<unknown[]>((r) => diagnostics.set(uri, r));
+  client.sendNotification("textDocument/didOpen", {
+    textDocument: { uri, text, languageId: "zenuml", version: 1 },
+  });
+  return ready;
+};
+
+describe("documents that once never parsed", () => {
+  test.each([
+    "<<.m{).n",
+    "<< A{newnew",
+    "}->-->g<<B{>>Aif",
+    "B<< x{ x@Actor",
+    "= <<x{ B\n A ] -->",
+  ])("%j gets syntax diagnostics", async (text) => {
+    const found = await open(
+      `file:///typed-${encodeURIComponent(text)}.zenuml`,
+      text,
+    );
+    expect(found.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a parse that throws", () => {
+  test("fails the request that needed it and keeps the server running", async () => {
+    const broken = "file:///broken.zenuml";
+    void open(broken, "A->B: THROW");
+    const hover = client.sendRequest("textDocument/hover", {
+      textDocument: { uri: broken },
+      position: { line: 0, character: 0 },
+    });
+    await expect(hover).rejects.toThrow();
+
+    const healthy = "file:///healthy.zenuml";
+    expect(await open(healthy, "A->B: hi")).toEqual([]);
+    const answer: any = await client.sendRequest("textDocument/hover", {
+      textDocument: { uri: healthy },
+      position: { line: 0, character: 0 },
+    });
+    expect(answer.contents.value).toContain("A");
+  });
+});
