@@ -40,7 +40,7 @@ export function parseArgs(argv: string[]): CliArgs {
   const args: CliArgs = { inputs: [] };
   for (let i = 0; i < argv.length; i++) {
     const raw = argv[i];
-    const option = Object.hasOwn(aliases, raw)
+    const option = Object.prototype.hasOwnProperty.call(aliases, raw)
       ? aliases[raw as keyof typeof aliases]
       : raw;
     const flag = flags.find((key) => option === "--" + key);

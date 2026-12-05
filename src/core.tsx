@@ -41,7 +41,6 @@ import "./components/Cosmetic-black-white.scss";
 import "./components/Cosmetic-star-uml.scss";
 import "./components/theme-blue-river.scss";
 
-import { getStartTime, calculateCostTime } from "./utils/CostTime";
 import { clearCache } from "./utils/RenderingCache";
 import { waitForRenderingReady } from "./store/waitForRenderingReady";
 import { createRoot } from "react-dom/client";
@@ -49,7 +48,9 @@ import { StrictMode, useLayoutEffect } from "react";
 import type { PropsWithChildren } from "react";
 import { flushSync } from "react-dom";
 import { createStore, Provider, useAtomValue, useSetAtom } from "jotai";
-import type { WritableAtom } from "jotai";
+import type { Config as PackageConfig } from "../types/index";
+import type { ParseResult } from "../types/index";
+export type { ParseResult, ErrorDetail } from "../types/index";
 import { SeqDiagram } from "./components/DiagramFrame/SeqDiagram/SeqDiagram.tsx";
 export { renderToSvg } from "./svg/renderToSvg";
 export { ensureDiagramIconsLoaded } from "./svg/icons";
@@ -67,7 +68,6 @@ export type { ExportOptions } from "./exportBackground";
 import { exportCanvas, exportSvg } from "./exportBackground";
 import type { ExportOptions } from "./exportBackground";
 import type { RenderSurface } from "./surface";
-import type { DiagramPalette } from "./surface";
 
 const RenderCommit = () => {
   const revision = useAtomValue(renderRevisionAtom);
@@ -84,209 +84,30 @@ const DiagramRoot = ({ children }: PropsWithChildren) => (
   </div>
 );
 
-/**
- * Options for {@link ZenUml.render}. Every option is optional.
- *
- * What an omitted option does on the next `render()` is fixed per option and
- * listed on each member:
- * - **keeps**: the value from an earlier render (or the constructor) stays.
- * - **resets**: the option goes back to its default, so a host that wants it
- *   must pass it on every render.
- *
- * Most options are written inside `render()` itself. The callbacks and the
- * editing flags are written later, after the debounce and the font load, so a
- * render that is replaced before then never writes them.
- */
-export interface Config {
-  /**
-   * Theme class name, for example `"theme-clean-light"`.
-   * Written immediately. Omitted, `undefined`, `null` or `""` keeps the
-   * current theme (initially `"theme-default"`).
-   */
-  theme?: string;
-  /**
-   * Semantic document colours. Supplied slots override the selected theme.
-   * Written immediately. Omitting the key keeps the current palette; passing
-   * the key with the value `undefined` clears it.
-   */
-  palette?: DiagramPalette;
-  /**
-   * Scope the theme to the diagram instead of the page.
-   * Written immediately. Resets to `false` when omitted or falsy.
-   */
-  enableScopedTheming?: boolean;
-  /**
-   * Called when the theme changes.
-   * Written after the debounce. Resets to a no-op when omitted or falsy.
-   */
-  onThemeChange?: (data: { theme: string; scoped?: boolean }) => void;
-  /**
-   * Written after the debounce. Keeps the current value when `undefined`
-   * (initially `true`).
-   */
-  enableMultiTheme?: boolean;
-  /**
-   * Show hierarchical message numbering.
-   * Written after the debounce. Keeps the stored value when `undefined`
-   * (initially `true`).
-   */
-  enableNumbering?: boolean;
-  /**
-   * Sticky offset of the participant row.
-   * Written immediately. Resets to `0` when omitted or `null`; `false`
-   * turns sticky participants off.
-   */
-  stickyOffset?: number | false;
-  /**
-   * Called with the new code after an edit.
-   * Written after the debounce. Resets to a no-op when omitted or falsy.
-   */
-  onContentChange?: (code: string) => void;
-  /**
-   * Called for usage events the diagram emits.
-   * Written after the debounce. Resets to a no-op when omitted or falsy.
-   *
-   * Each completed in-diagram edit calls it once, never per keystroke,
-   * hover or drag frame:
-   * `onEventEmit("trackEvent", { label, action, category: "sequence" })`.
-   * The payload carries no diagram text.
-   *
-   * | `action` | `label` | Fires when |
-   * |---|---|---|
-   * | `title_edited` | `added` / `changed` | a title edit is saved |
-   * | `participant_added` | `gap` / `empty_diagram` | an insert button or the empty-diagram prompt adds a participant |
-   * | `participant_renamed` | `inline` / `editor` | a participant name is saved on the lifeline or in the participant editor |
-   * | `message_inserted` | `""` | a create-message drag is dropped on a participant |
-   * | `message_label_edited` | `""` | a message, creation, assignee or return-type label is saved |
-   * | `message_reordered` | `""` | a reorder drag is dropped |
-   * | `divider_inserted` | `""` | a divider is inserted from the gap menu |
-   * | `fragment_condition_edited` | `""` | a fragment condition is saved |
-   */
-  onEventEmit?: (name: string, data: unknown) => void;
-  /**
-   * Written immediately. Resets to `RenderMode.Dynamic` when omitted or falsy.
-   */
-  mode?: RenderMode;
-  // Editing feature flags. Default off; opt in per surface. Each is written
-  // after the debounce and keeps its current value when `undefined`.
-  /** Insert participants from the diagram. Default off. */
-  enableParticipantInsertion?: boolean;
-  /**
-   * Insert messages from the diagram. Default off. Message insertion is
-   * currently broken for nested messages, so the flag exists to ship
-   * participant insertion independently.
-   */
-  enableMessageInsertion?: boolean;
-  /** Insert dividers from the diagram. Default off. */
-  enableDividerInsertion?: boolean;
-  /** Edit participant styles from the diagram. Default off. */
-  enableParticipantStyleEditing?: boolean;
-  /**
-   * Drag-to-reorder used to run with no flag at all, the only editing surface
-   * in the rendering core with no opt-out. Default off, like every other
-   * editing flag above.
-   */
-  enableMessageReorder?: boolean;
-  /**
-   * Experimental, off by default (ADR 0009). While typing, the diagram does
-   * not draw a line until it is complete enough to parse as intended; after
-   * 1,200 ms without a new `render()` it draws the text as is. Diagram
-   * editing is off while a line is held. `await render()` resolves only when
-   * the diagram shows the text that was passed. No motion yet.
-   *
-   * Written in `render()` itself. Keeps its value when `undefined`. Has no
-   * effect in `RenderMode.Static`, on the first render, or for a paste of two
-   * or more lines.
-   */
-  enableWritingAnimation?: boolean;
-}
-
-type Absent = (config: Config, key: keyof Config) => boolean;
-const isUndefined: Absent = (config, key) => config[key] === undefined;
-const isNullish: Absent = (config, key) => config[key] == null;
-const isFalsy: Absent = (config, key) => !config[key];
-const isKeyMissing: Absent = (config, key) =>
-  !Object.prototype.hasOwnProperty.call(config, key);
-
-type Rule<V> = { onAbsent: "keep" } | { onAbsent: "reset"; default: V };
-
-type Binding<K extends keyof Config> = {
-  key: K;
-  atom: WritableAtom<unknown, [Exclude<Config[K], undefined>], void>;
-  /** `render()` itself, or `doRender()` after the debounce and font load. */
-  appliedIn: "render" | "doRender";
-  /** Decides whether the caller left the option out. */
-  isAbsent: Absent;
-} & Rule<Exclude<Config[K], undefined>>;
-
-type ApplyPhase = Binding<keyof Config>["appliedIn"];
-
-function keep<K extends keyof Config>(
-  key: K,
-  atom: Binding<K>["atom"],
-  appliedIn: ApplyPhase = "doRender",
-  isAbsent: Absent = isUndefined,
-) {
-  return {
-    key,
-    atom,
-    appliedIn,
-    isAbsent,
-    onAbsent: "keep",
-  } as unknown as Binding<keyof Config>;
-}
-
-function reset<K extends keyof Config>(
-  key: K,
-  atom: Binding<K>["atom"],
-  fallback: Exclude<Config[K], undefined>,
-  appliedIn: ApplyPhase = "doRender",
-  isAbsent: Absent = isFalsy,
-) {
-  return {
-    key,
-    atom,
-    appliedIn,
-    isAbsent,
-    onAbsent: "reset",
-    default: fallback,
-  } as unknown as Binding<keyof Config>;
-}
-
+// Optional flags keep their stored value. These writes occur only after a
+// render wins the debounce and font-load race.
+const committedFlags = {
+  enableMultiTheme: enableMultiThemeAtom,
+  enableNumbering: enableNumberingAtom,
+  enableParticipantInsertion: enableParticipantInsertionAtom,
+  enableMessageInsertion: enableMessageInsertionAtom,
+  enableDividerInsertion: enableDividerInsertionAtom,
+  enableParticipantStyleEditing: enableParticipantStyleEditingAtom,
+  enableMessageReorder: enableMessageReorderAtom,
+};
+const flagNames = Object.keys(
+  committedFlags,
+) as (keyof typeof committedFlags)[];
 const noop = () => {};
 
-/**
- * The one place where {@link Config} is copied into the store. Order matters:
- * entries are applied top to bottom, and the theme subscription reads the
- * scoped-theming atom when the theme changes.
- */
-const CONFIG_BINDINGS = [
-  reset("stickyOffset", stickyOffsetAtom, 0, "render", isNullish),
-  keep("theme", themeAtom, "render", isFalsy),
-  keep("palette", paletteAtom, "render", isKeyMissing),
-  reset("enableScopedTheming", enableScopedThemingAtom, false, "render"),
-  reset("mode", modeAtom, RenderMode.Dynamic, "render"),
-  reset("onContentChange", onContentChangeAtom, noop),
-  reset("onThemeChange", onThemeChangeAtom, noop),
-  reset("onEventEmit", onEventEmitAtom, noop),
-  keep("enableMultiTheme", enableMultiThemeAtom),
-  keep("enableNumbering", enableNumberingAtom),
-  keep("enableParticipantInsertion", enableParticipantInsertionAtom),
-  keep("enableMessageInsertion", enableMessageInsertionAtom),
-  keep("enableDividerInsertion", enableDividerInsertionAtom),
-  keep("enableParticipantStyleEditing", enableParticipantStyleEditingAtom),
-  keep("enableMessageReorder", enableMessageReorderAtom),
-  keep("enableWritingAnimation", enableWritingAnimationAtom, "render"),
-];
-
-export interface ParseResult {
-  pass: boolean;
-  errorDetails: ErrorDetail[];
-}
-export interface ErrorDetail {
-  line: number;
-  column: number;
-  msg: string;
+export interface Config
+  extends Omit<PackageConfig, "mode">,
+    Partial<Record<keyof typeof committedFlags, boolean>> {
+  mode?: RenderMode;
+  /** On a completed edit, reports the action and label, never diagram text. */
+  onEventEmit?: (name: string, data: unknown) => void;
+  /** Opt in to the writing gate (ADR 0009). */
+  enableWritingAnimation?: boolean;
 }
 
 interface IZenUml {
@@ -373,7 +194,7 @@ export default class ZenUml implements IZenUml {
     const revision = ++this.revision;
     this._code = code === undefined ? this._code : code;
     this._theme = config?.theme || this._theme;
-    this.applyConfig(config, "render");
+    this.setRenderOptions(config ?? {});
 
     // this.initialRender is used to avoid the first rendering is debounced by setTimeout.
     // The first rendering should be executed immediately. It fixes the issue that causes the blank screen on mermaid live editor.
@@ -402,16 +223,11 @@ export default class ZenUml implements IZenUml {
       return result;
     }
 
-    const run = () => {
-      void this.doRender(config, revision, raw).then(
-        () => {
-          if (revision !== this.revision) return;
-          this.writingGate.committed(raw);
-          this.settleRenders();
-        },
-        (error) => this.failRenders(revision, error),
-      );
-    };
+    const run = () =>
+      this.commitFrame(config, revision, raw, () => {
+        this.writingGate.committed(raw);
+        this.settleRenders();
+      });
     if (this.initialRender) {
       this.initialRender = false;
       run();
@@ -477,27 +293,62 @@ export default class ZenUml implements IZenUml {
     }
     const text = res.text;
     const frameRevision = step === "frame" ? revision : ++this.revision;
-    void this.doRender(config, frameRevision, text).then(
+    this.commitFrame(config, frameRevision, text, () => {
+      gate.committed(text);
+      if (gate.settled) this.settleRenders();
+      else later(res.wait);
+    });
+  }
+
+  private commitFrame(
+    config: Config | undefined,
+    revision: number,
+    text: string,
+    after: () => void,
+  ) {
+    void this.doRender(config, revision, text).then(
       () => {
-        if (frameRevision !== this.revision) return;
-        gate.committed(text);
-        if (gate.settled) this.settleRenders();
-        else later(res.wait);
+        if (revision === this.revision) after();
       },
-      (error) => this.failRenders(frameRevision, error),
+      (error) => this.failRenders(revision, error),
     );
   }
 
-  /** Copies the options of one phase into the store; see CONFIG_BINDINGS. */
-  private applyConfig(config: Config | undefined, phase: ApplyPhase) {
-    const given = config ?? {};
-    for (const binding of CONFIG_BINDINGS) {
-      if (binding.appliedIn !== phase) continue;
-      if (!binding.isAbsent(given, binding.key)) {
-        this.store.set(binding.atom, given[binding.key] as never);
-      } else if (binding.onAbsent === "reset") {
-        this.store.set(binding.atom, binding.default as never);
-      }
+  private setRenderOptions(config: Config) {
+    const store = this.store;
+    store.set(
+      stickyOffsetAtom,
+      config.stickyOffset == null ? 0 : config.stickyOffset,
+    );
+    if (config.theme) store.set(themeAtom, config.theme);
+    if (Object.prototype.hasOwnProperty.call(config, "palette")) {
+      store.set(paletteAtom, config.palette);
+    }
+    // Theme subscribers observe the previous scope, so keep this write after theme.
+    store.set(
+      enableScopedThemingAtom,
+      config.enableScopedTheming ? config.enableScopedTheming : false,
+    );
+    store.set(modeAtom, config.mode ? config.mode : RenderMode.Dynamic);
+    if (config.enableWritingAnimation !== undefined) {
+      store.set(enableWritingAnimationAtom, config.enableWritingAnimation);
+    }
+  }
+
+  private setCommittedOptions(config: Config) {
+    const store = this.store;
+    store.set(
+      onContentChangeAtom,
+      config.onContentChange ? config.onContentChange : noop,
+    );
+    store.set(
+      onThemeChangeAtom,
+      config.onThemeChange ? config.onThemeChange : noop,
+    );
+    store.set(onEventEmitAtom, config.onEventEmit ? config.onEventEmit : noop);
+    for (const name of flagNames) {
+      if (config[name] !== undefined)
+        store.set<boolean, [boolean], void>(committedFlags[name], config[name]);
     }
   }
 
@@ -513,9 +364,9 @@ export default class ZenUml implements IZenUml {
     // Text is measured during render; the face must be available first.
     await ensureDiagramFontsLoaded();
     if (revision !== this.revision) return;
-    const start = getStartTime();
+    const start = performance.now();
     clearCache();
-    this.applyConfig(config, "doRender");
+    this.setCommittedOptions(config ?? {});
     const raw = this._code || "";
     const renderCode = text === raw ? null : text;
     const changed =
@@ -532,14 +383,12 @@ export default class ZenUml implements IZenUml {
       });
     await waitForRenderingReady(this.store, beginRender, revision, changed);
     if (revision === this.revision) {
-      this._lastRenderingCostMilliseconds = calculateCostTime(start);
+      this._lastRenderingCostMilliseconds = performance.now() - start;
     }
   }
 
   calculateDebounceMilliseconds(): number {
-    let debounce = this._lastRenderingCostMilliseconds;
-    if (debounce > 2000) debounce = 2000;
-    return debounce;
+    return Math.min(this._lastRenderingCostMilliseconds, 2000);
   }
 
   get code(): string | undefined {
@@ -550,37 +399,15 @@ export default class ZenUml implements IZenUml {
     return this._theme;
   }
 
-  parse(codeOrText: string): Promise<ParseResult> {
-    return new Promise((resolve) => {
-      try {
-        // Clear any previous errors
-        Parser.ErrorDetails.length = 0;
-        const result = Parser.RootContext(codeOrText);
-        const errors = [...Parser.ErrorDetails];
-        // Clear errors after reading
-        Parser.ErrorDetails.length = 0;
-        if (errors.length > 0 || result === null) {
-          // Return ParseResult indicating failure with structured error info
-          const parseResult: ParseResult = {
-            pass: false,
-            errorDetails: errors,
-          };
-          resolve(parseResult);
-          return;
-        }
-        const parseResult: ParseResult = {
-          pass: true,
-          errorDetails: [],
-        };
-        resolve(parseResult);
-      } catch {
-        const parseResult: ParseResult = {
-          pass: false,
-          errorDetails: [],
-        };
-        resolve(parseResult);
-      }
-    });
+  async parse(codeOrText: string): Promise<ParseResult> {
+    try {
+      Parser.ErrorDetails.length = 0;
+      const root = Parser.RootContext(codeOrText);
+      const errorDetails = Parser.ErrorDetails.splice(0);
+      return { pass: root !== null && errorDetails.length === 0, errorDetails };
+    } catch {
+      return { pass: false, errorDetails: [] };
+    }
   }
 
   /** The document's raw outer-canvas colour, refreshed on every call. */
