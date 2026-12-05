@@ -29,8 +29,7 @@ import { DiagramFrame } from "./components/DiagramFrame/DiagramFrame";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { VERSION } from "./version.ts";
 import Parser from "./parser/index";
-import { WritingGate } from "./writing/WritingGate";
-import { shownOf } from "./writing/shown";
+import { shownOf, WritingGate } from "./writing/WritingGate";
 import colorString from "color-string";
 
 import "./assets/tailwind.css";
