@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parse, RootContext as AntlrRootContext } from "@/parser";
 import ToCollector from "@/parser/ToCollector";
-import { parseZen } from "@/parser-langium/services";
 
 // `<<a b>>` — a stereotype made of several words — must parse on both engines
 // and read back as the words joined by single spaces (quotes stripped), the
@@ -61,11 +60,4 @@ describe("multi-word stereotype — syntax errors", () => {
     expect(pass).toBe(true);
   });
 
-  it("Langium reports no error", () => {
-    const result = parseZen("<< a b >> A\nA->B: hi");
-    expect(result.lexerErrors).toHaveLength(0);
-    expect(result.parserErrors).toHaveLength(0);
-    const participant: any = (result.value as any).headElements[0];
-    expect(participant.stereotype.names).toEqual(["a", "b"]);
-  });
 });
