@@ -17,6 +17,23 @@ const cases = [
   ["blur-message", ".message .editable-span-base", "click", "Blurred", "blur", "A->B: Blurred", true],
 ];
 
+// Share the screenshot contract for both settling and comparing the two
+// bundles. The compositor can alternate a rounded RGB channel by one level.
+// A size change, any alpha change, or a larger RGB delta is still a mismatch.
+function pixelDifference(expected, actual) {
+  const sameSize = expected.width === actual.width && expected.height === actual.height;
+  let differentPixels = 0;
+  if (sameSize) {
+    for (let j = 0; j < expected.data.length; j += 4) {
+      if (
+        [0, 1, 2].some(k => Math.abs(expected.data[j + k] - actual.data[j + k]) > 1) ||
+        expected.data[j + 3] !== actual.data[j + 3]
+      ) differentPixels++;
+    }
+  }
+  return { sameSize, differentPixels };
+}
+
 async function capture(browser, port, name, bundle) {
   const out = [];
   for (const [scenario, selector, input, label, finish, expected, commit] of cases) {
@@ -88,14 +105,18 @@ async function capture(browser, port, name, bundle) {
     const frame = page.locator("#host .frame");
     let previous;
     let screen;
+    let png;
     for (let attempt = 0; attempt < 8; attempt++) {
       screen = await frame.screenshot({ animations: "disabled", caret: "hide" });
-      if (screen.equals(previous ?? Buffer.alloc(0))) break;
+      png = PNG.sync.read(screen);
+      if (previous) {
+        const { sameSize, differentPixels } = pixelDifference(previous, png);
+        if (sameSize && differentPixels === 0) break;
+      }
       assert(attempt < 7, scenario + ": screenshot did not settle");
-      previous = screen;
+      previous = png;
     }
     fs.writeFileSync(path.join(output, scenario + "-" + name + ".png"), screen);
-    const png = PNG.sync.read(screen);
     out.push({ scenario, editing, state, image: { width: png.width, height: png.height,
       hash: require("node:crypto").createHash("sha256").update(png.data).digest("hex") }});
     await page.close();
@@ -109,18 +130,10 @@ async function capture(browser, port, name, bundle) {
   try {
     const a = await capture(browser, server.port, "baseline", url("baseline", "main"));
     const b = await capture(browser, server.port, "candidate", url("candidate", "main"));
-    const images = a.map(({ scenario, image }, i) => {
+    const images = a.map(({ scenario }) => {
       const expected = PNG.sync.read(fs.readFileSync(path.join(output, scenario + "-baseline.png")));
       const actual = PNG.sync.read(fs.readFileSync(path.join(output, scenario + "-candidate.png")));
-      const sameSize = image.width === b[i].image.width && image.height === b[i].image.height;
-      let differentPixels = 0;
-      if (sameSize) for (let j = 0; j < expected.data.length; j += 4) {
-        // Chromium's compositor can round an RGB channel by one level
-        // when a layer is promoted. Alpha and dimensions remain exact.
-        if ([0, 1, 2].some(k => Math.abs(expected.data[j + k] - actual.data[j + k]) > 1)
-          || expected.data[j + 3] !== actual.data[j + 3]) differentPixels++;
-      }
-      return { scenario, sameSize, differentPixels };
+      return { scenario, ...pixelDifference(expected, actual) };
     });
     save("editor", { baseline: a, candidate: b, images });
     const contract = ({ image, ...fields }) => fields;
