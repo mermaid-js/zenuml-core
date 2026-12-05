@@ -54,7 +54,7 @@ async function capture(browser, port, arm, cases) {
 async function captureNoDom() {
   const cases = {
     empty: "",
-    ordinary: "A\nB\nA->B: hi",
+    ordinary: "A\nB\n// note\nA->B: hi",
     creation: "A\nAPI\nA->API.load() {\n  new DB()\n}",
     recovered: extras.bareFinally,
   };

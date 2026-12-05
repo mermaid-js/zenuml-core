@@ -65,13 +65,17 @@ const reply = (
   number: string | undefined,
 ) => ({ fromX, toX, y, label, isReverse, isSelf, number });
 
+// Ordinary comments historically have no fragmentComment own key.
 const note = (
   x: number,
   y: number,
   text: string,
   style: Style,
   fragmentComment?: boolean,
-) => ({ x, y, text, style, fragmentComment });
+) =>
+  fragmentComment === undefined
+    ? { x, y, text, style }
+    : { x, y, text, style, fragmentComment };
 
 export type MessageGeometry = ReturnType<typeof arrow>;
 export type ReturnGeometry = ReturnType<typeof reply>;

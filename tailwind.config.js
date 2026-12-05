@@ -214,6 +214,9 @@ module.exports = {
   important: ".zenuml",
   content: ["./src/**/*.{js,jsx,ts,tsx}", "./index.html"],
   safelist: [
+    // Keep these published utilities after their last in-tree use moved.
+    "!visible",
+    "shrink",
     // add classes from tailwind.css
     "theme-default",
     "theme-mermaid",
