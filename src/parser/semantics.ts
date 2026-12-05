@@ -116,18 +116,17 @@ install(antlr4.ParserRuleContext, {
   },
 
   ClosestAncestorStat() {
-    let current = this;
-    while (current && !(current instanceof P.StatContext)) {
-      current = current.parentCtx;
-    }
-    return current ?? undefined;
+    if (this instanceof P.StatContext) return this;
+    let ctx = this.parentCtx;
+    while (ctx && !(ctx instanceof P.StatContext)) ctx = ctx.parentCtx;
+    return ctx ?? undefined;
   },
 
   /** This context and its ancestors, nearest first, that pass `predicate`. */
   getAncestors(predicate?: (ctx: Ctx) => boolean) {
-    const ancestors: Ctx[] = [];
-    for (let current = this; current; current = current.parentCtx) {
-      if (!predicate || predicate(current)) ancestors.push(current);
+    const ancestors: Ctx[] = !predicate || predicate(this) ? [this] : [];
+    for (let ctx = this.parentCtx; ctx; ctx = ctx.parentCtx) {
+      if (!predicate || predicate(ctx)) ancestors.push(ctx);
     }
     return ancestors;
   },
