@@ -59,7 +59,8 @@
     "build-storybook": "bun run --bun storybook build",
     "worker:dev": "bun run build:site && bun run --bun wrangler dev",
     "worker:deploy": "bun run build:site && bun run --bun wrangler deploy -e production",
-    "worker:deploy:staging": "bun run build:site && bun run --bun wrangler deploy --env staging"
+    "worker:deploy:staging": "bun run build:site && bun run --bun wrangler deploy --env staging",
+    "oracle": "node scripts/oracle/run.mjs"
   },
   "bin": {
     "zenuml": "./dist/cli/zenuml.mjs"
