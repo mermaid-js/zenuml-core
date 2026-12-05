@@ -1,4 +1,5 @@
 import type ZenUml from "./core";
+import { waitUntil } from "./utils";
 import { extractCodeFromURL, processURLCodeParameter } from "./utils/urlParams";
 
 const host = window as Window & { zenUml?: ZenUml };
@@ -36,14 +37,20 @@ function status(tone: keyof typeof statusColor, message: string) {
     setTimeout(() => badge.remove(), 3000);
 }
 
-async function ready() {
-  const start = Date.now();
-  while (host.zenUml === undefined) {
-    if (Date.now() - start > 10_000) throw new Error("ZenUML loading timeout");
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  if (!host.zenUml) throw new Error("ZenUML instance not found");
-  return host.zenUml;
+function ready() {
+  return new Promise<ZenUml>((resolve, reject) =>
+    waitUntil(
+      () => host.zenUml !== undefined,
+      () =>
+        host.zenUml
+          ? resolve(host.zenUml)
+          : reject(new Error("ZenUML instance not found")),
+      {
+        at: Date.now() + 10_000,
+        expire: () => reject(new Error("ZenUML loading timeout")),
+      },
+    ),
+  );
 }
 
 function codeFromUrl() {

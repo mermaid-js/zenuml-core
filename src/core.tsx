@@ -45,7 +45,6 @@ import { clearCache } from "./utils/RenderingCache";
 import { waitForRenderingReady } from "./store/waitForRenderingReady";
 import { createRoot } from "react-dom/client";
 import { StrictMode, useLayoutEffect } from "react";
-import type { PropsWithChildren } from "react";
 import { flushSync } from "react-dom";
 import { createStore, Provider, useAtomValue, useSetAtom } from "jotai";
 import type { Config as PackageConfig } from "../types/index";
@@ -78,12 +77,6 @@ const RenderCommit = () => {
   return null;
 };
 
-const DiagramRoot = ({ children }: PropsWithChildren) => (
-  <div className="zenuml" style={{ display: "inline-block" }}>
-    {children}
-  </div>
-);
-
 // Optional flags keep their stored value. These writes occur only after a
 // render wins the debounce and font-load race.
 const committedFlags = {
@@ -110,19 +103,7 @@ export interface Config
   enableWritingAnimation?: boolean;
 }
 
-interface IZenUml {
-  get code(): string | undefined;
-  get theme(): string | undefined;
-  parse(text: string): Promise<ParseResult>;
-  // Resolve after rendering is finished.
-  render(
-    code: string | undefined,
-    config: Config | undefined,
-  ): Promise<IZenUml>;
-  getSurface(): RenderSurface;
-}
-
-export default class ZenUml implements IZenUml {
+export default class ZenUml {
   static readonly version = VERSION;
   // UMD Compatibility Layer - Support both window.zenuml and window.zenuml.default
   // The problem was introduced at commit 4c46879f when we remove the named export VueSequence
@@ -139,7 +120,7 @@ export default class ZenUml implements IZenUml {
   private initialRender = true;
   private revision = 0;
   private pendingRenders: {
-    resolve: (value: IZenUml) => void;
+    resolve: (value: ZenUml) => void;
     reject: (reason: unknown) => void;
   }[] = [];
   /** ADR 0009: the gate's state. `_currentTimeout` stays the one timer. */
@@ -167,17 +148,13 @@ export default class ZenUml implements IZenUml {
     createRoot(this.el).render(
       <StrictMode>
         <Provider store={this.store}>
-          {/* IMPORTANT: The .zenuml class here works with Tailwind's important: ".zenuml" configuration.
-              With this setup, Tailwind generates selectors like ".zenuml .bg-skin-canvas" instead of
-              just ".bg-skin-canvas". This means all Tailwind utilities used in child components
-              (like DiagramFrame) will only work when they are descendants of an element with the
-              .zenuml class. This provides scoped styling for the ZenUML library. */}
-          <DiagramRoot>
+          {/* Tailwind utilities are scoped to descendants of .zenuml. */}
+          <div className="zenuml" style={{ display: "inline-block" }}>
             <RenderCommit />
             <ErrorBoundary>
               {naked ? <SeqDiagram /> : <DiagramFrame />}
             </ErrorBoundary>
-          </DiagramRoot>
+          </div>
         </Provider>
       </StrictMode>,
     );
@@ -186,7 +163,7 @@ export default class ZenUml implements IZenUml {
   render(
     code: string | undefined,
     config: Config | undefined,
-  ): Promise<IZenUml> {
+  ): Promise<ZenUml> {
     if (this._currentTimeout) {
       clearTimeout(this._currentTimeout);
       this._currentTimeout = undefined;
@@ -196,46 +173,33 @@ export default class ZenUml implements IZenUml {
     this._theme = config?.theme || this._theme;
     this.setRenderOptions(config ?? {});
 
-    // this.initialRender is used to avoid the first rendering is debounced by setTimeout.
-    // The first rendering should be executed immediately. It fixes the issue that causes the blank screen on mermaid live editor.
-    const result = new Promise<IZenUml>((resolve, reject) => {
+    const result = new Promise<ZenUml>((resolve, reject) => {
       this.pendingRenders.push({ resolve, reject });
     });
 
-    // ADR 0009: the gate sees every call, before the debounce merges them.
+    // ADR 0009: the gate sees calls before the debounce merges them.
     const raw = this._code || "";
+    const gate = this.writingGate;
     let gated =
       this.store.get(enableWritingAnimationAtom) &&
       this.store.get(modeAtom) === RenderMode.Dynamic &&
       !this.initialRender &&
       code !== undefined;
     if (gated) {
-      this.writingGate.input(raw, performance.now());
-      gated = !this.writingGate.bulk;
+      gate.input(raw, performance.now());
+      gated = !gate.bulk;
     }
-    if (!gated) this.writingGate.reset(raw);
+    if (!gated) gate.reset(raw);
 
-    if (gated) {
-      this._currentTimeout = setTimeout(
-        () => this.writingStep("frame", config, revision),
-        this.calculateDebounceMilliseconds(),
-      );
-      return result;
-    }
-
-    const run = () =>
-      this.commitFrame(config, revision, raw, () => {
-        this.writingGate.committed(raw);
-        this.settleRenders();
-      });
+    const run = gated
+      ? () => this.writingStep("frame", config, revision)
+      : () => this.commitFrame(config, revision, raw);
     if (this.initialRender) {
+      // Mermaid hosts need a committed first frame without the debounce.
       this.initialRender = false;
       run();
     } else {
-      this._currentTimeout = setTimeout(
-        run,
-        this.calculateDebounceMilliseconds(),
-      );
+      this.schedule(run, this.calculateDebounceMilliseconds());
     }
     return result;
   }
@@ -251,13 +215,8 @@ export default class ZenUml implements IZenUml {
     this.store.set(writingMotionAtom, motion);
   }
 
-  private settleRenders() {
-    for (const pending of this.pendingRenders.splice(0)) pending.resolve(this);
-  }
-
-  private failRenders(revision: number, error: unknown) {
-    if (revision !== this.revision) return;
-    for (const pending of this.pendingRenders.splice(0)) pending.reject(error);
+  private schedule(run: () => void, delay: number) {
+    this._currentTimeout = setTimeout(run, delay);
   }
 
   /**
@@ -280,37 +239,45 @@ export default class ZenUml implements IZenUml {
         : gate.lossExpired(now)
           ? gate.force(now)
           : gate.settle(now);
-    const later = (wait: number | null) => {
-      const at = Math.min(wait === null ? Infinity : now + wait, gate.idleAt);
-      this._currentTimeout = setTimeout(
+    const later = () => {
+      const at = Math.min(
+        res.wait === null ? Infinity : now + res.wait,
+        gate.idleAt,
+      );
+      this.schedule(
         () => this.writingStep("settle", config, this.revision),
         Math.max(0, at - now),
       );
     };
     if (res.text === null) {
-      later(res.wait);
+      later();
       return;
     }
-    const text = res.text;
     const frameRevision = step === "frame" ? revision : ++this.revision;
-    this.commitFrame(config, frameRevision, text, () => {
-      gate.committed(text);
-      if (gate.settled) this.settleRenders();
-      else later(res.wait);
-    });
+    this.commitFrame(config, frameRevision, res.text, later);
   }
 
   private commitFrame(
     config: Config | undefined,
     revision: number,
     text: string,
-    after: () => void,
+    later?: () => void,
   ) {
     void this.doRender(config, revision, text).then(
       () => {
-        if (revision === this.revision) after();
+        if (revision !== this.revision) return;
+        this.writingGate.committed(text);
+        if (later && !this.writingGate.settled) later();
+        else
+          for (const pending of this.pendingRenders.splice(0))
+            pending.resolve(this);
       },
-      (error) => this.failRenders(revision, error),
+      (error) => {
+        if (revision === this.revision) {
+          for (const pending of this.pendingRenders.splice(0))
+            pending.reject(error);
+        }
+      },
     );
   }
 
