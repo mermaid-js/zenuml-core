@@ -32,3 +32,9 @@ class CoreScopeTest(unittest.TestCase):
             counter.line_breakdown("src/icon.svg", b"<svg>\n<!-- comment -->\n</svg>"),
             (3, 2, 1, 0),
         )
+
+    def test_comment_only_lines_inside_html_and_jsx(self):
+        html = b"<script>\n// why\ndoWork();\n</script>\n<style>\n/* why */\n</style>\n"
+        jsx = b"<div>\n  {/* why\n     still why */}\n  <span>Visible</span>\n</div>\n"
+        self.assertEqual(counter.line_breakdown("index.html", html), (7, 5, 2, 0))
+        self.assertEqual(counter.line_breakdown("src/View.tsx", jsx), (5, 3, 2, 0))
