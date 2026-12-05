@@ -69,7 +69,10 @@ function analyse(doc: TextDocument) {
   };
   const range = (node: Ctx): Range => {
     const [from, to] = offsets(node);
-    return { start: positionAt(from), end: positionAt(to) };
+    // Some parser newline tokens stop after CR. A protocol range cannot
+    // end between the two code units of a physical CRLF.
+    const end = text[to - 1] === "\r" && text[to] === "\n" ? to + 1 : to;
+    return { start: positionAt(from), end: positionAt(end) };
   };
   const named: { ctx: Ctx; name: Ctx; symbol: DocumentSymbol }[] = [];
   const folds: Range[] = [];

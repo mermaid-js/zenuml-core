@@ -129,6 +129,17 @@ describe("incremental documents", () => {
 });
 
 describe("ZenUML LSP", () => {
+  test("CRLF diagnostic spans cover the same physical line break as LF", async () => {
+    const source = "[:red:] Alert\n[rocket] Normal\nAlert->Normal.notify()";
+    const lf = (await open(source)).diagnostics;
+    const crlf = (await open(source.replaceAll("\n", "\r\n"))).diagnostics;
+    expect(crlf.map(({ range }) => range)).toEqual(lf.map(({ range }) => range));
+    expect(crlf.some(({ message }) => message.includes("\r"))).toBe(true);
+    expect(crlf).toContainEqual(expect.objectContaining({
+      range: { start: { character: 13, line: 0 }, end: { character: 0, line: 1 } },
+    }));
+  });
+
   test("serializes positions in the baseline character-then-line order", async () => {
     const { at } = await open("A->|B: hi");
     const result = await client.sendRequest("textDocument/prepareRename", at);
