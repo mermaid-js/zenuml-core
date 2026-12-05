@@ -12,59 +12,60 @@ type TransformMessageTypeInput = {
   signature?: string;
 };
 
-export function transformMessageType({
-  line,
-  currentType,
-  targetType,
-  source,
-  target,
-  signature,
-}: TransformMessageTypeInput): string | null {
-  if (currentType === targetType || /\{\s*$/.test(line) || !target) return null;
+function statement(body: string, input: TransformMessageTypeInput) {
+  const {
+    currentType: from,
+    targetType: to,
+    source,
+    target,
+    signature,
+  } = input;
+  if (from === to || !target) return null;
   const caller = source && source !== "_STARTER_" ? source : "";
-  const indent = indentOf(line);
-  const suffix = line.endsWith(";") ? ";" : "";
-  const body = line.slice(indent.length, line.length - suffix.length);
-  const emit = (statement: string) => indent + statement + suffix;
-
-  if (currentType === "sync") {
-    if (!signature) return null;
-    if (targetType === "creation") return emit(`new ${target}(${signature})`);
-    if (targetType === "async") {
-      const prefix = caller ? `${caller}->${target}` : target;
-      return emit(`${prefix}: ${signature}`);
-    }
-    return caller ? emit(`${caller}-->${target}: ${signature}`) : null;
+  const arrow = to === "return" ? "-->" : "->";
+  if (from === "sync") {
+    if (!signature || (to === "return" && !caller)) return null;
+    if (to === "creation") return `new ${target}(${signature})`;
+    return `${caller ? caller + arrow : ""}${target}: ${signature}`;
   }
 
-  if (currentType === "creation" && targetType === "sync") {
+  if (from === "creation" && to === "sync") {
     const creation = /^new\s+(\w+)\s*\(([^)]*)\)$/.exec(body);
     const name = creation?.[2].trim();
     return caller && creation && name && /^\w+$/.test(name)
-      ? emit(`${caller}->${creation[1]}.${name}()`)
+      ? `${caller}->${creation[1]}.${name}()`
       : null;
   }
 
   const message = /^(.*?)\s*(?:-->|->)\s*(.*?)\s*:(.*)$/.exec(body);
   if (!message) return null;
-  const [, from, to, content] = message;
-  const sender = from.trim();
-  const recipient = to.trim();
-
-  if (targetType === "sync") {
-    const text = content.trim();
-    const method = text.replace(/\(.*\)$/, "");
-    if (!method || /\s/.test(method)) return null;
-    const prefix = sender ? `${sender}->${recipient}` : recipient;
-    return emit(`${prefix}.${text.endsWith(")") ? text : text + "()"}`);
+  const [, sender, recipient, content] = message;
+  if (to !== "sync") {
+    return caller
+      ? `${sender.trim()}${arrow}${recipient.trim()}:${content}`
+      : null;
   }
-
-  if (!caller) return null;
-  const arrow = targetType === "return" ? "-->" : "->";
-  return emit(`${sender}${arrow}${recipient}:${content}`);
+  const text = content.trim();
+  const method = text.replace(/\(.*\)$/, "");
+  if (!method || /\s/.test(method)) return null;
+  const prefix = sender.trim() ? sender.trim() + arrow : "";
+  return `${prefix}${recipient.trim()}.${text.endsWith(")") ? text : text + "()"}`;
 }
 
-/** Re-type one line, returning the new document and the new label selection. */
+export function transformMessageType(
+  input: TransformMessageTypeInput,
+): string | null {
+  const { line } = input;
+  if (/\{\s*$/.test(line)) return null;
+  const indent = indentOf(line);
+  const suffix = line.endsWith(";") ? ";" : "";
+  const next = statement(
+    line.slice(indent.length, line.length - suffix.length),
+    input,
+  );
+  return next === null ? null : indent + next + suffix;
+}
+
 export function retypeMessageInDsl({
   code,
   lineHead,

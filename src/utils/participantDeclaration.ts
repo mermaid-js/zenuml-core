@@ -1,5 +1,10 @@
 export const PLAIN_PARTICIPANT_ID = /^[\p{L}_][\p{L}\p{Nd}_]*$/u;
 
+export const quoteName = (name: string) => `"${name.replace(/"/g, "")}"`;
+
+export const spellName = (name: string, quoted = false) =>
+  !quoted && PLAIN_PARTICIPANT_ID.test(name) ? name : quoteName(name);
+
 export type ParticipantDeclaration = {
   name: string;
   type?: string;

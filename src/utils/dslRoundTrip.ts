@@ -1,31 +1,10 @@
 import { parse } from "@/parser";
+import { applyDslEdits, type Range } from "./dslEdits";
 
-// Shared pieces of the "edit the DSL, re-parse, read it back" check used by
-// the participant rename and style transforms.
-
-export const squash = (text: string | undefined | null): string =>
+export const squash = (text: string | undefined | null) =>
   (text ?? "").replace(/\s+/g, "");
 
-/** Declaration attributes both transforms must preserve. `name` is left out
- * because a rename changes it on purpose; callers that keep the name add it. */
-export const DECLARATION_KEYS = [
-  "type",
-  "stereotype",
-  "emoji",
-  "width",
-  "label",
-  "color",
-] as const;
-
-export const sameDeclaration = <
-  K extends string = (typeof DECLARATION_KEYS)[number],
->(
-  a: Partial<Record<K, string | null | undefined>>,
-  b: Partial<Record<K, string | null | undefined>>,
-  keys: readonly K[] = DECLARATION_KEYS as unknown as readonly K[],
-): boolean => keys.every((key) => squash(a[key]) === squash(b[key]));
-
-export const safeParse = (code: string) => {
+const safeParse = (code: string) => {
   try {
     return parse(code);
   } catch {
@@ -33,16 +12,30 @@ export const safeParse = (code: string) => {
   }
 };
 
-type ParseStatus = Pick<ReturnType<typeof parse>, "pass" | "errorDetails">;
-
-/**
- * A clean base must stay clean; a broken base may not gain errors. A base that
- * could not be parsed at all (`null`) accepts only an error-free result.
- */
-export const parseNotWorse = (
-  base: ParseStatus | null,
-  next: ParseStatus,
-): boolean =>
-  base?.pass
-    ? next.pass
-    : next.errorDetails.length <= (base?.errorDetails.length ?? 0);
+/** A repaired or incomplete document may be edited without adding errors. */
+export function checkedDslEdit<T>(
+  code: string,
+  positions: Iterable<Range>,
+  spellings: Iterable<string>,
+  read: (
+    root: ReturnType<typeof parse>["rootContext"],
+    sound: boolean,
+  ) => T | null,
+) {
+  const base = safeParse(code);
+  for (const spelling of spellings) {
+    const edits = Array.from(positions, (position) => ({
+      position,
+      text: spelling,
+    }));
+    const candidate = applyDslEdits(code, edits);
+    const next = safeParse(candidate);
+    if (!next) continue;
+    const sound = base?.pass
+      ? next.pass
+      : next.errorDetails.length <= (base?.errorDetails.length ?? 0);
+    const value = read(next.rootContext, sound);
+    if (value !== null && sound) return { code: candidate, value };
+  }
+  return null;
+}

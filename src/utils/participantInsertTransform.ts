@@ -1,6 +1,6 @@
-import { replaceDslRange } from "./dslEdits";
+import { lineBreaks, replaceDslRange, tokenRange } from "./dslEdits";
 import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
-import { specialCharRegex } from "@/utils/messageNormalizers";
+import { syncMessageNormalizer } from "./messageNormalizers";
 import {
   type ParticipantDeclaration,
   printParticipantDeclaration,
@@ -21,56 +21,8 @@ type InsertParticipantInput = {
   insertIndex: number;
   name: string;
   type: ParticipantInsertType;
-  /** Style an already inferred participant while materializing the header. */
   materializeExisting?: boolean;
   color?: string | null;
-};
-
-const normalizeName = (text: string) => {
-  let next = text.trim().replace(/\s+/g, " ");
-  if (specialCharRegex.test(next)) {
-    next = next.replace(/"/g, "");
-    next = `"${next}"`;
-    specialCharRegex.lastIndex = 0;
-  }
-  return next;
-};
-
-const buildParticipantLines = (
-  rootContext: any,
-  insertIndex: number,
-  name: string,
-  type: ParticipantInsertType,
-  materializeExisting: boolean,
-  color?: string | null,
-) => {
-  const current: Omit<ParticipantDeclaration, "width">[] = OrderedParticipants(
-    rootContext,
-  ).filter((participant) => participant.name !== _STARTER_);
-
-  const style = {
-    type: type === "default" ? undefined : type,
-    color: color ?? undefined,
-  };
-  if (materializeExisting) {
-    const index = current.findIndex((participant) => participant.name === name);
-    if (index >= 0) current[index] = { ...current[index], ...style };
-  } else {
-    current.splice(insertIndex, 0, { name, ...style });
-  }
-
-  return current
-    .map(({ name, label, type, stereotype, color, emoji }) =>
-      printParticipantDeclaration({
-        type,
-        stereotype,
-        color,
-        emoji,
-        name: normalizeName(name),
-        label: label && label !== name ? normalizeName(label) : undefined,
-      }),
-    )
-    .join("\n");
 };
 
 export const insertParticipantIntoDsl = ({
@@ -82,38 +34,44 @@ export const insertParticipantIntoDsl = ({
   materializeExisting = false,
   color,
 }: InsertParticipantInput) => {
-  const participantLines = buildParticipantLines(
-    rootContext,
-    insertIndex,
-    name,
-    type,
-    materializeExisting,
-    color,
-  );
-  const head = rootContext?.head?.();
-  const block = rootContext?.block?.();
-  const title = rootContext?.title?.();
-
-  if (head) {
-    const headStart = head.start.start;
-    const headEnd = head.stop.stop + 1;
-    const starter = head.starterExp?.();
-    const starterText = starter
-      ? code.slice(starter.start.start, starter.stop.stop + 1)
-      : "";
-    const nextHead = starterText
-      ? `${participantLines}\n${starterText}`
-      : participantLines;
-    return replaceDslRange(code, headStart, headEnd, nextHead);
+  const participants: Omit<ParticipantDeclaration, "width">[] =
+    OrderedParticipants(rootContext).filter(
+      (person) => person.name !== _STARTER_,
+    );
+  const style = {
+    type: type === "default" ? undefined : type,
+    color: color ?? undefined,
+  };
+  if (materializeExisting) {
+    const index = participants.findIndex((person) => person.name === name);
+    if (index >= 0) participants[index] = { ...participants[index], ...style };
+  } else {
+    participants.splice(insertIndex, 0, { name, ...style });
   }
 
-  const insertionPoint = block
-    ? block.start.start
-    : title
-      ? title.stop.stop + 1
-      : 0;
-  const prefix = code.slice(0, insertionPoint);
-  const suffix = code.slice(insertionPoint);
-  const separator = prefix.length > 0 && !prefix.endsWith("\n") ? "\n" : "";
-  return `${prefix}${separator}${participantLines}\n${suffix}`;
+  const printName = (name: string) => syncMessageNormalizer(name.trim());
+  const lines = participants
+    .map(({ name, label, type, stereotype, color, emoji }) =>
+      printParticipantDeclaration({
+        type,
+        stereotype,
+        color,
+        emoji,
+        name: printName(name),
+        label: label && label !== name ? printName(label) : undefined,
+      }),
+    )
+    .join("\n");
+  const head = rootContext?.head?.();
+  if (head) {
+    const starter = head.starterExp?.();
+    const suffix = starter ? "\n" + code.slice(...tokenRange(starter)) : "";
+    return replaceDslRange(code, ...tokenRange(head), lines + suffix);
+  }
+
+  const block = rootContext?.block?.();
+  const title = rootContext?.title?.();
+  const offset = block?.start.start ?? (title ? tokenRange(title)[1] : 0);
+  const [before] = lineBreaks(code, offset, "");
+  return replaceDslRange(code, offset, offset, before + lines + "\n");
 };

@@ -1,6 +1,6 @@
-import { getLineHead, getLineTail, indentOf } from "./StringUtil";
-import { replaceDslRange } from "./dslEdits";
-import { insertStatementLine, withInsertedLabel } from "./insertStatementLine";
+import { indentOf } from "./StringUtil";
+import { editWithLabel, lineRange } from "./dslEdits";
+import { insertStatementLine } from "./insertStatementLine";
 
 type InsertMessageInput = {
   code: string;
@@ -12,8 +12,7 @@ type InsertMessageInput = {
   insertIndex: number;
 };
 
-const quoteParticipantIfNecessary = (name: string) =>
-  name.includes(" ") ? `"${name}"` : name;
+const spell = (name: string) => (name.includes(" ") ? `"${name}"` : name);
 
 export const insertMessageInDsl = ({
   code,
@@ -24,31 +23,27 @@ export const insertMessageInDsl = ({
   hostContext,
   insertIndex,
 }: InsertMessageInput) => {
-  const prefix = `${quoteParticipantIfNecessary(from)}->${quoteParticipantIfNecessary(to)}.`;
-  const resolvedBlockContext =
-    blockContext ?? hostContext?.braceBlock?.()?.block?.();
-
-  if (!resolvedBlockContext && hostContext) {
-    const lineStart = getLineHead(code, hostContext.start.start);
-    const lineEnd = getLineTail(code, hostContext.stop.stop);
-    const originalLine = code.slice(lineStart, lineEnd).replace(/\n$/, "");
-    const indent = indentOf(originalLine);
-    const trimmedLine = originalLine.trimStart();
-    const innerIndent = `${indent}  `;
-    const trailingNewline =
-      lineEnd > 0 && code[lineEnd - 1] === "\n" ? "\n" : "";
-    const beforeLabel = `${indent}${trimmedLine} {\n${innerIndent}${prefix}`;
-    const replacement = `${beforeLabel}${signature}\n${indent}}${trailingNewline}`;
-    return withInsertedLabel(
-      replaceDslRange(code, lineStart, lineEnd, replacement),
-      lineStart + beforeLabel.length,
+  const prefix = `${spell(from)}->${spell(to)}.`;
+  const block = blockContext ?? hostContext?.braceBlock?.()?.block?.();
+  if (!block && hostContext) {
+    const range = lineRange(code, [
+      hostContext.start.start,
+      hostContext.stop.stop,
+    ]);
+    const original = code.slice(...range);
+    const indent = indentOf(original.replace(/\n$/, ""));
+    const tail = original.endsWith("\n") ? "\n" : "";
+    return editWithLabel(
+      code,
+      range,
+      `${indent}${original.replace(/\n$/, "").trimStart()} {\n${indent}  ${prefix}`,
       signature,
+      `\n${indent}}${tail}`,
     );
   }
-
   return insertStatementLine(
     code,
-    resolvedBlockContext?.stat?.() || [],
+    block?.stat?.() || [],
     insertIndex,
     prefix,
     signature,
