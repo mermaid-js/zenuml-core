@@ -1,11 +1,11 @@
 import antlr4 from "antlr4";
 import { default as sequenceParser } from "../generated-parser/sequenceParser";
-import { repairIncompleteCalls } from "./repairIncompleteCalls";
 import {
   readDotColonAsArrow,
   readInAsName,
+  repairIncompleteCalls,
   repairLooseTokens,
-} from "./repairLooseTokens";
+} from "./tokenRepairs";
 import { HeaderRecoveringLexer } from "./HeaderRecoveringLexer";
 import ToCollector from "./ToCollector";
 import "./semantics";

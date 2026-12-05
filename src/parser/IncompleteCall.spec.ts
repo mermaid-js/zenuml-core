@@ -4,7 +4,7 @@ import { CASES } from "../../e2e/data/compare-cases.js";
 import sequenceLexer from "../generated-parser/sequenceLexer";
 import sequenceParser from "../generated-parser/sequenceParser";
 import { parse, RootContext } from "@/parser";
-import { repairIncompleteCalls } from "./repairIncompleteCalls";
+import { repairIncompleteCalls } from "./tokenRepairs";
 import { TREE_CORPUS } from "../../test/unit/parity/tree-corpus";
 
 /** `[owner, label]` of each statement, in document order. */
