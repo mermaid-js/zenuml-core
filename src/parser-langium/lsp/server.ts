@@ -6,6 +6,7 @@ import {
   TextDocuments,
   DidChangeWatchedFilesNotification,
   FileChangeType,
+  ResponseError,
   type Connection,
   type TextDocumentPositionParams,
   type Range,
@@ -51,20 +52,6 @@ function offsets(node: Ctx): [number, number] {
   return [first.start, Math.max(first.start, (last?.stop ?? -1) + 1)];
 }
 
-// Editors built against the Langium server read every `\r` and every `\n` as a
-// line break, so a CRLF line counts twice in the ranges the server sends.
-function positionAt(text: string, offset: number) {
-  const before = text.slice(0, offset);
-  const lineStart = Math.max(
-    before.lastIndexOf("\n"),
-    before.lastIndexOf("\r"),
-  );
-  return {
-    character: offset - lineStart - 1,
-    line: before.split(/\r|\n/).length - 1,
-  };
-}
-
 interface DocumentSymbol {
   kind: 8;
   name: string;
@@ -78,7 +65,7 @@ function analyse(doc: TextDocument) {
   const { rootContext, errorDetails } = parse(text);
   const range = (node: Ctx): Range => {
     const [from, to] = offsets(node);
-    return { start: positionAt(text, from), end: positionAt(text, to) };
+    return { start: doc.positionAt(from), end: doc.positionAt(to) };
   };
   const named: { ctx: Ctx; name: Ctx; symbol: DocumentSymbol }[] = [];
   const folds: Range[] = [];
@@ -233,15 +220,26 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
       cache.set(doc, (entry = [doc.version, analyse(doc)]));
     return { doc, ...entry[1] };
   };
-  // The name under the cursor, or just before it as an editor reads a word end.
+  const documentAnalysis = (uri: string) => {
+    const result = analysis(uri);
+    if (!result)
+      throw new ResponseError(-32802, `No document found for URI: ${uri}`);
+    return result;
+  };
+  // Navigation may select the preceding name at its right edge. Hover uses
+  // the actual token under the cursor, including when that token is punctuation.
   const nameAt = (
     uri: string,
     position: { line: number; character: number },
+    includeWordEnd = true,
   ) => {
-    const found = analysis(uri);
-    if (!found) return undefined;
+    const found = documentAnalysis(uri);
     let offset = found.doc.offsetAt(position);
-    if (offset > 0 && !/[\w\p{L}]/u.test(found.doc.getText().charAt(offset)))
+    if (
+      includeWordEnd &&
+      offset > 0 &&
+      !/[\w\p{L}]/u.test(found.doc.getText().charAt(offset))
+    )
       offset--;
     return found.named.find(({ name }) => {
       const [from, to] = offsets(name);
@@ -328,6 +326,8 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
     });
   });
   documents.onDidChangeContent(({ document }) => {
+    // Langium replaces the old index record, moving this document to the end.
+    indexed.delete(document.uri);
     indexed.set(document.uri, document);
     connection.sendDiagnostics({
       uri: document.uri,
@@ -335,7 +335,7 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
     });
   });
   connection.onCompletion(({ textDocument }) => ({
-    items: participantNames(analysis(textDocument.uri)?.named ?? []).map(
+    items: participantNames(documentAnalysis(textDocument.uri).named).map(
       (name) => ({
         label: name,
         kind: 6,
@@ -346,15 +346,15 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
     isIncomplete: true,
   }));
   connection.onHover(({ textDocument, position }) => {
-    const found = nameAt(textDocument.uri, position);
+    const found = nameAt(textDocument.uri, position, false);
     const value = found && hoverText(found);
     return value ? { contents: { kind: "markdown", value } } : null;
   });
   connection.onDocumentSymbol(
-    ({ textDocument }) => analysis(textDocument.uri)?.symbols ?? [],
+    ({ textDocument }) => documentAnalysis(textDocument.uri).symbols,
   );
   connection.onFoldingRanges(({ textDocument }) =>
-    (analysis(textDocument.uri)?.folds ?? []).map(({ start, end }) => ({
+    documentAnalysis(textDocument.uri).folds.map(({ start, end }) => ({
       startLine: start.line,
       endLine: end.line,
       startCharacter: start.character,

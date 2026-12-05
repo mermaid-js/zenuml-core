@@ -177,6 +177,75 @@ describe("ZenUML LSP", () => {
     });
   });
 
+  test("requests for a missing document return the baseline protocol error", async () => {
+    const uri = "file:///not-open.zenuml";
+    const at = { textDocument: { uri }, position: { line: 0, character: 0 } };
+    for (const method of [
+      "textDocument/documentSymbol",
+      "textDocument/hover",
+    ]) {
+      await expect(client.sendRequest(method, at)).rejects.toMatchObject({
+        code: -32802,
+        message: `No document found for URI: ${uri}`,
+      });
+    }
+  });
+
+  test("hover stops at the end of an identifier before punctuation", async () => {
+    const { at } = await open("A\nB\nA->B|.call(x)");
+    expect(await client.sendRequest("textDocument/hover", at)).toBeNull();
+    expect(
+      await client.sendRequest("textDocument/hover", {
+        ...at,
+        position: { line: 2, character: 3 },
+      }),
+    ).toEqual({ contents: { kind: "markdown", value: "**Participant** `B`" } });
+  });
+
+  test("updating a document moves its workspace symbols to the end", async () => {
+    const first = await open("QueuedFirst\nB\nQueuedFirst->B: hi");
+    const second = await open("QueuedSecond\nB\nQueuedSecond->B: hi");
+    const ready = new Promise<any[]>((resolve) =>
+      diagnostics.set(first.at.textDocument.uri, resolve),
+    );
+    client.sendNotification("textDocument/didChange", {
+      textDocument: { ...first.at.textDocument, version: 2 },
+      contentChanges: [
+        {
+          range: {
+            start: { line: 0, character: 6 },
+            end: { line: 0, character: 11 },
+          },
+          text: "Edited",
+        },
+      ],
+    });
+    await ready;
+    const symbols: any[] = await client.sendRequest("workspace/symbol", {
+      query: "",
+    });
+    const target = [first.at.textDocument.uri, second.at.textDocument.uri];
+    expect([
+      ...new Set(
+        symbols
+          .map((s) => s.location.uri)
+          .filter((uri) => target.includes(uri)),
+      ),
+    ]).toEqual([...target].reverse());
+  });
+
+  test("CRLF folds stay inside the physical document", async () => {
+    const { at } = await open("1.2\r\nB\r\n1.2->B: hello");
+    const folds: { startLine: number; endLine: number }[] =
+      await client.sendRequest("textDocument/foldingRange", {
+        textDocument: at.textDocument,
+      });
+    for (const fold of folds) {
+      expect(fold.startLine).toBeGreaterThanOrEqual(0);
+      expect(fold.endLine).toBeLessThan(3);
+    }
+  });
+
   test("symbols, folding and definition follow the names and blocks", async () => {
     const { at } = await open("|A\nB\nA.run() {\n  B.find()\n}");
     const doc = { textDocument: at.textDocument };

@@ -29,12 +29,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           }
         },
         "message": "mismatched input '/' expecting <EOF>",
@@ -75,12 +75,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           }
         },
         "message": "mismatched input 'else' expecting <EOF>",
@@ -88,6 +88,188 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 6,
+    "lexical": false,
+    "source": "title Hello\r\nA->B: hello\r\n",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 6,
+    "lexical": false,
+    "source": "title Hello\r\nA->B: hello\r\n",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case6.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case6.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
       }
     ]
   },
@@ -121,12 +303,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 12,
-            "line": 4
+            "line": 4,
+            "character": 12
           },
           "end": {
-            "character": 12,
-            "line": 4
+            "line": 4,
+            "character": 12
           }
         },
         "message": "mismatched input '<EOF>' expecting '}'",
@@ -148,12 +330,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud801' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -166,12 +348,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -184,12 +366,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\n\ud801'",
@@ -202,12 +384,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\n\ud801\udc00'",
@@ -374,22 +556,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -398,22 +580,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "selectionRange": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         }
       }
@@ -430,12 +612,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud801' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -448,12 +630,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -466,12 +648,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 4
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\r\\n\ud801'",
@@ -484,12 +666,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 4
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\r\\n\ud801\udc00'",
@@ -656,22 +838,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -679,6 +861,37 @@
         "kind": 8,
         "name": "B",
         "range": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 13,
+    "lexical": true,
+    "source": "\ud801\udc00\r\nB\r\n\ud801\udc00->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case13.zenuml",
+        "targetRange": {
           "start": {
             "character": 4,
             "line": 4
@@ -688,7 +901,17 @@
             "line": 4
           }
         },
-        "selectionRange": {
+        "targetSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
           "start": {
             "character": 4,
             "line": 4
@@ -699,26 +922,40 @@
           }
         }
       }
-    ]
-  },
-  {
-    "case": 13,
-    "lexical": true,
-    "source": "\ud801\udc00\r\nB\r\n\ud801\udc00->B: hello",
-    "field": "fold",
-    "baseline": [],
+    ],
     "candidate": [
       {
-        "startLine": 2,
-        "endLine": 4,
-        "startCharacter": 0,
-        "endCharacter": 12
-      },
-      {
-        "startLine": 2,
-        "endLine": 4,
-        "startCharacter": 0,
-        "endCharacter": 12
+        "targetUri": "file:///case13.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
       }
     ]
   },
@@ -733,12 +970,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud801' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -751,12 +988,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -769,12 +1006,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\r\ud801'",
@@ -787,12 +1024,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\r\ud801\udc00'",
@@ -959,22 +1196,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -983,22 +1220,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "selectionRange": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         }
       }
@@ -1057,12 +1294,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud835' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -1075,12 +1312,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\udcd0' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -1093,12 +1330,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\n\ud835'",
@@ -1111,12 +1348,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\n\ud835\udcd0'",
@@ -1283,22 +1520,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -1307,22 +1544,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "selectionRange": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         }
       }
@@ -1339,12 +1576,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud835' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -1357,12 +1594,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\udcd0' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -1375,12 +1612,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 4
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\r\\n\ud835'",
@@ -1393,12 +1630,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 4
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\r\\n\ud835\udcd0'",
@@ -1565,22 +1802,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -1588,6 +1825,37 @@
         "kind": 8,
         "name": "B",
         "range": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 16,
+    "lexical": true,
+    "source": "\ud835\udcd0\r\nB\r\n\ud835\udcd0->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case16.zenuml",
+        "targetRange": {
           "start": {
             "character": 4,
             "line": 4
@@ -1597,7 +1865,17 @@
             "line": 4
           }
         },
-        "selectionRange": {
+        "targetSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
           "start": {
             "character": 4,
             "line": 4
@@ -1608,26 +1886,40 @@
           }
         }
       }
-    ]
-  },
-  {
-    "case": 16,
-    "lexical": true,
-    "source": "\ud835\udcd0\r\nB\r\n\ud835\udcd0->B: hello",
-    "field": "fold",
-    "baseline": [],
+    ],
     "candidate": [
       {
-        "startLine": 2,
-        "endLine": 4,
-        "startCharacter": 0,
-        "endCharacter": 12
-      },
-      {
-        "startLine": 2,
-        "endLine": 4,
-        "startCharacter": 0,
-        "endCharacter": 12
+        "targetUri": "file:///case16.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
       }
     ]
   },
@@ -1642,12 +1934,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud835' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -1660,12 +1952,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\udcd0' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -1678,12 +1970,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\r\ud835'",
@@ -1696,12 +1988,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\r\ud835\udcd0'",
@@ -1868,22 +2160,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -1892,22 +2184,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "selectionRange": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         }
       }
@@ -2039,12 +2331,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud83d' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -2057,12 +2349,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\uddff' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -2075,12 +2367,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\n\ud83d'",
@@ -2093,12 +2385,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\n\ud83d\uddff'",
@@ -2193,12 +2485,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud83d' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -2211,12 +2503,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\uddff' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -2229,12 +2521,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 4
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\r\\n\ud83d'",
@@ -2247,12 +2539,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 4
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\r\\n\ud83d\uddff'",
@@ -2260,6 +2552,209 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 19,
+    "lexical": true,
+    "source": "\ud83d\uddff\r\nB\r\n\ud83d\uddff->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 19,
+    "lexical": true,
+    "source": "\ud83d\uddff\r\nB\r\n\ud83d\uddff->B: hello",
+    "field": "fold",
+    "baseline": [
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 12
+      },
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 12
+      }
+    ],
+    "candidate": []
+  },
+  {
+    "case": 19,
+    "lexical": true,
+    "source": "\ud83d\uddff\r\nB\r\n\ud83d\uddff->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case19.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case19.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
       }
     ]
   },
@@ -2347,12 +2842,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud83d' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -2365,12 +2860,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\uddff' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -2383,12 +2878,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\r\ud83d'",
@@ -2401,12 +2896,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\r\ud83d\uddff'",
@@ -2465,12 +2960,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'e\u0301'",
@@ -2483,12 +2978,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'e\u0301\\nB\\ne\u0301'",
@@ -2547,12 +3042,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'e\u0301'",
@@ -2565,12 +3060,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 4
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'e\u0301\\r\\nB\\r\\ne\u0301'",
@@ -2578,6 +3073,284 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 22,
+    "lexical": true,
+    "source": "e\u0301\r\nB\r\ne\u0301->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "e",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "e",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "e",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "e",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 22,
+    "lexical": true,
+    "source": "e\u0301\r\nB\r\ne\u0301->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case22.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case22.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
       }
     ]
   },
@@ -2629,12 +3402,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'e\u0301'",
@@ -2647,12 +3420,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'e\u0301\\rB\\re\u0301'",
@@ -2660,6 +3433,840 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 25,
+    "lexical": true,
+    "source": "\u00c5\r\nB\r\n\u00c5->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\u00c5",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\u00c5",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 4
+          },
+          "end": {
+            "character": 4,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 3,
+            "line": 4
+          },
+          "end": {
+            "character": 4,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "\u00c5",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\u00c5",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 3
+          },
+          "end": {
+            "line": 2,
+            "character": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 3
+          },
+          "end": {
+            "line": 2,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 25,
+    "lexical": true,
+    "source": "\u00c5\r\nB\r\n\u00c5->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case25.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 3,
+            "line": 4
+          },
+          "end": {
+            "character": 4,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 4
+          },
+          "end": {
+            "character": 4,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 4
+          },
+          "end": {
+            "character": 4,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case25.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 3
+          },
+          "end": {
+            "line": 2,
+            "character": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 3
+          },
+          "end": {
+            "line": 2,
+            "character": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 3
+          },
+          "end": {
+            "line": 2,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 28,
+    "lexical": true,
+    "source": "9\u6771\u4eac\r\nB\r\n9\u6771\u4eac->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "9\u6771\u4eac",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "9\u6771\u4eac",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 3,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 3,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "9\u6771\u4eac",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 3
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 3
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "9\u6771\u4eac",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 3
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 3
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 28,
+    "lexical": true,
+    "source": "9\u6771\u4eac\r\nB\r\n9\u6771\u4eac->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case28.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case28.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 31,
+    "lexical": true,
+    "source": "\u03b11\r\nB\r\n\u03b11->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\u03b11",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\u03b11",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "\u03b11",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\u03b11",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 31,
+    "lexical": true,
+    "source": "\u03b11\r\nB\r\n\u03b11->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case31.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case31.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
       }
     ]
   },
@@ -2711,12 +4318,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'u\u200b'",
@@ -2729,12 +4336,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'u\u200b\\nB\\nu\u200b'",
@@ -2793,12 +4400,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'u\u200b'",
@@ -2811,12 +4418,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 4
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'u\u200b\\r\\nB\\r\\nu\u200b'",
@@ -2824,6 +4431,284 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 34,
+    "lexical": true,
+    "source": "u\u200b\r\nB\r\nu\u200b->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "u",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "u",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "u",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "u",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 34,
+    "lexical": true,
+    "source": "u\u200b\r\nB\r\nu\u200b->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case34.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case34.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
       }
     ]
   },
@@ -2875,12 +4760,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'u\u200b'",
@@ -2893,12 +4778,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'u\u200b\\rB\\ru\u200b'",
@@ -2920,12 +4805,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud840' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -2938,12 +4823,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -2956,12 +4841,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\n\ud840'",
@@ -2974,12 +4859,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\n\ud840\udc00'",
@@ -3146,22 +5031,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -3170,22 +5055,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "selectionRange": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         }
       }
@@ -3202,12 +5087,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud840' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -3220,12 +5105,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -3238,12 +5123,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 4
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\r\\n\ud840'",
@@ -3256,12 +5141,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 4
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\r\\n\ud840\udc00'",
@@ -3428,22 +5313,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -3451,6 +5336,37 @@
         "kind": 8,
         "name": "B",
         "range": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 37,
+    "lexical": true,
+    "source": "\ud840\udc00\r\nB\r\n\ud840\udc00->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case37.zenuml",
+        "targetRange": {
           "start": {
             "character": 4,
             "line": 4
@@ -3460,7 +5376,17 @@
             "line": 4
           }
         },
-        "selectionRange": {
+        "targetSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
           "start": {
             "character": 4,
             "line": 4
@@ -3471,26 +5397,40 @@
           }
         }
       }
-    ]
-  },
-  {
-    "case": 37,
-    "lexical": true,
-    "source": "\ud840\udc00\r\nB\r\n\ud840\udc00->B: hello",
-    "field": "fold",
-    "baseline": [],
+    ],
     "candidate": [
       {
-        "startLine": 2,
-        "endLine": 4,
-        "startCharacter": 0,
-        "endCharacter": 12
-      },
-      {
-        "startLine": 2,
-        "endLine": 4,
-        "startCharacter": 0,
-        "endCharacter": 12
+        "targetUri": "file:///case37.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
       }
     ]
   },
@@ -3505,12 +5445,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '\ud840' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -3523,12 +5463,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -3541,12 +5481,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           }
         },
         "message": "no viable alternative at input 'B\\r\ud840'",
@@ -3559,12 +5499,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "no viable alternative at input 'B\\r\ud840\udc00'",
@@ -3731,22 +5671,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -3755,22 +5695,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "selectionRange": {
           "start": {
-            "character": 4,
-            "line": 2
+            "line": 2,
+            "character": 4
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         }
       }
@@ -3819,6 +5759,562 @@
     "candidate": null
   },
   {
+    "case": 40,
+    "lexical": true,
+    "source": "A\ua7b5\r\nB\r\nA\ua7b5->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "A\ua7b5",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "A\ua7b5",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "A\ua7b5",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "A\ua7b5",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 40,
+    "lexical": true,
+    "source": "A\ua7b5\r\nB\r\nA\ua7b5->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case40.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case40.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 4
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 43,
+    "lexical": true,
+    "source": "1hfoo\r\nB\r\n1hfoo->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "1hfoo",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 5,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 5,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "1hfoo",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "1hfoo",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 5
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "1hfoo",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 5
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 7
+          },
+          "end": {
+            "line": 2,
+            "character": 8
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 7
+          },
+          "end": {
+            "line": 2,
+            "character": 8
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 43,
+    "lexical": true,
+    "source": "1hfoo\r\nB\r\n1hfoo->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case43.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case43.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 7
+          },
+          "end": {
+            "line": 2,
+            "character": 8
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 7
+          },
+          "end": {
+            "line": 2,
+            "character": 8
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 7
+          },
+          "end": {
+            "line": 2,
+            "character": 8
+          }
+        }
+      }
+    ]
+  },
+  {
     "case": 45,
     "lexical": true,
     "source": "1.2\nB\n1.2->B: hello",
@@ -3866,12 +6362,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "message": "no viable alternative at input '1.2\\nB'",
@@ -3884,12 +6380,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 3,
-            "line": 2
+            "line": 2,
+            "character": 3
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "message": "no viable alternative at input '1.2->'",
@@ -3963,12 +6459,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         },
         "message": "no viable alternative at input '1.2\\r\\nB'",
@@ -3981,12 +6477,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 3,
-            "line": 4
+            "line": 2,
+            "character": 3
           },
           "end": {
-            "character": 5,
-            "line": 4
+            "line": 2,
+            "character": 5
           }
         },
         "message": "no viable alternative at input '1.2->'",
@@ -3994,6 +6490,112 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 46,
+    "lexical": true,
+    "source": "1.2\r\nB\r\n1.2->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
       }
     ]
   },
@@ -4019,9 +6621,85 @@
     "candidate": [
       {
         "startLine": 0,
-        "endLine": 4,
+        "endLine": 2,
         "startCharacter": 0,
         "endCharacter": 13
+      }
+    ]
+  },
+  {
+    "case": 46,
+    "lexical": true,
+    "source": "1.2\r\nB\r\n1.2->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case46.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case46.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
       }
     ]
   },
@@ -4073,12 +6751,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "message": "no viable alternative at input '1.2\\rB'",
@@ -4091,12 +6769,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 3,
-            "line": 2
+            "line": 2,
+            "character": 3
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "message": "no viable alternative at input '1.2->'",
@@ -4170,12 +6848,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "message": "no viable alternative at input '3ms\\nB'",
@@ -4188,12 +6866,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 3,
-            "line": 2
+            "line": 2,
+            "character": 3
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "message": "no viable alternative at input '3ms->'",
@@ -4267,12 +6945,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         },
         "message": "no viable alternative at input '3ms\\r\\nB'",
@@ -4285,12 +6963,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 3,
-            "line": 4
+            "line": 2,
+            "character": 3
           },
           "end": {
-            "character": 5,
-            "line": 4
+            "line": 2,
+            "character": 5
           }
         },
         "message": "no viable alternative at input '3ms->'",
@@ -4298,6 +6976,112 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 49,
+    "lexical": true,
+    "source": "3ms\r\nB\r\n3ms->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
       }
     ]
   },
@@ -4323,9 +7107,85 @@
     "candidate": [
       {
         "startLine": 0,
-        "endLine": 4,
+        "endLine": 2,
         "startCharacter": 0,
         "endCharacter": 13
+      }
+    ]
+  },
+  {
+    "case": 49,
+    "lexical": true,
+    "source": "3ms\r\nB\r\n3ms->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case49.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case49.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
       }
     ]
   },
@@ -4377,12 +7237,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "message": "no viable alternative at input '3ms\\rB'",
@@ -4395,12 +7255,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 3,
-            "line": 2
+            "line": 2,
+            "character": 3
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "message": "no viable alternative at input '3ms->'",
@@ -4474,12 +7334,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 7,
-            "line": 2
+            "line": 2,
+            "character": 7
           }
         },
         "message": "no viable alternative at input 'B\\n@return'",
@@ -4492,12 +7352,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 7,
-            "line": 2
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 9,
-            "line": 2
+            "line": 2,
+            "character": 9
           }
         },
         "message": "extraneous input '->' expecting {'[', ID, DIGIT_LEADING_NAME, CSTRING, USTRING, EMOJI_SHORTCODE}",
@@ -4556,12 +7416,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 4
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 7,
-            "line": 4
+            "line": 2,
+            "character": 7
           }
         },
         "message": "no viable alternative at input 'B\\r\\n@return'",
@@ -4574,12 +7434,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 7,
-            "line": 4
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 9,
-            "line": 4
+            "line": 2,
+            "character": 9
           }
         },
         "message": "extraneous input '->' expecting {'[', ID, DIGIT_LEADING_NAME, CSTRING, USTRING, EMOJI_SHORTCODE}",
@@ -4587,6 +7447,210 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 52,
+    "lexical": true,
+    "source": "@return\r\nB\r\n@return->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 52,
+    "lexical": true,
+    "source": "@return\r\nB\r\n@return->B: hello",
+    "field": "fold",
+    "baseline": [
+      {
+        "startLine": 0,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 17
+      }
+    ],
+    "candidate": [
+      {
+        "startLine": 0,
+        "endLine": 2,
+        "startCharacter": 0,
+        "endCharacter": 17
+      }
+    ]
+  },
+  {
+    "case": 52,
+    "lexical": true,
+    "source": "@return\r\nB\r\n@return->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case52.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case52.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        }
       }
     ]
   },
@@ -4638,12 +7702,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 7,
-            "line": 0
+            "line": 0,
+            "character": 7
           }
         },
         "message": "'@return' needs a 'from->to: message'; read as 'return'",
@@ -4656,12 +7720,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 7,
-            "line": 2
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 9,
-            "line": 2
+            "line": 2,
+            "character": 9
           }
         },
         "message": "extraneous input '->' expecting {'[', ID, DIGIT_LEADING_NAME, CSTRING, USTRING, EMOJI_SHORTCODE}",
@@ -4733,22 +7797,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 9,
-            "line": 2
+            "line": 2,
+            "character": 9
           },
           "end": {
-            "character": 10,
-            "line": 2
+            "line": 2,
+            "character": 10
           }
         },
         "selectionRange": {
           "start": {
-            "character": 9,
-            "line": 2
+            "line": 2,
+            "character": 9
           },
           "end": {
-            "character": 10,
-            "line": 2
+            "line": 2,
+            "character": 10
           }
         }
       }
@@ -4815,22 +7879,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -4839,22 +7903,22 @@
         "name": "title",
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         }
       },
@@ -4863,22 +7927,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 7,
-            "line": 2
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 8,
-            "line": 2
+            "line": 2,
+            "character": 8
           }
         },
         "selectionRange": {
           "start": {
-            "character": 7,
-            "line": 2
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 8,
-            "line": 2
+            "line": 2,
+            "character": 8
           }
         }
       }
@@ -4945,22 +8009,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 2
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -4969,22 +8033,22 @@
         "name": "title",
         "range": {
           "start": {
-            "character": 0,
-            "line": 4
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 5,
-            "line": 4
+            "line": 2,
+            "character": 5
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 4
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 5,
-            "line": 4
+            "line": 2,
+            "character": 5
           }
         }
       },
@@ -4993,22 +8057,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 7,
-            "line": 4
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 8,
-            "line": 4
+            "line": 2,
+            "character": 8
           }
         },
         "selectionRange": {
           "start": {
-            "character": 7,
-            "line": 4
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 8,
-            "line": 4
+            "line": 2,
+            "character": 8
           }
         }
       }
@@ -5028,6 +8092,82 @@
       }
     ],
     "candidate": []
+  },
+  {
+    "case": 55,
+    "lexical": true,
+    "source": "title\r\nB\r\ntitle->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case55.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case55.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 7
+          },
+          "end": {
+            "line": 2,
+            "character": 8
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 7
+          },
+          "end": {
+            "line": 2,
+            "character": 8
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 7
+          },
+          "end": {
+            "line": 2,
+            "character": 8
+          }
+        }
+      }
+    ]
   },
   {
     "case": 56,
@@ -5090,22 +8230,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 1
+            "line": 1,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 1
+            "line": 1,
+            "character": 1
           }
         }
       },
@@ -5114,22 +8254,22 @@
         "name": "title",
         "range": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "selectionRange": {
           "start": {
-            "character": 0,
-            "line": 2
+            "line": 2,
+            "character": 0
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         }
       },
@@ -5138,22 +8278,22 @@
         "name": "B",
         "range": {
           "start": {
-            "character": 7,
-            "line": 2
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 8,
-            "line": 2
+            "line": 2,
+            "character": 8
           }
         },
         "selectionRange": {
           "start": {
-            "character": 7,
-            "line": 2
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 8,
-            "line": 2
+            "line": 2,
+            "character": 8
           }
         }
       }
@@ -5207,12 +8347,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 7,
-            "line": 0
+            "line": 0,
+            "character": 7
           }
         },
         "message": "extraneous input '#FFBC00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -5225,12 +8365,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 7,
-            "line": 2
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 9,
-            "line": 2
+            "line": 2,
+            "character": 9
           }
         },
         "message": "no viable alternative at input 'B\\n#FFBC00->'",
@@ -5289,12 +8429,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 7,
-            "line": 0
+            "line": 0,
+            "character": 7
           }
         },
         "message": "extraneous input '#FFBC00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -5307,12 +8447,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 7,
-            "line": 4
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 9,
-            "line": 4
+            "line": 2,
+            "character": 9
           }
         },
         "message": "no viable alternative at input 'B\\r\\n#FFBC00->'",
@@ -5320,6 +8460,203 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 58,
+    "lexical": true,
+    "source": "#FFBC00\r\nB\r\n#FFBC00->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 7,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 7
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 58,
+    "lexical": true,
+    "source": "#FFBC00\r\nB\r\n#FFBC00->B: hello",
+    "field": "fold",
+    "baseline": [
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 7
+      }
+    ],
+    "candidate": []
+  },
+  {
+    "case": 58,
+    "lexical": true,
+    "source": "#FFBC00\r\nB\r\n#FFBC00->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case58.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case58.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        }
       }
     ]
   },
@@ -5371,12 +8708,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 7,
-            "line": 0
+            "line": 0,
+            "character": 7
           }
         },
         "message": "extraneous input '#FFBC00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -5389,12 +8726,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 7,
-            "line": 2
+            "line": 2,
+            "character": 7
           },
           "end": {
-            "character": 9,
-            "line": 2
+            "line": 2,
+            "character": 9
           }
         },
         "message": "no viable alternative at input 'B\\r#FFBC00->'",
@@ -5543,12 +8880,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -5561,12 +8898,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -5579,12 +8916,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           },
           "end": {
-            "character": 3,
-            "line": 0
+            "line": 0,
+            "character": 3
           }
         },
         "message": "extraneous input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -5597,12 +8934,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "mismatched input '-' expecting <EOF>",
@@ -5615,12 +8952,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "message": "mismatched input '-->' expecting <EOF>",
@@ -5769,12 +9106,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -5787,12 +9124,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -5805,12 +9142,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           },
           "end": {
-            "character": 3,
-            "line": 0
+            "line": 0,
+            "character": 3
           }
         },
         "message": "extraneous input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -5823,12 +9160,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 4
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 4
+            "line": 2,
+            "character": 2
           }
         },
         "message": "mismatched input '-' expecting <EOF>",
@@ -5841,12 +9178,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 2,
-            "line": 4
+            "line": 2,
+            "character": 2
           },
           "end": {
-            "character": 5,
-            "line": 4
+            "line": 2,
+            "character": 5
           }
         },
         "message": "mismatched input '-->' expecting <EOF>",
@@ -5854,6 +9191,112 @@
           "code": "parsing-error"
         },
         "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 61,
+    "lexical": true,
+    "source": "---\r\nB\r\n---->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
       }
     ]
   },
@@ -5876,12 +9319,81 @@
         "endCharacter": 6
       }
     ],
+    "candidate": []
+  },
+  {
+    "case": 61,
+    "lexical": true,
+    "source": "---\r\nB\r\n---->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case61.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
     "candidate": [
       {
-        "startLine": 2,
-        "endLine": 4,
-        "startCharacter": 0,
-        "endCharacter": 13
+        "targetUri": "file:///case61.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
       }
     ]
   },
@@ -6023,12 +9535,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 0,
-            "line": 0
+            "line": 0,
+            "character": 0
           },
           "end": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           }
         },
         "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -6041,12 +9553,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 0
+            "line": 0,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           }
         },
         "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -6059,12 +9571,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 2,
-            "line": 0
+            "line": 0,
+            "character": 2
           },
           "end": {
-            "character": 3,
-            "line": 0
+            "line": 0,
+            "character": 3
           }
         },
         "message": "extraneous input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
@@ -6077,12 +9589,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 1,
-            "line": 2
+            "line": 2,
+            "character": 1
           },
           "end": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           }
         },
         "message": "mismatched input '-' expecting <EOF>",
@@ -6095,12 +9607,12 @@
         "severity": 1,
         "range": {
           "start": {
-            "character": 2,
-            "line": 2
+            "line": 2,
+            "character": 2
           },
           "end": {
-            "character": 5,
-            "line": 2
+            "line": 2,
+            "character": 5
           }
         },
         "message": "mismatched input '-->' expecting <EOF>",
@@ -6110,5 +9622,2251 @@
         "source": "zenuml"
       }
     ]
+  },
+  {
+    "case": 64,
+    "lexical": true,
+    "source": "[rocket] A\r\nB\r\n[rocket] A->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 10,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 9,
+            "line": 0
+          },
+          "end": {
+            "character": 10,
+            "line": 0
+          }
+        },
+        "children": [
+          {
+            "kind": 8,
+            "name": "rocket",
+            "range": {
+              "start": {
+                "character": 0,
+                "line": 0
+              },
+              "end": {
+                "character": 8,
+                "line": 0
+              }
+            },
+            "selectionRange": {
+              "start": {
+                "character": 1,
+                "line": 0
+              },
+              "end": {
+                "character": 7,
+                "line": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 9,
+            "line": 4
+          },
+          "end": {
+            "character": 10,
+            "line": 4
+          }
+        },
+        "children": [
+          {
+            "kind": 8,
+            "name": "rocket",
+            "range": {
+              "start": {
+                "character": 0,
+                "line": 4
+              },
+              "end": {
+                "character": 8,
+                "line": 4
+              }
+            },
+            "selectionRange": {
+              "start": {
+                "character": 1,
+                "line": 4
+              },
+              "end": {
+                "character": 7,
+                "line": 4
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 12,
+            "line": 4
+          },
+          "end": {
+            "character": 13,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 12,
+            "line": 4
+          },
+          "end": {
+            "character": 13,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 10
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 9
+          },
+          "end": {
+            "line": 0,
+            "character": 10
+          }
+        },
+        "children": [
+          {
+            "kind": 8,
+            "name": "rocket",
+            "range": {
+              "start": {
+                "line": 0,
+                "character": 0
+              },
+              "end": {
+                "line": 0,
+                "character": 8
+              }
+            },
+            "selectionRange": {
+              "start": {
+                "line": 0,
+                "character": 1
+              },
+              "end": {
+                "line": 0,
+                "character": 7
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 9
+          },
+          "end": {
+            "line": 2,
+            "character": 10
+          }
+        },
+        "children": [
+          {
+            "kind": 8,
+            "name": "rocket",
+            "range": {
+              "start": {
+                "line": 2,
+                "character": 0
+              },
+              "end": {
+                "line": 2,
+                "character": 8
+              }
+            },
+            "selectionRange": {
+              "start": {
+                "line": 2,
+                "character": 1
+              },
+              "end": {
+                "line": 2,
+                "character": 7
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 12
+          },
+          "end": {
+            "line": 2,
+            "character": 13
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 12
+          },
+          "end": {
+            "line": 2,
+            "character": 13
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 64,
+    "lexical": true,
+    "source": "[rocket] A\r\nB\r\n[rocket] A->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case64.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 12,
+            "line": 4
+          },
+          "end": {
+            "character": 13,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 12,
+            "line": 4
+          },
+          "end": {
+            "character": 13,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 12,
+            "line": 4
+          },
+          "end": {
+            "character": 13,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case64.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 12
+          },
+          "end": {
+            "line": 2,
+            "character": 13
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 12
+          },
+          "end": {
+            "line": 2,
+            "character": 13
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 12
+          },
+          "end": {
+            "line": 2,
+            "character": 13
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 67,
+    "lexical": true,
+    "source": "\"A\"\r\nB\r\n\"A\"->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\"A\"",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\"A\"",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 3,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 3,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "\"A\"",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 3
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 3
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\"A\"",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 3
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 0
+          },
+          "end": {
+            "line": 2,
+            "character": 3
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 67,
+    "lexical": true,
+    "source": "\"A\"\r\nB\r\n\"A\"->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case67.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 5,
+            "line": 4
+          },
+          "end": {
+            "character": 6,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case67.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 2,
+            "character": 5
+          },
+          "end": {
+            "line": 2,
+            "character": 6
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 71,
+    "lexical": true,
+    "source": "title one\r\nA.call()",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 72,
+    "lexical": true,
+    "source": "title one\r\nB->C: go",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 72,
+    "lexical": true,
+    "source": "title one\r\nB->C: go",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case72.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case72.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 77,
+    "lexical": true,
+    "source": "// note\r\nA.call()",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 78,
+    "lexical": true,
+    "source": "// note\r\nB->C: go",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 78,
+    "lexical": true,
+    "source": "// note\r\nB->C: go",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case78.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case78.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 83,
+    "lexical": true,
+    "source": "/* x */\r\nA.call()",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 84,
+    "lexical": true,
+    "source": "/* x */\r\nB->C: go",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 84,
+    "lexical": true,
+    "source": "/* x */\r\nB->C: go",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case84.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case84.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 89,
+    "lexical": true,
+    "source": "# note\r\nA.call()",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 90,
+    "lexical": true,
+    "source": "# note\r\nB->C: go",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 90,
+    "lexical": true,
+    "source": "# note\r\nB->C: go",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case90.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "targetUri": "file:///case90.zenuml",
+        "targetRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 95,
+    "lexical": true,
+    "source": "A->B: hello\r\nA.call()",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 0
+          },
+          "end": {
+            "character": 4,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 3,
+            "line": 0
+          },
+          "end": {
+            "character": 4,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 6,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 3
+          },
+          "end": {
+            "line": 0,
+            "character": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 3
+          },
+          "end": {
+            "line": 0,
+            "character": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "call",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 2
+          },
+          "end": {
+            "line": 1,
+            "character": 6
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 95,
+    "lexical": true,
+    "source": "A->B: hello\r\nA.call()",
+    "field": "fold",
+    "baseline": [
+      {
+        "startLine": 0,
+        "endLine": 1,
+        "startCharacter": 0,
+        "endCharacter": 7
+      }
+    ],
+    "candidate": []
+  },
+  {
+    "case": 96,
+    "lexical": true,
+    "source": "A->B: hello\r\nB->C: go",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 0
+          },
+          "end": {
+            "character": 4,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 3,
+            "line": 0
+          },
+          "end": {
+            "character": 4,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "A",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 0
+          },
+          "end": {
+            "line": 0,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 0,
+            "character": 3
+          },
+          "end": {
+            "line": 0,
+            "character": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 0,
+            "character": 3
+          },
+          "end": {
+            "line": 0,
+            "character": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 0
+          },
+          "end": {
+            "line": 1,
+            "character": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "C",
+        "range": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 1,
+            "character": 3
+          },
+          "end": {
+            "line": 1,
+            "character": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 96,
+    "lexical": true,
+    "source": "A->B: hello\r\nB->C: go",
+    "field": "fold",
+    "baseline": [
+      {
+        "startLine": 0,
+        "endLine": 2,
+        "startCharacter": 0,
+        "endCharacter": 8
+      }
+    ],
+    "candidate": []
   }
 ]
