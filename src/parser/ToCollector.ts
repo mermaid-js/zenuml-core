@@ -66,10 +66,14 @@ function message(type: OwnableMessageType, ctx: Messenger): OwnableMessage {
   return { from: from!, signature, type, to: to! };
 }
 
-function collect(root: Node, only?: keyof Collected): Collected {
-  const wantParticipants = only !== "messages";
-  const wantMessages = only !== "participants";
+function collect(root: Node, names?: Set<string>): Collected {
   const participants = new Participants();
+  const noteName = (name: string) => {
+    if (!names) return false;
+    if (!name) throw new Error("Participant name is required");
+    names.add(name);
+    return true;
+  };
   const messages: OwnableMessage[] = [];
   let groupId: string | undefined;
   // Parameters and conditions nest, and an inner exit must not re-enable
@@ -78,7 +82,7 @@ function collect(root: Node, only?: keyof Collected): Collected {
   // Messages skip parameters only; any `)` of a parameter list ends the skip.
   let inParameters = false;
   const add = (type: OwnableMessageType, ctx: Messenger) => {
-    if (wantMessages && !inParameters) messages.push(message(type, ctx));
+    if (!names && !inParameters) messages.push(message(type, ctx));
   };
 
   const enter = (ctx: RuleContext) => {
@@ -86,23 +90,20 @@ function collect(root: Node, only?: keyof Collected): Collected {
     // rule number before narrowing a node to its specific context type.
     switch (ctx.ruleIndex) {
       case Grammar.RULE_participant:
-        if (wantParticipants && !blind && isContext(ctx, "ParticipantContext"))
-          declaration(ctx);
+        if (!blind && isContext(ctx, "ParticipantContext")) declaration(ctx);
         break;
       case Grammar.RULE_from:
       case Grammar.RULE_to:
         if (
-          wantParticipants &&
           !blind &&
           (isContext(ctx, "FromContext") || isContext(ctx, "ToContext"))
         )
           endpoint(ctx);
         break;
       case Grammar.RULE_starter: {
-        if (!wantParticipants) break;
         const name = ctx.getFormattedText();
         // `@Starter("")` declares no starter.
-        if (name) {
+        if (name && !noteName(name)) {
           participants.Add(name, {
             isStarter: true,
             position: spanOf(ctx),
@@ -113,14 +114,16 @@ function collect(root: Node, only?: keyof Collected): Collected {
       }
       case Grammar.RULE_creation:
         if (isContext(ctx, "CreationContext")) {
-          if (wantParticipants && !blind) creation(ctx);
+          if (!blind) creation(ctx);
           add(OwnableMessageType.CreationMessage, ctx);
         }
         break;
       case Grammar.RULE_ref:
-        if (wantParticipants && isContext(ctx, "RefContext")) {
+        if (isContext(ctx, "RefContext")) {
           for (const name of ctx.Participants()) {
-            participants.Add(name.getText(), {
+            const text = name.getText();
+            if (noteName(text)) continue;
+            participants.Add(text, {
               isStarter: false,
               position: spanOf(name),
               namePosition: spanOf(name),
@@ -138,33 +141,33 @@ function collect(root: Node, only?: keyof Collected): Collected {
       case Grammar.RULE_group:
         // group { A } => groupId = undefined
         // group group1 { A } => groupId = "group1"
-        if (wantParticipants && isContext(ctx, "GroupContext"))
+        if (isContext(ctx, "GroupContext"))
           groupId = ctx.name()?.getFormattedText();
         break;
       case Grammar.RULE_ret:
         if (isContext(ctx, "RetContext")) {
-          const async = ctx.asyncMessage();
-          if (wantParticipants && !async) {
+          if (!ctx.asyncMessage()) {
             const returnFrom = ctx.From();
-            if (returnFrom) participants.Add(returnFrom);
+            if (returnFrom && !noteName(returnFrom))
+              participants.Add(returnFrom);
             const returnTo = ctx.ReturnTo();
-            if (returnTo) participants.Add(returnTo);
+            if (returnTo && !noteName(returnTo)) participants.Add(returnTo);
           }
           // The walk visits the asyncMessage/returnAsyncMessage later.
-          if (wantMessages && !async && !ctx.returnAsyncMessage())
+          if (!ctx.asyncMessage() && !ctx.returnAsyncMessage())
             add(OwnableMessageType.ReturnMessage, ctx);
         }
         break;
       case Grammar.RULE_message:
-        if (wantMessages && isContext(ctx, "MessageContext"))
+        if (isContext(ctx, "MessageContext"))
           add(OwnableMessageType.SyncMessage, ctx);
         break;
       case Grammar.RULE_asyncMessage:
-        if (wantMessages && isContext(ctx, "AsyncMessageContext"))
+        if (isContext(ctx, "AsyncMessageContext"))
           add(OwnableMessageType.AsyncMessage, ctx);
         break;
       case Grammar.RULE_returnAsyncMessage:
-        if (wantMessages && isContext(ctx, "ReturnAsyncMessageContext"))
+        if (isContext(ctx, "ReturnAsyncMessageContext"))
           add(OwnableMessageType.ReturnMessage, ctx);
         break;
     }
@@ -193,7 +196,7 @@ function collect(root: Node, only?: keyof Collected): Collected {
     const participant = ctx?.name()?.getFormattedText();
     // A declaration still being typed (`@`, `<<S>>`, `@Actor`) has no name yet:
     // draw nothing until it does (#673).
-    if (!participant) return;
+    if (!participant || noteName(participant)) return;
     const nameCtx = ctx.name();
     const labelCtx = ctx.label && ctx.label();
     // With a label, editing it on the diagram updates the label, not the name.
@@ -226,7 +229,7 @@ function collect(root: Node, only?: keyof Collected): Collected {
       ctx.name?.()?.getFormattedText() || ctx.getFormattedText();
     // An empty quoted name (`A->""`) names no participant: an editor that
     // auto-closes quotes produces it on the way to `A->"Bob"`.
-    if (!participant) return;
+    if (!participant || noteName(participant)) return;
     const emoji = ctx.emoji?.()?.name?.()?.getFormattedText();
     const existing = participants.Get(participant);
     const namePosition = rangeOf(ctx.name?.() ?? ctx);
@@ -255,6 +258,7 @@ function collect(root: Node, only?: keyof Collected): Collected {
     // `new` without a class name yet declares no participant (#673).
     if (!ctor) return;
     const participant = ctx.Owner();
+    if (noteName(participant)) return;
     const assignee = ctx.Assignee();
     // The constructor is a name occurrence only without an assignee: with one,
     // the participant is `assignee:Type` and the constructor spells just `Type`,
@@ -280,32 +284,34 @@ function collect(root: Node, only?: keyof Collected): Collected {
 
 // A walk is a pure function of the (immutable) parse tree and consumers only
 // read its result, so results are cached per context node.
-const collected = new WeakMap<Node, Partial<Collected>>();
+const collected = new WeakMap<object, Collected>();
 
-// Layout reads both aggregates at the program root, but many fragment queries
-// only need local participants or messages. Don't compute the unused aggregate.
-function collectedOf<K extends keyof Collected>(context: unknown, key: K) {
+// Callers pass any part of a parse tree, typed by their own reading of it.
+function collectedOf(context: unknown): Collected | undefined {
   if (!context) return undefined;
   const node = context as Node;
   let result = collected.get(node);
-  if (!result) collected.set(node, (result = {}));
-  if (!result[key]) {
-    const both = !("symbol" in node) && node.ruleIndex === Grammar.RULE_prog;
-    const { participants, messages } = collect(node, both ? undefined : key);
-    if (both || key === "participants") result.participants = participants;
-    if (both || key === "messages") result.messages = messages;
-  }
-  return result[key];
+  if (!result) collected.set(node, (result = collect(node)));
+  return result;
+}
+
+/** Layout only needs names for fragment bounds, not editable source ranges. */
+export function participantNames(ctx: RuleContext): Iterable<string> {
+  const cached = collected.get(ctx);
+  if (cached) return cached.participants.Names();
+  const names = new Set<string>();
+  collect(ctx, names);
+  return names;
 }
 
 /** Every message under `ctx`, with its sender and receiver. */
 export function AllMessages(ctx: unknown): OwnableMessage[] {
-  return collectedOf(ctx, "messages") ?? [];
+  return collectedOf(ctx)?.messages ?? [];
 }
 
 const ToCollector = {
   getParticipants(context: unknown): Participants {
-    return collectedOf(context, "participants") ?? new Participants();
+    return collectedOf(context)?.participants ?? new Participants();
   },
 };
 

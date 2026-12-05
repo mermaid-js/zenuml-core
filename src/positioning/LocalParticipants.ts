@@ -1,5 +1,5 @@
 import { _STARTER_ } from "@/parser/OrderedParticipants";
-import { Participants } from "@/parser";
+import { participantNames } from "@/parser/ToCollector";
 import type { RuleContext } from "@/parser/AntlrTypes";
 
 /**
@@ -19,7 +19,7 @@ export function getLocalParticipantNames(
   if (!names) {
     names = Object.freeze([
       ctx.Origin() || _STARTER_,
-      ...Participants(ctx).Names(),
+      ...participantNames(ctx),
     ]);
     namesOf.set(ctx, names);
   }
