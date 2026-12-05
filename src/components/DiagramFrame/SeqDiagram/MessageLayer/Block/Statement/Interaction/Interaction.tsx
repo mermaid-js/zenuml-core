@@ -70,27 +70,40 @@ function Call({
   const styles = commentObj?.messageStyle;
   const classes = commentObj?.messageClassNames;
 
+  const wrapperClass = cn(
+    async ? "interaction async" : "interaction sync inline-block",
+    {
+      "left-to-right": async && !rightToLeft,
+      "right-to-left": rightToLeft,
+      highlight,
+      "self-invocation": async && isSelf,
+      self: !async && isSelf,
+    },
+    className,
+  );
+  // The browser's serialized HTML preserves the public attribute order.
+  const wrapper = async
+    ? {
+        "data-origin": origin,
+        "data-to": target,
+        "data-source": source,
+        "data-target": target,
+        className: wrapperClass,
+      }
+    : {
+        className: wrapperClass,
+        "data-to": target,
+        "data-origin": origin,
+        "data-source": source,
+        "data-target": target,
+      };
   return (
     <div
-      className={cn(
-        async ? "interaction async" : "interaction sync inline-block",
-        {
-          "left-to-right": async && !rightToLeft,
-          "right-to-left": rightToLeft,
-          highlight,
-          "self-invocation": async && isSelf,
-          self: !async && isSelf,
-        },
-        className,
-      )}
+      {...wrapper}
       onClick={(event) => {
         if (async) onElementClick(CodeRange.from(context));
         else event.stopPropagation();
       }}
-      data-origin={origin}
-      data-to={target}
-      data-source={source}
-      data-target={target}
       data-origin-layers={async ? undefined : originLayers}
       data-source-layers={async ? undefined : sourceLayers}
       data-target-layers={async ? undefined : targetLayers}

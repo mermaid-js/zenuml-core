@@ -29,6 +29,7 @@ export const SelfInvocation = (props: {
     props.edit,
     true,
     props.edit.inlineLabel[0] !== -1,
+    true,
   );
 
   return (

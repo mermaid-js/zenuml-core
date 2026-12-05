@@ -14,7 +14,7 @@ const sections = {
   svg: [["build:lib"], [[node, "svg.cjs"]]],
   cli: [["build:cli"], [["python3", "cli-package.py"], ["python3", "watch-package.py"]]],
   lsp: [["build:lsp"], [[node, "lsp.cjs"]]],
-  browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "menu-package.cjs"], [node, "dsl-commands.cjs"], [node, "playwright-suite.mjs"]]],
+  browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "dom-serialization.cjs"], [node, "menu-package.cjs"], [node, "dsl-commands.cjs"], [node, "playwright-suite.mjs"]]],
   site: [["build:lib"], [[node, "site.cjs"]]],
   "render-speed": [["build:lib", "build:parser"], [[node, "render-speed.cjs"]]],
   size: [["build:lib", "build:parser", "build:lsp:worker"], [[node, "worker-bench.cjs"]]],

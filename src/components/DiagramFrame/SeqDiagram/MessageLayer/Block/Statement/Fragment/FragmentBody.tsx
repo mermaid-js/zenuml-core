@@ -39,11 +39,15 @@ export const FragmentBody = ({
       comment={comment}
       commentObj={commentObj}
       className={cn(
-        "group fragment border-skin-fragment rounded",
-        opt ? "opt" : `fragment-${kind} ${kind}`,
+        "group fragment",
+        multi && `fragment-${kind} ${kind}`,
+        "border-skin-fragment rounded",
+        !multi && (opt ? "opt" : `fragment-${kind} ${kind}`),
         !wrapped && className,
       )}
-      headerClassName={opt ? "relative" : undefined}
+      headerClassName={
+        opt ? "relative" : multi ? undefined : "relative rounded-t"
+      }
       expandedClassName={kind === "alt" ? "block" : ""}
       collapseStyle={opt ? commentObj?.textStyle : commentObj?.messageStyle}
       collapseClassName={cn(
