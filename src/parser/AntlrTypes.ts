@@ -1,4 +1,9 @@
-import type { MessageContextAugmented } from "./ContextAugmentations";
+import type {
+  AsyncMessageContextAugmented,
+  CreationContextAugmented,
+  MessageContextAugmented,
+  RetContextAugmented,
+} from "./ContextAugmentations";
 
 /**
  * TypeScript interfaces for ANTLR-generated parse tree nodes.
@@ -111,42 +116,11 @@ export interface StatNode extends AntlrNode {
   [key: string]: ((...args: unknown[]) => unknown) | undefined;
 }
 
-/** A sync message: `A.method()` or `A.method() { ... }` */
-export interface MessageNode extends AntlrNode {
-  From?(): string;
-  Owner?(): string;
-  SignatureText?(): string;
-  braceBlock?(): { block?(): BlockNode } | null;
-  Assignment?(): { assignee?: string } | null;
-}
-
-/** An async message: `A -> B: label` */
-export interface AsyncMessageNode extends AntlrNode {
-  From?(): string;
-  ProvidedFrom?(): string;
-  Origin?(): string;
-  Owner?(): string;
-  SignatureText?(): string;
-  to?(): AntlrNode | null;
-  content?(): AntlrNode | null;
-}
-
-/** A creation statement: `new B()` or `b = new B()` */
-export interface CreationNode extends AntlrNode {
-  From?(): string;
-  Owner?(): string;
-  SignatureText?(): string;
-  braceBlock?(): { block?(): BlockNode } | null;
-  Assignment?(): { assignee?: string } | null;
-}
-
-/** A return statement: `return value` */
-export interface ReturnNode extends AntlrNode {
-  From?(): string;
-  ReturnTo?(): string;
-  SignatureText?(): string;
-  asyncMessage?(): AsyncMessageNode | null;
-}
+// Statement kinds whose members the prototype installers already declare.
+type MessageNode = Partial<MessageContextAugmented>;
+type AsyncMessageNode = Partial<AsyncMessageContextAugmented>;
+type CreationNode = Partial<CreationContextAugmented>;
+type ReturnNode = Partial<RetContextAugmented>;
 
 /** Alt (if/else) fragment */
 export interface AltNode extends AntlrNode {
