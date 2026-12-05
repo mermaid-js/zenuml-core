@@ -1,8 +1,13 @@
-import { textEditingAtom } from "@/store/Store";
-import { useAtomValue } from "jotai";
-import { useRef } from "react";
-import { activeSurfaceAtom, canAtom, interactionAtom } from "./interactionAtom";
-import type { Capability, InteractionState } from "./policy";
+import { pendingEditableRangeAtom, textEditingAtom } from "@/store/Store";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { useCallback, useEffect, useRef } from "react";
+import {
+  activeSurfaceAtom,
+  canAtom,
+  interactionAtom,
+  type Capability,
+  type InteractionState,
+} from "./interactionAtom";
 
 /**
  * Render gate (ADR 0002, gate A): whether the diagram's current interaction
@@ -65,3 +70,71 @@ export const useCapClick = (cap: Capability, onClick?: () => void) => {
     },
   };
 };
+
+/**
+ * Why the current state exits: a press outside its active surface (click-away
+ * or gate B), or Escape.
+ */
+export type ExitCause =
+  | { type: "press"; target: Element | null }
+  | { type: "escape" };
+
+export type ExitListener = (state: InteractionState, cause: ExitCause) => void;
+
+type Store = ReturnType<typeof useStore>;
+const exitListeners = new WeakMap<Store, Set<ExitListener>>();
+
+/** The exit listeners registered for the diagram that owns `store`. */
+export const exitListenersOf = (store: Store): Set<ExitListener> => {
+  let set = exitListeners.get(store);
+  if (!set) {
+    set = new Set();
+    exitListeners.set(store, set);
+  }
+  return set;
+};
+
+/**
+ * Run `listener` just before the interaction state exits, while the owner
+ * still sees the state it is leaving. The model exit itself is central
+ * (`exitInteractionAtom`); a listener only adds the owner's side effects.
+ */
+export const useInteractionExit = (listener: ExitListener) => {
+  const store = useStore();
+  const ref = useRef(listener);
+  ref.current = listener;
+  useEffect(() => {
+    const call: ExitListener = (state, cause) => ref.current(state, cause);
+    const listeners = exitListenersOf(store);
+    listeners.add(call);
+    return () => {
+      listeners.delete(call);
+    };
+  }, [store]);
+};
+
+/** Ask the label at this inclusive range to enter editing after the DOM commit. */
+export function useRequestInlineEdit() {
+  const setPending = useSetAtom(pendingEditableRangeAtom);
+  return useCallback(
+    (start: number, end: number) =>
+      setPending({ start, end, token: Date.now() }),
+    [setPending],
+  );
+}
+
+/** Listen for moves until release or cleanup. Each drag still owns its transitions. */
+export function listenToPointerDrag(
+  move: (event: PointerEvent) => void,
+  up: (event: PointerEvent) => void,
+  cancel?: () => void,
+) {
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up, { once: true });
+  if (cancel) window.addEventListener("pointercancel", cancel);
+  return () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    if (cancel) window.removeEventListener("pointercancel", cancel);
+  };
+}

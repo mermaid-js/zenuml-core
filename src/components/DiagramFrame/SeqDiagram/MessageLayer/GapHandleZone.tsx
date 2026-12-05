@@ -1,4 +1,4 @@
-import { useRequestInlineEdit } from "@/store/interaction/useRequestInlineEdit";
+import { useRequestInlineEdit } from "@/store/interaction/useCan";
 import { useCommitCode } from "@/store/useCommitCode";
 import { cn } from "@/utils";
 import { usePopoverPresence } from "@/components/common/usePopoverPresence";
