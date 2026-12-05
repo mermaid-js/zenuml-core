@@ -3,7 +3,7 @@ import { resolve } from "path";
 import { defineConfig } from "vite";
 import { alias } from "./vite.shared";
 
-// ZenUML LSP server build (Node target). Side-car consumer of the Langium
+// ZenUML LSP server build (Node target). Side-car consumer of the published
 // ANTLR parser; fully self-contained — antlr4 + vscode-languageserver
 // are INLINED so the published `dist/lsp/main.js` runs with zero runtime
 // dependencies (none of these are deps of @zenuml/core). Never part of the
