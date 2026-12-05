@@ -14,11 +14,6 @@ import { GROUP_MARGIN, groupBounds } from "@/positioning/groupBounds";
 import { MARGIN, MIN_PARTICIPANT_WIDTH } from "@/positioning/Constants";
 import { TextType } from "@/positioning/Coordinate";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
-import type {
-  ParticipantGeometry,
-  LifelineGeometry,
-  GroupGeometry,
-} from "./geometry";
 import {
   PARTICIPANT_TOP_SPACE,
   PARTICIPANT_BOX_PADDING,
@@ -28,12 +23,16 @@ import {
   PARTICIPANT_MAX_WIDTH,
 } from "./svgConstants";
 
+export type ParticipantGeometry = ReturnType<typeof buildParticipants>[number];
+export type LifelineGeometry = ReturnType<typeof buildLifelines>[number];
+export type GroupGeometry = ReturnType<typeof buildGroups>[number];
+
 export function buildParticipants(
   models: IParticipantModel[],
   coordinates: Coordinates,
   creationTops: Map<string, number>,
   measureText?: (text: string, type: TextType) => number,
-): ParticipantGeometry[] {
+) {
   return models.map((m) => {
     const centerX = coordinates.getPosition(m.name);
     const halfWidth = coordinates.half(m.name);
@@ -110,7 +109,7 @@ export function buildParticipants(
 export function buildLifelines(
   participants: ParticipantGeometry[],
   diagramHeight: number,
-): LifelineGeometry[] {
+) {
   return participants.map((p) => ({
     participantName: p.name,
     x: p.x, // align with occurrence bar center (same as participant center)
@@ -129,10 +128,9 @@ export function buildGroups(
   participants: ParticipantGeometry[],
   diagramHeight: number,
   groupSpecs: ReturnType<typeof groupScene>[],
-): GroupGeometry[] {
+) {
   const byName = new Map(participants.map((p) => [p.name, p]));
-  const groups: GroupGeometry[] = [];
-  for (const spec of groupSpecs) {
+  return groupSpecs.flatMap((spec) => {
     let minY = Infinity;
     const bounds = groupBounds(spec.members, (name) => {
       const participant = byName.get(name);
@@ -143,7 +141,7 @@ export function buildGroups(
         right: participant.x + participant.width / 2,
       };
     });
-    if (!bounds) continue;
+    if (!bounds) return [];
     const x = bounds.left - GROUP_MARGIN;
     const width = bounds.right - bounds.left + 2 * GROUP_MARGIN;
     // The HTML group container starts at the top of the content region and uses an
@@ -161,14 +159,6 @@ export function buildGroups(
     // K=13 is a compromise: g.height=211.5, rendered bottom=255 (viewBox edge), <g> h≈213 (dh≈+1)
     const height = Math.max(0, diagramHeight - y + 13);
 
-    groups.push({
-      name: spec.name,
-      x,
-      y,
-      width,
-      height,
-    });
-  }
-
-  return groups;
+    return [{ name: spec.name, x, y, width, height }];
+  });
 }

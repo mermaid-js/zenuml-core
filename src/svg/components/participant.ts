@@ -1,5 +1,5 @@
 import { getEmojiUnicode } from "@/emoji/resolveEmoji";
-import type { ParticipantGeometry } from "../geometry";
+import type { ParticipantGeometry } from "../buildParticipantGeometry";
 import { getIcon } from "../icons";
 import { PARTICIPANT_EMOJI_WIDTH } from "../svgConstants";
 import { esc } from "./svgUtils";

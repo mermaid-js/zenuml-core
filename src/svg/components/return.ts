@@ -1,4 +1,4 @@
-import type { ReturnGeometry } from "../geometry";
+import type { ReturnGeometry } from "../buildStatementGeometry";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { esc, renderOpenHead } from "./svgUtils";
 import { renderMessageNumber } from "./numbering";

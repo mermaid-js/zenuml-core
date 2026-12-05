@@ -17,7 +17,7 @@ import { TextType } from "@/positioning/Coordinate";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
 import { contextFrame } from "@/positioning/ContextFrame";
-import type { DiagramGeometry, FragmentGeometry } from "./geometry";
+import type { FragmentGeometry } from "./buildStatementGeometry";
 import type { RootContextNode } from "@/parser/AntlrTypes";
 import { PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
 import {
@@ -35,7 +35,9 @@ export interface BuildGeometryInput {
   enableNumbering?: boolean;
 }
 
-export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
+export type DiagramGeometry = ReturnType<typeof buildGeometry>;
+
+export function buildGeometry(input: BuildGeometryInput) {
   const { rootContext, coordinates, title, measureText } = input;
   const layout = layoutOf(rootContext);
   const participantModels = OrderedParticipants(rootContext);

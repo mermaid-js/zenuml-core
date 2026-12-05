@@ -1,7 +1,9 @@
-import type { CreationGeometry } from "../geometry";
+import type { BuildMessagesResult } from "../buildStatementGeometry";
 import { esc, styleToAttr, renderOpenHead } from "./svgUtils";
 
-export function renderCreation(c: CreationGeometry): string {
+export function renderCreation(
+  c: BuildMessagesResult["creations"][number],
+): string {
   const m = c.message;
   const p = c.participant;
 

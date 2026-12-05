@@ -21,7 +21,7 @@ import { renderGroup } from "./components/group";
 import { esc } from "./components/svgUtils";
 import { messageNumberWidth } from "./components/numbering";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
-import type { DiagramGeometry } from "./geometry";
+import type { DiagramGeometry } from "./buildGeometry";
 import { buildThemeStyles, resolvePalette } from "./themes";
 import type { SvgPalette, SvgTheme } from "./themes";
 import { normaliseBackingColor, safeSvgPalette } from "@/surface";
