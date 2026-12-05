@@ -109,7 +109,9 @@ function analyse(doc: TextDocument) {
   const diagnostics: Diagnostic[] = errorDetails.map(
     ({ line, column, msg }) => {
       const token = tokens.find((t) => t.line === line && t.column === column);
-      const start = positionAt(doc.offsetAt({ line: line - 1, character: column }));
+      const start = positionAt(
+        doc.offsetAt({ line: line - 1, character: column }),
+      );
       return {
         severity: 1,
         range: token ? range({ symbol: token }) : { start, end: start },
@@ -199,7 +201,12 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
         const next = TextDocument.update(document, [change], version);
         // Rebuild between changes as well: a deletion can join CR with LF,
         // which the library's incremental line table counts as two breaks.
-        document = TextDocument.create(next.uri, next.languageId, version, next.getText());
+        document = TextDocument.create(
+          next.uri,
+          next.languageId,
+          version,
+          next.getText(),
+        );
       }
       return document;
     },
