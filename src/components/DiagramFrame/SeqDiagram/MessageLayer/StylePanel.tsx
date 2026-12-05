@@ -31,10 +31,26 @@ import { useActiveSurface, useTextEditing } from "@/store/interaction/useCan";
 import { FloatingPortal, useFloating } from "@floating-ui/react";
 
 const STYLES = [
-  ["bold", "B", "font-bold"],
-  ["italic", "I", "italic"],
-  ["underline", "U", "underline"],
-  ["strikethrough", "S", "line-through"],
+  {
+    name: "bold",
+    content: "B",
+    style: "font-bold",
+  },
+  {
+    name: "italic",
+    content: "I",
+    style: "italic",
+  },
+  {
+    name: "underline",
+    content: "U",
+    style: "underline",
+  },
+  {
+    name: "strikethrough",
+    content: "S",
+    style: "line-through",
+  },
 ] as const;
 const SUBMENUS = {
   type: ["sync", "async", "return", "creation"],
@@ -260,7 +276,7 @@ export const StylePanel = () => {
             )}
           >
             <div className="flex">
-              {STYLES.map(([name, content, style]) => {
+              {STYLES.map(({ name, content, style }) => {
                 const on = existingStyles.includes(style);
                 return (
                   <button
