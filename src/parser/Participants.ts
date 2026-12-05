@@ -13,7 +13,8 @@ interface ParticipantFields {
   label?: string;
   type?: string;
   color?: string;
-  comment?: string;
+  // A declaration without a comment reads `null`.
+  comment?: string | null;
   assignee?: string;
   emoji?: string;
 }

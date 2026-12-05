@@ -8,12 +8,24 @@
  * A name inside a call's parameters or a fragment's condition is not a
  * participant, and a message inside parameters is not drawn.
  */
-import P from "../generated-parser/sequenceParser";
+import {
+  isContext,
+  type Context,
+  type ContextOf,
+  type RuleContext,
+  type TerminalNode,
+} from "./semantics";
 import { Participants, type Position } from "./Participants";
 import { stereotypeName } from "./stereotypeName";
 
-// The generated contexts carry no types for their rule accessors.
-type Ctx = any;
+type Node = RuleContext | TerminalNode;
+type Messenger = ContextOf<
+  | "MessageContext"
+  | "AsyncMessageContext"
+  | "CreationContext"
+  | "ReturnAsyncMessageContext"
+  | "RetContext"
+>;
 
 export enum OwnableMessageType {
   SyncMessage = 0,
@@ -34,22 +46,26 @@ interface Collected {
   messages: OwnableMessage[];
 }
 
-const rangeOf = (ctx: Ctx): Position | undefined =>
+const rangeOf = (ctx: RuleContext | null | undefined): Position | undefined =>
   ctx?.start && ctx?.stop ? [ctx.start.start, ctx.stop.stop + 1] : undefined;
-const spanOf = (ctx: Ctx): Position => [ctx.start.start, ctx.stop.stop + 1];
+const spanOf = (ctx: RuleContext): Position => [
+  ctx.start.start,
+  ctx.stop.stop + 1,
+];
 
-function message(type: OwnableMessageType, ctx: Ctx): OwnableMessage {
+function message(type: OwnableMessageType, ctx: Messenger): OwnableMessage {
   const from = ctx.From();
   const to = ctx.Owner();
   let signature = ctx.SignatureText();
-  if (from === to && typeof ctx.Assignment === "function") {
+  if (from === to && "Assignment" in ctx) {
     const assignment = ctx.Assignment();
     if (assignment) signature = `${assignment.getText()} = ${signature}`;
   }
-  return { from, signature, type, to };
+  // The record types both ends as text; an end the source omits stays `undefined`.
+  return { from: from!, signature, type, to: to! };
 }
 
-function collect(root: Ctx): Collected {
+function collect(root: Node): Collected {
   const participants = new Participants();
   const messages: OwnableMessage[] = [];
   let groupId: string | undefined;
@@ -58,17 +74,17 @@ function collect(root: Ctx): Collected {
   let blind = 0;
   // Messages skip parameters only; any `)` of a parameter list ends the skip.
   let inParameters = false;
-  const add = (type: OwnableMessageType, ctx: Ctx) => {
+  const add = (type: OwnableMessageType, ctx: Messenger) => {
     if (!inParameters) messages.push(message(type, ctx));
   };
 
-  const enter = (ctx: Ctx) => {
-    if (ctx instanceof P.ParticipantContext) {
+  const enter = (ctx: RuleContext) => {
+    if (isContext(ctx, "ParticipantContext")) {
       if (!blind) declaration(ctx);
-    } else if (ctx instanceof P.FromContext || ctx instanceof P.ToContext) {
+    } else if (isContext(ctx, "FromContext") || isContext(ctx, "ToContext")) {
       if (!blind) endpoint(ctx);
-    } else if (ctx instanceof P.StarterContext) {
-      const name = (ctx as Ctx).getFormattedText();
+    } else if (isContext(ctx, "StarterContext")) {
+      const name = ctx.getFormattedText();
       // `@Starter("")` declares no starter.
       if (name) {
         participants.Add(name, {
@@ -77,28 +93,28 @@ function collect(root: Ctx): Collected {
           namePosition: spanOf(ctx),
         });
       }
-    } else if (ctx instanceof P.CreationContext) {
+    } else if (isContext(ctx, "CreationContext")) {
       if (!blind) creation(ctx);
       add(OwnableMessageType.CreationMessage, ctx);
-    } else if (ctx instanceof P.RefContext) {
-      for (const name of (ctx as Ctx).Participants()) {
+    } else if (isContext(ctx, "RefContext")) {
+      for (const name of ctx.Participants()) {
         participants.Add(name.getText(), {
           isStarter: false,
           position: spanOf(name),
           namePosition: spanOf(name),
         });
       }
-    } else if (ctx instanceof P.ParametersContext) {
+    } else if (isContext(ctx, "ParametersContext")) {
       blind++;
       inParameters = true;
-    } else if (ctx instanceof P.ConditionContext) {
+    } else if (isContext(ctx, "ConditionContext")) {
       blind++;
-    } else if (ctx instanceof P.GroupContext) {
+    } else if (isContext(ctx, "GroupContext")) {
       // group { A } => groupId = undefined
       // group group1 { A } => groupId = "group1"
-      groupId = (ctx as Ctx).name()?.getFormattedText();
-    } else if (ctx instanceof P.RetContext) {
-      const ret = ctx as Ctx;
+      groupId = ctx.name()?.getFormattedText();
+    } else if (isContext(ctx, "RetContext")) {
+      const ret = ctx;
       if (!ret.asyncMessage()) {
         const returnFrom = ret.From();
         if (returnFrom) participants.Add(returnFrom);
@@ -109,26 +125,26 @@ function collect(root: Ctx): Collected {
       if (!ret.asyncMessage() && !ret.returnAsyncMessage()) {
         add(OwnableMessageType.ReturnMessage, ctx);
       }
-    } else if (ctx instanceof P.MessageContext) {
+    } else if (isContext(ctx, "MessageContext")) {
       add(OwnableMessageType.SyncMessage, ctx);
-    } else if (ctx instanceof P.AsyncMessageContext) {
+    } else if (isContext(ctx, "AsyncMessageContext")) {
       add(OwnableMessageType.AsyncMessage, ctx);
-    } else if (ctx instanceof P.ReturnAsyncMessageContext) {
+    } else if (isContext(ctx, "ReturnAsyncMessageContext")) {
       add(OwnableMessageType.ReturnMessage, ctx);
     }
   };
-  const exit = (ctx: Ctx) => {
-    if (ctx instanceof P.ParametersContext) {
+  const exit = (ctx: RuleContext) => {
+    if (isContext(ctx, "ParametersContext")) {
       blind--;
       inParameters = false;
-    } else if (ctx instanceof P.ConditionContext) {
+    } else if (isContext(ctx, "ConditionContext")) {
       blind--;
-    } else if (ctx instanceof P.GroupContext) {
+    } else if (isContext(ctx, "GroupContext")) {
       groupId = undefined;
     }
   };
-  const walk = (node: Ctx) => {
-    if (node.symbol) return; // a token or an error node
+  const walk = (node: Node) => {
+    if ("symbol" in node) return; // a token or an error node
     enter(node);
     // Read the length each time, as ANTLR's walker does.
     const children = node.children;
@@ -136,7 +152,7 @@ function collect(root: Ctx): Collected {
     exit(node);
   };
 
-  function declaration(ctx: Ctx) {
+  function declaration(ctx: Context<"ParticipantContext">) {
     const type = ctx?.participantType()?.getFormattedText().replace("@", "");
     const participant = ctx?.name()?.getFormattedText();
     // A declaration still being typed (`@`, `<<S>>`, `@Actor`) has no name yet:
@@ -169,7 +185,7 @@ function collect(root: Ctx): Collected {
   }
 
   /** Both the `from` and the `to` rule contexts. */
-  function endpoint(ctx: Ctx) {
+  function endpoint(ctx: ContextOf<"FromContext" | "ToContext">) {
     const participant =
       ctx.name?.()?.getFormattedText() || ctx.getFormattedText();
     // An empty quoted name (`A->""`) names no participant: an editor that
@@ -198,7 +214,7 @@ function collect(root: Ctx): Collected {
     });
   }
 
-  function creation(ctx: Ctx) {
+  function creation(ctx: Context<"CreationContext">) {
     const ctor = ctx?.creationBody()?.construct();
     // `new` without a class name yet declares no participant (#673).
     if (!ctor) return;
@@ -230,10 +246,12 @@ function collect(root: Ctx): Collected {
 // read its result, so results are cached per context node.
 const collected = new WeakMap<object, Collected>();
 
-function collectedOf(context: Ctx): Collected | undefined {
+// Callers pass any part of a parse tree, typed by their own reading of it.
+function collectedOf(context: unknown): Collected | undefined {
   if (!context) return undefined;
-  let result = collected.get(context);
-  if (!result) collected.set(context, (result = collect(context)));
+  const node = context as Node;
+  let result = collected.get(node);
+  if (!result) collected.set(node, (result = collect(node)));
   return result;
 }
 

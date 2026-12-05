@@ -262,7 +262,10 @@ describe("an emoji begun in a fragment condition", () => {
   // It must draw what the empty condition draws, not a spurious section
   // fragment or a self-call (ADR 0009 width-jump gate).
   const shape = (code: string) =>
-    RootContext(code).toStringTree(RootContext(code).parser.ruleNames);
+    // The runtime takes the rule names alone; its inferred type wants a recognizer too.
+    (
+      RootContext(code) as unknown as { toStringTree(names: string[]): string }
+    ).toStringTree(RootContext(code).parser.ruleNames);
 
   it.each([
     ["critical([) {\n}", "critical() {\n}"],
