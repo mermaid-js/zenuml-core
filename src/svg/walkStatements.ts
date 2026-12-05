@@ -114,11 +114,23 @@ function collapsesReturn(stat: any) {
   return false;
 }
 
+/** Where a block sits: the walk's sender, the layout's, and the activations. */
+interface Scope {
+  origin: string;
+  place: string;
+  active: Map<string, number>;
+  number: string;
+  depth: number;
+  kind: "sync" | "creation" | null;
+}
+
 class Walk {
   readonly infos: StatementInfo[] = [];
   readonly coordinates = new Map<string, { top: number; height: number }>();
   readonly creationTops = new Map<string, number>();
   private readonly debts = [debt()];
+  /** Highest numbered non-empty statement of the last block laid out. */
+  private last = 0;
   constructor(private readonly participants: string[]) {}
 
   private leftParticipant(node: any, origin: string) {
@@ -128,59 +140,42 @@ class Walk {
     );
   }
 
-  /** Lays out a block; `origin` is the walk's sender, `place` the layout's. */
   block(
     block: BlockNode | undefined,
-    origin: string,
-    place: string,
+    scope: Scope,
     top: number,
-    active: Map<string, number>,
-    parentNumber: string,
-    depth: number,
-    parentKind: "sync" | "creation" | null,
     offset = 0,
     par = false,
   ): number {
     const statements = block?.stat?.() || [];
-    if (!statements.length) return top;
+    let last = 0;
     let cursor = top + STATEMENT_MARGIN;
-    let ordinal = offset;
     for (const [index, stat] of statements.entries()) {
       if (par && index !== 0) cursor++;
       const key = createStatementKey(stat);
-      const number = key
-        ? parentNumber
-          ? `${parentNumber}.${++ordinal}`
-          : String(++ordinal)
-        : "";
-      const height = this.statement(
-        stat,
-        key,
-        number,
-        origin,
-        place,
-        cursor,
-        active,
-        depth,
-        parentKind,
-      );
+      const ordinal = key ? ++offset : 0;
+      const number = !key
+        ? ""
+        : scope.number
+          ? `${scope.number}.${ordinal}`
+          : `${ordinal}`;
+      const height = this.statement(stat, key, number, scope, cursor);
+      if (key && statementScene(stat).kind !== "empty") last = ordinal;
       this.coordinates.set(key, { top: cursor, height });
       cursor += height + STATEMENT_MARGIN;
     }
-    return cursor;
+    this.last = last;
+    return statements.length ? cursor : top;
   }
 
   private statement(
     stat: StatNode,
     key: string,
     number: string,
-    origin: string,
-    place: string,
+    scope: Scope,
     top: number,
-    active: Map<string, number>,
-    depth: number,
-    parentKind: "sync" | "creation" | null,
   ): number {
+    const { origin, place, active, depth } = scope;
     const scene = statementScene(stat);
     const depthAt = (participant: string) => active.get(participant) || 0;
     if (scene.kind === "empty") return 0;
@@ -188,17 +183,7 @@ class Walk {
       // Statements without a source range are laid out but not walked.
       const saved = this.debts.map((d) => ({ ...d }));
       const count = this.infos.length;
-      const height = this.statement(
-        stat,
-        "-",
-        number,
-        origin,
-        place,
-        top,
-        active,
-        depth,
-        parentKind,
-      );
+      const height = this.statement(stat, "-", number, scope, top);
       this.infos.length = count;
       this.debts.length = saved.length;
       saved.forEach((d, i) => Object.assign(this.debts[i], d));
@@ -214,56 +199,70 @@ class Walk {
       hasBlock: false,
       isSelf: false,
       top,
-      height: 0,
       adjust: debts.reduce((sum, d) => sum + d.total + d.shift, 0),
       inner: 0,
       children: 0,
+      label: "",
+      from: "",
+      to: "",
+      senderOccurrenceDepth: 0,
     } as StatementInfo;
     this.infos.push(info);
     if (scene.kind === "fragment")
-      return (info.height = this.fragment(
-        info,
-        stat,
-        scene.fragment,
-        origin,
-        place,
-        top,
-        active,
-        depth,
-      ));
+      return (info.height = this.fragment(info, stat, scene.fragment, scope));
     const { kind, context } = scene;
     const note = commentHeight(context);
-    let from = "";
-    let to = "";
-    let label = "";
-    let height = 0;
+    const from = (info.from =
+      kind === "divider"
+        ? ""
+        : kind === "return"
+          ? context.asyncMessage?.()?.From?.() || context.From?.() || origin
+          : context.From?.() ||
+            (kind === "async" &&
+              (context.ProvidedFrom?.() || context.Origin?.())) ||
+            origin);
+    info.to =
+      kind === "sync" || kind === "creation"
+        ? context.Owner?.() || (kind === "sync" ? _STARTER_ : "")
+        : kind === "async"
+          ? context.Owner?.() || context.to?.()?.getFormattedText?.() || from
+          : kind === "return"
+            ? context.asyncMessage?.()?.to?.()?.getFormattedText?.() ||
+              context.ReturnTo?.() ||
+              _STARTER_
+            : "";
+    const label =
+      kind === "divider"
+        ? context.getFormattedText?.() || context.getText?.()
+        : kind === "async"
+          ? context.content?.()?.getText?.() || context.SignatureText?.()
+          : context.SignatureText?.() ||
+            (kind === "creation" ? "«create»" : "");
+    info.label = (label || "").trim();
+    info.kind = kind;
+    info.isSelf = kind !== "creation" && kind !== "divider" && from === info.to;
+    if (kind !== "divider") info.senderOccurrenceDepth = depthAt(from);
+    if (kind !== "return" && kind !== "divider")
+      info.targetHasOccurrence = active.has(info.to);
+    if (kind === "sync" || kind === "return")
+      info.targetOccurrenceDepth = depthAt(info.to);
+    if (kind === "sync" || kind === "creation" || kind === "return")
+      info.parentBlockKind = scope.kind;
     switch (kind) {
       case "sync":
       case "creation": {
-        from = context.From?.() || origin;
-        to = context.Owner?.() || (kind === "sync" ? _STARTER_ : "");
-        label =
-          context.SignatureText?.() || (kind === "creation" ? "«create»" : "");
         const { block, assignment } = invocationLayoutOf(context);
-        const creation = kind === "creation";
         const owner = context.Owner?.();
+        const creation = kind === "creation";
         const self =
           !creation && (context.From?.() || _STARTER_) === (owner || _STARTER_);
         if (creation && (owner || place))
           this.creationTops.set(owner || place, top + note - 8);
         Object.assign(info, {
-          kind,
-          from,
-          to,
           statNode: stat,
           assignment,
           hasBlock: Boolean(block),
-          parentBlockKind: parentKind,
         });
-        info.isSelf = !creation && from === to;
-        info.senderOccurrenceDepth = depthAt(from);
-        info.targetHasOccurrence = active.has(to);
-        if (kind === "sync") info.targetOccurrenceDepth = depthAt(to);
         let end =
           top +
           note +
@@ -275,43 +274,23 @@ class Walk {
         if (block) {
           const blockDebt = debt(info);
           debts.push(blockDebt);
-          const before = this.infos.length;
-          const inner = new Map(active).set(to, depthAt(to) + 1);
-          end =
-            this.block(
-              block,
-              to || origin,
-              this.leftParticipant(context, place),
-              end,
-              inner,
-              number,
-              depth + 1,
-              kind,
-            ) + 2;
-          for (const child of this.infos.slice(before))
-            if (
-              child.depth === depth + 1 &&
-              child.number.startsWith(number + ".")
-            )
-              info.children = Math.max(
-                info.children,
-                +child.number.slice(number.length + 1),
-              );
+          const inner = {
+            origin: info.to || origin,
+            place: this.leftParticipant(context, place),
+            active: new Map(active).set(info.to, depthAt(info.to) + 1),
+            number,
+            depth: depth + 1,
+            kind,
+          };
+          end = this.block(block, inner, end) + 2;
+          info.children = this.last;
           this.close(blockDebt);
         } else end += 22;
         if (assignment && !self) end += 12;
-        height = end - top;
+        info.height = end - top;
         break;
       }
       case "async": {
-        from =
-          context.From?.() ||
-          context.ProvidedFrom?.() ||
-          context.Origin?.() ||
-          origin;
-        to = context.Owner?.() || context.to?.()?.getFormattedText?.() || from;
-        label =
-          context.content?.()?.getText?.() || context.SignatureText?.() || "";
         const source =
           context.From?.() ||
           context.ProvidedFrom?.() ||
@@ -319,42 +298,20 @@ class Walk {
           place;
         const target =
           context.Owner?.() || context.to?.()?.getFormattedText?.() || source;
-        Object.assign(info, {
-          kind,
-          from,
-          to,
-          isSelf: from === to,
-          senderOccurrenceDepth: depthAt(from),
-          targetHasOccurrence: active.has(to),
-        });
-        height =
+        info.height =
           note +
           (source === target ? ASYNC_SELF_MESSAGE_HEIGHT : MESSAGE_HEIGHT);
         break;
       }
       case "return": {
-        const reply = context.asyncMessage?.();
-        from = reply?.From?.() || context.From?.() || origin;
-        to =
-          reply?.to?.()?.getFormattedText?.() ||
-          context.ReturnTo?.() ||
-          _STARTER_;
-        label = context.SignatureText?.() || "";
-        const source = reply?.From?.() || context.From?.() || _STARTER_;
-        height = note + (source === to ? 20 : collapsesReturn(stat) ? 0 : 16);
-        Object.assign(info, {
-          kind,
-          from,
-          to,
-          isSelf: from === to,
-          senderOccurrenceDepth: depthAt(from),
-          targetOccurrenceDepth: depthAt(to),
-          parentBlockKind: parentKind,
-        });
+        const source =
+          context.asyncMessage?.()?.From?.() || context.From?.() || _STARTER_;
+        info.height =
+          note + (source === info.to ? 20 : collapsesReturn(stat) ? 0 : 16);
         const block = debts[depth];
-        if (!info.isSelf && !(height > 0)) {
+        if (!info.isSelf && !(info.height > 0)) {
           // The first shifted sync return changes the gap from 15 to 16px.
-          if (!block.direct && info.adjust && parentKind === "sync")
+          if (!block.direct && info.adjust && scope.kind === "sync")
             block.shift++;
           block.direct += RETURN_HEIGHT;
           block.total += RETURN_HEIGHT;
@@ -362,14 +319,10 @@ class Walk {
         break;
       }
       case "divider":
-        label = context.getFormattedText?.() || context.getText?.() || "";
-        Object.assign(info, { kind, from, to, senderOccurrenceDepth: 0 });
-        height = 40;
+        info.height = 40;
         break;
     }
-    info.label = label.trim();
-    info.height = height;
-    return height;
+    return info.height;
   }
 
   private close(block: Debt) {
@@ -387,28 +340,30 @@ class Walk {
     info: StatementInfo,
     stat: StatNode,
     view: FragmentView,
-    origin: string,
-    place: string,
-    top: number,
-    active: Map<string, number>,
-    depth: number,
+    scope: Scope,
   ): number {
     const { kind, context, sections } = view;
+    const { origin, depth } = scope;
     Object.assign(info, {
       kind: "fragment",
       from: origin,
-      to: "",
       label: view.label,
       fragment: view,
       statNode: stat,
-      senderOccurrenceDepth: active.get(origin) || 0,
+      senderOccurrenceDepth: scope.active.get(origin) || 0,
     });
     const note = commentHeight(context);
     if (kind === "ref")
       return note + FRAGMENT_HEADER_HEIGHT + FRAGMENT_PADDING_BOTTOM;
     const multi = kind === "alt" || kind === "tcf";
-    const left = this.leftParticipant(context, place);
-    let end = top + FRAGMENT_BORDER_WIDTH + FRAGMENT_HEADER_HEIGHT + note;
+    const inner = {
+      ...scope,
+      place: this.leftParticipant(context, scope.place),
+      number: info.number,
+      depth: depth + 1,
+      kind: null,
+    };
+    let end = info.top + FRAGMENT_BORDER_WIDTH + FRAGMENT_HEADER_HEIGHT + note;
     let offset = 0;
     for (const section of multi ? sections : sections.slice(0, 1)) {
       const statements = section.block?.stat?.() || [];
@@ -430,25 +385,14 @@ class Walk {
           sectionGuardHeight(kind, section.guardKeyword) +
           (section.isLeading ? 0 : SECTION_SEPARATOR_HEIGHT);
       } else if (section.conditionContext) end += FRAGMENT_GUARD_HEIGHT;
-      end = this.block(
-        section.block,
-        origin,
-        left,
-        end,
-        active,
-        info.number,
-        depth + 1,
-        null,
-        offset,
-        kind === "par",
-      );
+      end = this.block(section.block, inner, end, offset, kind === "par");
       offset += statements.filter(
         (s: StatNode) => !!createStatementKey(s),
       ).length;
     }
     // A fragment's inner return gaps do not carry past it.
     this.debts.length = depth + 1;
-    return end + FRAGMENT_PADDING_BOTTOM + FRAGMENT_BORDER_WIDTH - top;
+    return end + FRAGMENT_PADDING_BOTTOM + FRAGMENT_BORDER_WIDTH - info.top;
   }
 }
 
@@ -471,16 +415,15 @@ export function layoutOf(
     const messages = AllMessages(rootContext);
     const origin = messages[0]?.from || _STARTER_;
     const walk = new Walk(OrderedParticipants(rootContext).map((p) => p.name));
-    const totalHeight = walk.block(
-      block,
-      _STARTER_,
-      origin,
-      56,
-      new Map(),
-      "",
-      0,
-      null,
-    );
+    const scope = {
+      origin: _STARTER_,
+      place: origin,
+      active: new Map(),
+      number: "",
+      depth: 0,
+      kind: null,
+    };
+    const totalHeight = walk.block(block, scope, 56);
     layout = {
       infos: walk.infos,
       coordinates: walk.coordinates,
