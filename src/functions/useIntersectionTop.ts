@@ -1,92 +1,65 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 const DETECTOR_COUNT = 10;
-const INTERSECTION_ERROR_MARGIN = 1;
-const SCROLLBAR_WIDTH = 20;
+const CONTAINER = "zenuml-intersection-detector-container";
+const DETECTOR = "zenuml-intersection-detector";
+const origin = { position: "absolute", top: "0", left: "0" };
 
 function initializeDetectors() {
-  let detectorContainer = document.getElementById(
-    "zenuml-intersection-detector-container",
-  );
-  let detectors = Array.from(
-    document.getElementsByClassName("zenuml-intersection-detector"),
-  );
+  const existing = document.getElementById(CONTAINER);
+  const children = Array.from(document.getElementsByClassName(DETECTOR));
+  if (existing && children.length === DETECTOR_COUNT)
+    return [existing, children] as const;
 
-  if (detectorContainer && detectors.length === DETECTOR_COUNT) {
-    return { detectorContainer, detectors };
-  }
-
-  detectorContainer = document.createElement("div");
-  detectorContainer.id = "zenuml-intersection-detector-container";
-
-  Object.assign(detectorContainer.style, {
-    position: "absolute",
-    top: "0",
-    left: "0",
+  const container = document.createElement("div");
+  container.id = CONTAINER;
+  Object.assign(container.style, origin, {
     opacity: "0",
     pointerEvents: "none",
   });
-
-  detectors = new Array(DETECTOR_COUNT).fill(0).map(() => {
-    const detector = document.createElement("div");
-    detector.className = "zenuml-intersection-detector";
-    Object.assign(detector.style, {
-      position: "absolute",
-      top: "0",
-      left: "0",
-      width: "100%",
-    });
-    detectorContainer?.appendChild(detector);
-    return detector;
+  const detectors = Array.from({ length: DETECTOR_COUNT }, () => {
+    const node = document.createElement("div");
+    node.className = DETECTOR;
+    Object.assign(node.style, origin, { width: "100%" });
+    return node;
   });
-  document.body.appendChild(detectorContainer);
-
-  return { detectorContainer, detectors };
+  container.append(...detectors);
+  document.body.appendChild(container);
+  return [container, detectors] as const;
 }
 
 export default function useIntersectionTop() {
   const [top, setTop] = useState(0);
-  const ob = useRef<IntersectionObserver | null>(null);
-
   useEffect(() => {
-    const { detectorContainer, detectors } = initializeDetectors();
+    const [container, detectors] = initializeDetectors();
+    const { scrollHeight, scrollWidth } = document.documentElement;
+    // Exclude scrollbar space and sample at one-pixel steps per detector.
+    container.style.height = scrollHeight - 20 + "px";
+    container.style.width = scrollWidth - 20 + "px";
+    const height = Math.ceil(document.documentElement.scrollHeight / DETECTOR_COUNT);
+    const threshold = height
+      ? Array.from({ length: height + 1 }, (_, i) => i / height)
+      : [];
 
-    const scrollHeight =
-      document.documentElement.scrollHeight - SCROLLBAR_WIDTH;
-    const scrollWidth = document.documentElement.scrollWidth - SCROLLBAR_WIDTH;
-    detectorContainer.style.height = scrollHeight + "px";
-    detectorContainer.style.width = scrollWidth + "px";
-    const detectorHeight = Math.ceil(
-      document.documentElement.scrollHeight / DETECTOR_COUNT,
-    );
-    const threshold = [...Array(detectorHeight + 1).keys()]
-      .map((i) => i / detectorHeight)
-      .filter((i) => i >= 0 && i <= 1);
-    detectors.forEach((detector, index) => {
-      (detector as HTMLElement).style.top = index * detectorHeight + "px";
-      (detector as HTMLElement).style.height = detectorHeight + "px";
-    });
-    ob.current = new IntersectionObserver(
+    for (const [index, detector] of detectors.entries()) {
+      Object.assign((detector as HTMLElement).style, {
+        top: index * height + "px",
+        height: height + "px",
+      });
+    }
+    const observer = new IntersectionObserver(
       ([entry]) => {
-        const isTopIntersection =
-          entry.intersectionRect.top - entry.boundingClientRect.top >
-            INTERSECTION_ERROR_MARGIN || entry.target === detectors[0];
-        if (isTopIntersection) {
-          setTop(entry.intersectionRect.top);
-        }
+        const top = entry.intersectionRect.top;
+        if (
+          top - entry.boundingClientRect.top > 1 ||
+          entry.target === detectors[0]
+        )
+          setTop(top);
       },
-      {
-        threshold,
-      },
+      { threshold },
     );
-    detectors.forEach((detector) => {
-      if (ob.current) {
-        ob.current.observe(detector);
-      }
-    });
-    return () => {
-      ob.current?.disconnect();
-    };
+    detectors.forEach((detector) => observer.observe(detector));
+    return () => observer.disconnect();
   }, []);
   return top;
 }
