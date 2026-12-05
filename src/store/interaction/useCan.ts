@@ -1,5 +1,5 @@
 import { pendingEditableRangeAtom, textEditingAtom } from "@/store/Store";
-import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { atom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
 import {
   activeSurfaceAtom,
@@ -81,18 +81,13 @@ export type ExitCause =
 
 export type ExitListener = (state: InteractionState, cause: ExitCause) => void;
 
-type Store = ReturnType<typeof useStore>;
-const exitListeners = new WeakMap<Store, Set<ExitListener>>();
+// A read-only atom without dependencies is created once per store, so each
+// diagram has its own listeners.
+const exitListenersAtom = atom(() => new Set<ExitListener>());
 
 /** The exit listeners registered for the diagram that owns `store`. */
-export const exitListenersOf = (store: Store): Set<ExitListener> => {
-  let set = exitListeners.get(store);
-  if (!set) {
-    set = new Set();
-    exitListeners.set(store, set);
-  }
-  return set;
-};
+export const exitListenersOf = (store: ReturnType<typeof useStore>) =>
+  store.get(exitListenersAtom);
 
 /**
  * Run `listener` just before the interaction state exits, while the owner

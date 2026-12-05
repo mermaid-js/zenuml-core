@@ -1,4 +1,4 @@
-import { atom, type Atom } from "jotai";
+import { atom, type Atom, type WritableAtom } from "jotai";
 import {
   createMessageDragAtom,
   enableParticipantStyleEditingAtom,
@@ -49,27 +49,56 @@ export const CAPABILITIES = [
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
-/** The capabilities each primary state allows. */
-export const POLICY: Record<InteractionState["kind"], Capability[]> = {
-  idle: [...CAPABILITIES],
+type Setter = <V>(target: WritableAtom<unknown, [V], void>, value: V) => void;
+
+/**
+ * Every primary state in one table: the capabilities it allows, whether a
+ * press outside its surface leaves it (a drag holds the pointer; only Escape
+ * ends it), and how leaving it writes the atoms that hold it.
+ */
+const STATES: Record<
+  InteractionState["kind"],
+  { allows: readonly Capability[]; press?: true; exit?: (set: Setter) => void }
+> = {
+  idle: { allows: CAPABILITIES },
   // Click another participant to switch, click away to close. The editor's
   // own slots and pickers are its active surface and are not gated here.
-  participantEditor: ["select"],
-  // The message style menu is open. Reorder is allowed for the selected
-  // message only (`useCanReorderMessage`); rename and the other menu items
-  // are the menu's own surface and are not gated here. A selected message
-  // whose menu is closed is `idle`.
-  messageMenu: ["select", "reorder", "textEdit"],
-  // The gap's insert menu is open. Its own item (insert divider) is the
-  // menu's surface and is not gated here; everything else waits.
-  gapMenu: [],
-  // Each drag keeps its own capability so the drag can complete.
-  createDrag: ["createMessage"],
-  reorderDrag: ["reorder"],
+  participantEditor: {
+    allows: ["select"],
+    press: true,
+    exit: (set) => set(selectedAtom, []),
+  },
+  // Reorder is allowed for the selected message only
+  // (`useCanReorderMessage`); the menu's own items are not gated here. A
+  // selected message whose menu is closed is `idle`.
+  messageMenu: {
+    allows: ["select", "reorder", "textEdit"],
+    press: true,
+    exit: (set) => set(openMenuAtom, null),
+  },
+  // Only the gap menu's own item (insert divider) works; it is not gated.
+  gapMenu: { allows: [], press: true, exit: (set) => set(openMenuAtom, null) },
+  // Each drag keeps its own capability so the drag can complete. The create
+  // drag selected its source participant; cancelling drops both.
+  createDrag: {
+    allows: ["createMessage"],
+    exit: (set) => {
+      set(createMessageDragAtom, null);
+      set(selectedAtom, []);
+    },
+  },
+  reorderDrag: {
+    allows: ["reorder"],
+    exit: (set) => set(messageReorderAtom, null),
+  },
   // ADR 0009: the diagram draws gated text, so its token offsets do not match
   // the document. Nothing may write code; collapse only changes the view.
-  writingHeld: ["collapse"],
+  writingHeld: { allows: ["collapse"] },
 };
+
+/** Whether a press outside the surface of `state` leaves it. */
+export const pressExits = (state: InteractionState) =>
+  !!STATES[state.kind].press;
 
 export interface PolicyContext {
   mode: RenderMode;
@@ -87,7 +116,7 @@ export const can = (
   if (mode !== RenderMode.Dynamic && cap !== "collapse") return false;
   // Text editing nests inside any state: nothing outside the active editor.
   if (textEditing && cap !== "textEdit") return false;
-  return POLICY[state.kind].includes(cap);
+  return STATES[state.kind].allows.includes(cap);
 };
 
 /**
@@ -171,25 +200,8 @@ export const yieldMenuAtom = atom(null, (get, set) => {
 export const exitInteractionAtom = atom(
   null,
   (get, set, state: InteractionState) => {
-    const current = get(interactionAtom);
-    if (current.kind !== state.kind) return;
-    switch (current.kind) {
-      case "participantEditor":
-        set(selectedAtom, []);
-        break;
-      case "messageMenu":
-      case "gapMenu":
-        set(openMenuAtom, null);
-        break;
-      case "createDrag":
-        // The drag selected its source participant; cancelling drops both.
-        set(createMessageDragAtom, null);
-        set(selectedAtom, []);
-        break;
-      case "reorderDrag":
-        set(messageReorderAtom, null);
-        break;
-    }
+    if (get(interactionAtom).kind === state.kind)
+      STATES[state.kind].exit?.(set);
   },
 );
 
