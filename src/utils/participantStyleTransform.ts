@@ -6,23 +6,21 @@ import {
 } from "./dslRoundTrip";
 import { stereotypeName, stereotypeNameRange } from "@/parser/stereotypeName";
 import {
+  PLAIN_PARTICIPANT_ID,
   type ParticipantDeclaration,
   printParticipantDeclaration,
 } from "./participantDeclaration";
 
-export type ParticipantUpdates = {
-  color?: string | null; // null = remove color
-  type?: string | null; // null = remove type
-  stereotype?: string | null; // null = remove <<stereotype>>
-  label?: string | null; // null = remove `as Label`
-};
+const STYLED_FIELDS = ["type", "stereotype", "label", "color"] as const;
+export type ParticipantUpdates = Partial<
+  Record<(typeof STYLED_FIELDS)[number], string | null>
+>;
 
-// Parse-tree text comes back with quotes stripped (`getFormattedText`), so any
-// token that needs them must be re-quoted before it is written back.
-const PLAIN_ID = /^[\p{L}_][\p{L}\p{Nd}_]*$/u;
-
+// Parse-tree text is unquoted, so quote before writing an updated token.
 const quoteIfNeeded = (text: string, force = false) =>
-  !force && PLAIN_ID.test(text) ? text : `"${text.replace(/"/g, "")}"`;
+  !force && PLAIN_PARTICIPANT_ID.test(text)
+    ? text
+    : `"${text.replace(/"/g, "")}"`;
 
 export const formatParticipantDeclaration = (
   participant: Omit<ParticipantDeclaration, keyof ParticipantUpdates> &
@@ -54,8 +52,9 @@ const getParticipantCtx = (rootContext: any, name: string) => {
 export const readParticipantDeclaration = (
   rootContext: any,
   participantName: string,
-): ParticipantDeclaration | null => {
-  const ctx = getParticipantCtx(rootContext, participantName);
+) => decodeDeclaration(getParticipantCtx(rootContext, participantName));
+
+function decodeDeclaration(ctx: any): ParticipantDeclaration | null {
   if (!ctx) return null;
   return {
     name: ctx.name()?.getFormattedText(),
@@ -68,7 +67,7 @@ export const readParticipantDeclaration = (
     label: ctx.label?.()?.name?.()?.getFormattedText() ?? undefined,
     color: ctx.COLOR?.()?.getText() ?? undefined,
   };
-};
+}
 
 const rawOf = (code: string, ctx: any): string | undefined =>
   rawOfRange(code, ctx, ctx);
@@ -84,15 +83,11 @@ const rawOfRange = (code: string, first: any, last: any): string | undefined =>
 // only attributes named in `updates` are re-formatted.
 const buildStyle = (
   code: string,
-  rootContext: any,
-  participantName: string,
+  ctx: any,
+  existing: ParticipantDeclaration,
   updates: ParticipantUpdates,
-  forceQuotes = false,
+  forceQuotes: boolean,
 ): string => {
-  const ctx = getParticipantCtx(rootContext, participantName);
-  const existing = readParticipantDeclaration(rootContext, participantName);
-  if (!ctx || !existing) return code;
-
   const spelling = (
     field: "label" | "stereotype",
     original: () => string | undefined,
@@ -138,49 +133,38 @@ export const setParticipantStyleChecked = (
   participantName: string,
   updates: ParticipantUpdates,
 ): StyleResult => {
-  const before = readParticipantDeclaration(rootContext, participantName);
+  const ctx = getParticipantCtx(rootContext, participantName);
+  const before = decodeDeclaration(ctx);
   const base = safeParse(code);
-
-  const expected = (): ParticipantDeclaration | null => {
-    if (!before) return null;
+  if (before) {
     const next: ParticipantDeclaration = { ...before };
-    for (const key of ["type", "stereotype", "label", "color"] as const) {
-      if (key in updates) next[key] = updates[key] ? updates[key]! : undefined;
+    for (const field of STYLED_FIELDS) {
+      if (field in updates) next[field] = updates[field] || undefined;
     }
     if ("label" in updates && next.label === next.name) next.label = undefined;
-    return next;
-  };
-
-  const verify = (next: string): StyleResult | null => {
-    const failure = (): StyleResult => ({
-      error:
-        "stereotype" in updates && updates.stereotype
-          ? "Not a valid stereotype"
-          : "label" in updates && updates.label
-            ? "Not a valid display name"
-            : "Could not apply the change",
-    });
-    const parsed = safeParse(next);
-    if (!parsed || !parseNotWorse(base, parsed)) return failure();
-    const read = readParticipantDeclaration(
-      parsed.rootContext,
-      participantName,
-    );
-    const want = expected();
-    if (!read || !want) return failure();
-    if (!sameDeclaration(read, want, ["name", ...DECLARATION_KEYS])) {
-      return failure();
+    for (const forceQuotes of [false, true]) {
+      const candidate = buildStyle(code, ctx, before, updates, forceQuotes);
+      const parsed = safeParse(candidate);
+      if (!parsed || !parseNotWorse(base, parsed)) continue;
+      const actual = readParticipantDeclaration(
+        parsed.rootContext,
+        participantName,
+      );
+      if (
+        actual &&
+        sameDeclaration(actual, next, ["name", ...DECLARATION_KEYS])
+      ) {
+        return { code: candidate };
+      }
     }
-    return null;
-  };
-
-  const first = buildStyle(code, rootContext, participantName, updates);
-  const firstError = verify(first);
-  if (!firstError) return { code: first };
-
-  const forced = buildStyle(code, rootContext, participantName, updates, true);
-  if (!verify(forced)) return { code: forced };
-  return firstError;
+  }
+  const error =
+    "stereotype" in updates && updates.stereotype
+      ? "Not a valid stereotype"
+      : "label" in updates && updates.label
+        ? "Not a valid display name"
+        : "Could not apply the change";
+  return { error };
 };
 
 /** Like `setParticipantStyleChecked`, but returns the input unchanged on failure. */

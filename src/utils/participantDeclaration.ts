@@ -1,3 +1,5 @@
+export const PLAIN_PARTICIPANT_ID = /^[\p{L}_][\p{L}\p{Nd}_]*$/u;
+
 export type ParticipantDeclaration = {
   name: string;
   type?: string;

@@ -7,6 +7,7 @@ import {
   squash,
 } from "./dslRoundTrip";
 import { readParticipantDeclaration } from "./participantStyleTransform";
+import { PLAIN_PARTICIPANT_ID } from "./participantDeclaration";
 import { applyDslEdits } from "./dslEdits";
 
 type Range = [number, number];
@@ -34,8 +35,6 @@ export const treeShape = (ctx: any): string => {
     .map(treeShape)
     .join(",")})`;
 };
-
-const PLAIN_NAME = /^[\p{L}_][\p{L}\p{Nd}_]*$/u;
 
 export type RenameResult = { code: string; name: string } | { error: string };
 
@@ -91,7 +90,7 @@ export const renameParticipantInDsl = (
   ];
   if (positions.length === 0) return { error: "Not a valid participant name" };
 
-  const candidates = PLAIN_NAME.test(text)
+  const candidates = PLAIN_PARTICIPANT_ID.test(text)
     ? [text, `"${text}"`]
     : [`"${text}"`];
   let collided = false;
