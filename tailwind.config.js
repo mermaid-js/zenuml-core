@@ -213,9 +213,10 @@ const chrome = (tokens, prefix, aliases = {}) =>
 module.exports = {
   important: ".zenuml",
   content: ["./src/**/*.{js,jsx,ts,tsx}", "./index.html"],
+  // Do not treat the TypeScript negation `!fragment` as a class name.
+  blocklist: ["!fragment"],
   safelist: [
-    // Keep these published utilities after their last in-tree use moved.
-    "!visible",
+    // Keep the published utility after its last in-tree use moved.
     "shrink",
     // add classes from tailwind.css
     "theme-default",

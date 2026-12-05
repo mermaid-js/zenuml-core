@@ -8,26 +8,10 @@ const { gzipSync } = require("node:zlib");
 const { chromium } = require("playwright");
 const { roots, out, save } = require("./entries.cjs");
 
-const branchPoint = "0d2de84a3f5932e7010db9773badf0cf2861cf4e";
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const run = (cmd, args, cwd) => execFileSync(cmd, args, {
   cwd, stdio: "inherit", env: { ...process.env, DOCKER: "1" },
 });
-function branchSnapshot() {
-  const snapshot = path.join(out, "site-branch-point");
-  const archive = snapshot + ".tar";
-  fs.mkdirSync(snapshot);
-  run("git", ["archive", "--output", archive, branchPoint], roots.candidate);
-  run("tar", ["-xf", archive, "-C", snapshot], roots.candidate);
-  fs.unlinkSync(archive);
-  const lock = file => fs.readFileSync(path.join(file, "bun.lock"));
-  if (lock(snapshot).equals(lock(roots.candidate))) {
-    fs.symlinkSync(path.join(roots.candidate, "node_modules"), path.join(snapshot, "node_modules"));
-  } else run("bun", ["install", "--frozen-lockfile"], snapshot);
-  run("bun", ["run", "build:lib"], snapshot);
-  return snapshot;
-}
-
 async function serve(directory, library) {
   const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript",
     ".css": "text/css", ".woff2": "font/woff2", ".ttf": "font/ttf", ".svg": "image/svg+xml" };
@@ -212,13 +196,10 @@ function siteCss(directory) {
 
 async function main() {
   const reference = process.env.ORACLE_SITE_REFERENCE;
-  const existing = reference && path.join(reference, "site-branch-point");
-  const branch = existing && fs.existsSync(path.join(existing, "dist/zenuml.esm.mjs")) ? existing : branchSnapshot();
-  const variants = { ...roots, branch };
   const result = {};
   const browser = await chromium.launch({ args: ["--force-color-profile=srgb"] });
   try {
-    for (const [key, root] of Object.entries(variants)) {
+    for (const [key, root] of Object.entries(roots)) {
       const cached = key !== "candidate" && reference && path.join(reference, "site-" + key);
       const ready = cached && fs.existsSync(path.join(cached, "renderer.html"));
       const site = ready ? cached : path.join(out, "site-" + key);
@@ -234,11 +215,9 @@ async function main() {
       }
     }
     const differences = Object.keys(result.candidate).filter(key =>
-      JSON.stringify(result.candidate[key]) !== JSON.stringify(result.branch[key]));
-    const inherited = Object.keys(result.branch).filter(key =>
-      JSON.stringify(result.baseline[key]) !== JSON.stringify(result.branch[key]));
-    save("site", { branchPoint, differences, inherited, result });
-    assert.deepEqual(differences, [], "Deployed page, CSS, or declaration differs from the branch point");
+      JSON.stringify(result.candidate[key]) !== JSON.stringify(result.baseline[key]));
+    save("site", { differences, result });
+    assert.deepEqual(differences, [], "Deployed page, CSS, or declaration differs from the baseline");
   } finally {
     await browser.close();
   }
