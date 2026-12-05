@@ -3,7 +3,6 @@
  * and the positioning engine output.
  */
 import type { Coordinates } from "@/positioning/Coordinates";
-import type { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
 import { measureSvgParticipantLabelWidth } from "@/positioning/WidthProviderFunc";
 import {
   participantDisplayName,
@@ -32,7 +31,7 @@ import {
 export function buildParticipants(
   models: IParticipantModel[],
   coordinates: Coordinates,
-  verticalCoordinates: VerticalCoordinates,
+  creationTops: Map<string, number>,
   measureText?: (text: string, type: TextType) => number,
 ): ParticipantGeometry[] {
   return models.map((m) => {
@@ -78,7 +77,7 @@ export function buildParticipants(
       width = Math.min(halfWidth * 2 - MARGIN, PARTICIPANT_MAX_WIDTH);
     }
     if (m.name === _STARTER_) width = Math.min(width, 80); // match HTML min-width: 80px
-    const creationTop = verticalCoordinates.getCreationTop(m.name);
+    const creationTop = creationTops.get(m.name);
     const isStarter = m.name === _STARTER_;
     // updateCreationTop subtracts 8px for HTML CSS padding (.life-line-layer .pt-2);
     // SVG has no such padding, so add 8 back to recover the raw VM top, plus the

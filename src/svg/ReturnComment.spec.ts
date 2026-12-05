@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMENT_LINE_HEIGHT } from "@/positioning/vertical/LayoutMetrics";
+import { COMMENT_LINE_HEIGHT } from "./walkStatements";
 import { renderToSvg } from "./renderToSvg";
 
 // #721: the HTML renderer draws a return's comment inside the return's own

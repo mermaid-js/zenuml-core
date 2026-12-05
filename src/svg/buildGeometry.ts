@@ -7,7 +7,7 @@ import { groupScenes } from "@/parser/groupScene";
  * statements, and groups is delegated to focused modules.
  */
 import type { Coordinates } from "@/positioning/Coordinates";
-import type { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
+import { layoutOf } from "./walkStatements";
 import { FRAGMENT_PADDING_X } from "@/positioning/Constants";
 import {
   fragmentHeaderLabel,
@@ -30,17 +30,16 @@ import { buildMessages } from "./buildStatementGeometry";
 export interface BuildGeometryInput {
   rootContext: RootContextNode;
   coordinates: Coordinates;
-  verticalCoordinates: VerticalCoordinates;
   title?: string;
   measureText?: (text: string, type: TextType) => number;
   enableNumbering?: boolean;
 }
 
 export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
-  const { rootContext, coordinates, verticalCoordinates, title, measureText } =
-    input;
+  const { rootContext, coordinates, title, measureText } = input;
+  const layout = layoutOf(rootContext);
   const participantModels = OrderedParticipants(rootContext);
-  const totalHeight = verticalCoordinates.getTotalHeight();
+  const totalHeight = layout.totalHeight;
 
   const rootFrame = contextFrame(rootContext, coordinates);
   const frameBorder = rootFrame.border;
@@ -48,15 +47,10 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   const participants = buildParticipants(
     participantModels,
     coordinates,
-    verticalCoordinates,
+    layout.creationTops,
     measureText,
   );
-  const buildResult = buildMessages(
-    rootContext,
-    coordinates,
-    verticalCoordinates,
-    participants,
-  );
+  const buildResult = buildMessages(layout, coordinates, participants);
   const {
     messages,
     selfCalls,

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useAtomValue } from "jotai";
 import { identityKeysAtom } from "@/store/Store";
 import type { FragmentSection } from "@/parser/fragmentOf";
-import { sectionLayout } from "@/positioning/vertical/SectionLayout";
+import { sectionVisible } from "@/svg/walkStatements";
 import { blockLength } from "@/utils/Numbering";
 import { Block } from "../../Block";
 import { ConditionLabel } from "./ConditionLabel";
@@ -49,12 +49,11 @@ const SectionGuard = (props: { section: FragmentSection }) => {
  * continues from the statements of the sections before it.
  */
 export const FragmentSections = (props: {
-  kind: "alt" | "tcf";
   sections: FragmentSection[];
   number?: string;
   layout: FragmentFrameLayout;
 }) => {
-  const { kind, sections, number, layout } = props;
+  const { sections, number, layout } = props;
   const identityKeys = useAtomValue(identityKeysAtom);
   const firstIndexes = useMemo(() => {
     let next = 1;
@@ -69,8 +68,8 @@ export const FragmentSections = (props: {
     <>
       {sections.map((section, index) => {
         const { block } = section;
-        const { visible, separated } = sectionLayout(kind, section);
-        if (!visible) return null;
+        const separated = !section.isLeading;
+        if (!sectionVisible(section)) return null;
         return (
           <div
             key={identityKeys.get(section.context) ?? `index-${index}`}

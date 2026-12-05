@@ -1,18 +1,15 @@
 import { describe, it, expect } from "bun:test";
 import { RootContext } from "@/parser";
 import { Coordinates } from "@/positioning/Coordinates";
-import { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
 import { WidthProviderOnCanvas } from "@/positioning/WidthProviderFunc";
 import { buildGeometry } from "./buildGeometry";
 
 function getGeometry(code: string) {
   const rootContext = RootContext(code)!;
   const coordinates = new Coordinates(rootContext, WidthProviderOnCanvas);
-  const verticalCoordinates = new VerticalCoordinates(rootContext);
   return buildGeometry({
     rootContext,
     coordinates,
-    verticalCoordinates,
     title: undefined,
     measureText: WidthProviderOnCanvas,
   });

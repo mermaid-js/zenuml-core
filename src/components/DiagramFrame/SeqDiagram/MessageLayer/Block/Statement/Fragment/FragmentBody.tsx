@@ -53,7 +53,6 @@ export const FragmentBody = ({
       {(layout) =>
         multi ? (
           <FragmentSections
-            kind={kind}
             sections={sections}
             number={number}
             layout={layout}
