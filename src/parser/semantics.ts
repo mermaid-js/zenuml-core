@@ -99,11 +99,8 @@ export function isContext<K extends ContextName>(
   ctx: unknown,
   name: K,
 ): ctx is Context<K> {
-  return (
-    ctx !== null &&
-    (typeof ctx === "object" || typeof ctx === "function") &&
-    Object.prototype.isPrototypeOf.call(P[name].prototype, ctx)
-  );
+  // The builtin returns false for non-objects despite its library typing.
+  return Object.prototype.isPrototypeOf.call(P[name].prototype, ctx as object);
 }
 
 /**

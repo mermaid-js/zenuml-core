@@ -85,20 +85,16 @@ function collect(root: Node, names?: Set<string>): Collected {
     if (!names && !inParameters) messages.push(message(type, ctx));
   };
 
-  const enter = (ctx: RuleContext) => {
+  const enter = (ctx: RuleContext, rule: number) => {
     // Most grammar nodes have no collector action. Route by the generated
     // rule number before narrowing a node to its specific context type.
-    switch (ctx.ruleIndex) {
+    switch (rule) {
       case Grammar.RULE_participant:
         if (!blind && isContext(ctx, "ParticipantContext")) declaration(ctx);
         break;
       case Grammar.RULE_from:
       case Grammar.RULE_to:
-        if (
-          !blind &&
-          (isContext(ctx, "FromContext") || isContext(ctx, "ToContext"))
-        )
-          endpoint(ctx);
+        if (!blind) endpoint(ctx as ContextOf<"FromContext" | "ToContext">);
         break;
       case Grammar.RULE_starter: {
         const name = ctx.getFormattedText();
@@ -172,23 +168,24 @@ function collect(root: Node, names?: Set<string>): Collected {
         break;
     }
   };
-  const exit = (ctx: RuleContext) => {
-    if (ctx.ruleIndex === Grammar.RULE_parameters) {
+  const exit = (rule: number) => {
+    if (rule === Grammar.RULE_parameters) {
       blind--;
       inParameters = false;
-    } else if (ctx.ruleIndex === Grammar.RULE_condition) {
+    } else if (rule === Grammar.RULE_condition) {
       blind--;
-    } else if (ctx.ruleIndex === Grammar.RULE_group) {
+    } else if (rule === Grammar.RULE_group) {
       groupId = undefined;
     }
   };
   const walk = (node: Node) => {
     if ("symbol" in node) return; // a token or an error node
-    enter(node);
+    const rule = node.ruleIndex;
+    enter(node, rule);
     // Read the length each time, as ANTLR's walker does.
     const children = node.children;
     if (children) for (let i = 0; i < children.length; i++) walk(children[i]);
-    exit(node);
+    exit(rule);
   };
 
   function declaration(ctx: Context<"ParticipantContext">) {
@@ -225,14 +222,14 @@ function collect(root: Node, names?: Set<string>): Collected {
 
   /** Both the `from` and the `to` rule contexts. */
   function endpoint(ctx: ContextOf<"FromContext" | "ToContext">) {
-    const participant =
-      ctx.name?.()?.getFormattedText() || ctx.getFormattedText();
+    const name = ctx.name?.();
+    const participant = name?.getFormattedText() || ctx.getFormattedText();
     // An empty quoted name (`A->""`) names no participant: an editor that
     // auto-closes quotes produces it on the way to `A->"Bob"`.
     if (!participant || noteName(participant)) return;
     const emoji = ctx.emoji?.()?.name?.()?.getFormattedText();
     const existing = participants.Get(participant);
-    const namePosition = rangeOf(ctx.name?.() ?? ctx);
+    const namePosition = rangeOf(name ?? ctx);
     const assignee = existing?.assignee;
     // A label keeps its own position. With an assignee the participant is
     // `"${assignee}:${type}"`, e.g. `ret = new A() "ret:A".method()`; only the
