@@ -4,6 +4,8 @@
  */
 import {
   TextDocuments,
+  DidChangeWatchedFilesNotification,
+  FileChangeType,
   type Connection,
   type TextDocumentPositionParams,
   type Range,
@@ -190,15 +192,41 @@ function fuzzy(query: string, text: string) {
   return matched === query.length;
 }
 
-export function startServer(connection: Connection) {
+interface WorkspaceFiles {
+  list(uri: string): Promise<string[]>;
+  read(uri: string): Promise<string | undefined>;
+}
+
+export function startServer(connection: Connection, files?: WorkspaceFiles) {
   const documents = new TextDocuments(TextDocument);
+  // Closing a buffer ends text sync, but its symbols remain in the workspace
+  // until a watched-file notification refreshes or deletes the document.
+  const indexed = new Map<string, TextDocument>();
+  let workspaceFolders: string[] = [];
+  let watchFiles = false;
+  let workspaceReady = Promise.resolve();
+  const updateWorkspace = (update: () => Promise<void>) => {
+    workspaceReady = workspaceReady.then(update).catch((error: unknown) => {
+      connection.console.error(String(error));
+    });
+  };
+  const index = async (uri: string) => {
+    const source = await files?.read(uri);
+    const doc =
+      documents.get(uri) ??
+      (source === undefined
+        ? undefined
+        : TextDocument.create(uri, "zenuml", 0, source));
+    if (doc) indexed.set(uri, doc);
+    return doc;
+  };
   // An edit updates the same document object, so its version keys the result.
   const cache = new WeakMap<
     TextDocument,
     [number, ReturnType<typeof analyse>]
   >();
   const analysis = (uri: string) => {
-    const doc = documents.get(uri);
+    const doc = indexed.get(uri);
     if (!doc) return undefined;
     let entry = cache.get(doc);
     if (entry?.[0] !== doc.version)
@@ -222,49 +250,85 @@ export function startServer(connection: Connection) {
   };
 
   // Keep the original capability shape. The Worker preserves undefined fields.
-  connection.onInitialize(() => ({
-    capabilities: {
-      workspace: {
-        workspaceFolders: { supported: true },
-        fileOperations: undefined,
+  connection.onInitialize((params) => {
+    workspaceFolders = params.workspaceFolders?.map(({ uri }) => uri) ?? [];
+    watchFiles =
+      !!params.capabilities.workspace?.didChangeWatchedFiles
+        ?.dynamicRegistration;
+    return {
+      capabilities: {
+        workspace: {
+          workspaceFolders: { supported: true },
+          fileOperations: undefined,
+        },
+        executeCommandProvider: undefined,
+        textDocumentSync: {
+          change: 2,
+          openClose: true,
+          save: false,
+          willSave: false,
+          willSaveWaitUntil: false,
+        },
+        completionProvider: {
+          allCommitCharacters: undefined,
+          triggerCharacters: undefined,
+        },
+        referencesProvider: true,
+        documentSymbolProvider: true,
+        definitionProvider: true,
+        typeDefinitionProvider: false,
+        documentHighlightProvider: true,
+        codeActionProvider: false,
+        documentFormattingProvider: false,
+        documentRangeFormattingProvider: false,
+        documentOnTypeFormattingProvider: undefined,
+        foldingRangeProvider: true,
+        hoverProvider: true,
+        renameProvider: { prepareProvider: true },
+        semanticTokensProvider: undefined,
+        signatureHelpProvider: undefined,
+        implementationProvider: false,
+        callHierarchyProvider: undefined,
+        typeHierarchyProvider: undefined,
+        documentLinkProvider: undefined,
+        codeLensProvider: undefined,
+        declarationProvider: false,
+        inlayHintProvider: undefined,
+        workspaceSymbolProvider: { resolveProvider: false },
       },
-      executeCommandProvider: undefined,
-      textDocumentSync: {
-        change: 2,
-        openClose: true,
-        save: false,
-        willSave: false,
-        willSaveWaitUntil: false,
-      },
-      completionProvider: {
-        allCommitCharacters: undefined,
-        triggerCharacters: undefined,
-      },
-      referencesProvider: true,
-      documentSymbolProvider: true,
-      definitionProvider: true,
-      typeDefinitionProvider: false,
-      documentHighlightProvider: true,
-      codeActionProvider: false,
-      documentFormattingProvider: false,
-      documentRangeFormattingProvider: false,
-      documentOnTypeFormattingProvider: undefined,
-      foldingRangeProvider: true,
-      hoverProvider: true,
-      renameProvider: { prepareProvider: true },
-      semanticTokensProvider: undefined,
-      signatureHelpProvider: undefined,
-      implementationProvider: false,
-      callHierarchyProvider: undefined,
-      typeHierarchyProvider: undefined,
-      documentLinkProvider: undefined,
-      codeLensProvider: undefined,
-      declarationProvider: false,
-      inlayHintProvider: undefined,
-      workspaceSymbolProvider: { resolveProvider: false },
-    },
-  }));
+    };
+  });
+  connection.onInitialized(() => {
+    if (watchFiles)
+      void connection.client.register(DidChangeWatchedFilesNotification.type, {
+        watchers: [{ globPattern: "**/*" }],
+      });
+    if (files)
+      updateWorkspace(async () => {
+        const uris = (
+          await Promise.all(workspaceFolders.map(files.list))
+        ).flat();
+        for (const uri of new Set(uris))
+          if (!indexed.has(uri)) await index(uri);
+      });
+  });
+  connection.onDidChangeWatchedFiles(({ changes }) => {
+    updateWorkspace(async () => {
+      for (const { uri, type } of changes) {
+        if (type === FileChangeType.Deleted) {
+          indexed.delete(uri);
+          connection.sendDiagnostics({ uri, diagnostics: [] });
+        } else if (await index(uri)) {
+          connection.sendDiagnostics({
+            uri,
+            diagnostics: analysis(uri)!.diagnostics,
+          });
+        }
+      }
+    });
+  });
   documents.onDidChangeContent(({ document }) => {
+    indexed.set(document.uri, document);
     connection.sendDiagnostics({
       uri: document.uri,
       diagnostics: analysis(document.uri)!.diagnostics,
@@ -328,10 +392,11 @@ export function startServer(connection: Connection) {
     const edit = [{ range, newText: params.newName }];
     return { changes: { [params.textDocument.uri]: edit } };
   });
-  // Participants and groups of every open document's head, by fuzzy name.
-  connection.onWorkspaceSymbol(({ query }) =>
-    documents.all().flatMap((doc) =>
-      analysis(doc.uri)!
+  // Participants and groups in the workspace, by fuzzy name.
+  connection.onWorkspaceSymbol(async ({ query }) => {
+    await workspaceReady;
+    return [...indexed.keys()].flatMap((uri) =>
+      analysis(uri)!
         .named.filter(
           ({ ctx, symbol }) =>
             ctx.parentCtx instanceof P.HeadContext && fuzzy(query, symbol.name),
@@ -339,10 +404,10 @@ export function startServer(connection: Connection) {
         .map(({ symbol: { kind, name, selectionRange: range } }) => ({
           kind,
           name,
-          location: { range, uri: doc.uri },
+          location: { range, uri },
         })),
-    ),
-  );
+    );
+  });
   documents.listen(connection);
   connection.listen();
 }

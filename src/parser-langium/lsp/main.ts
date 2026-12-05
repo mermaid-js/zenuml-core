@@ -6,5 +6,6 @@ import {
   ProposedFeatures,
 } from "vscode-languageserver/node.js";
 import { startServer } from "./server";
+import { workspaceFiles } from "./workspace";
 
-startServer(createConnection(ProposedFeatures.all));
+startServer(createConnection(ProposedFeatures.all), workspaceFiles);
