@@ -1,1 +1,1 @@
-export type { Assignment } from "../semantics";
+export { Assignment } from "../semantics";
