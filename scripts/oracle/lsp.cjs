@@ -13,9 +13,10 @@ const transports = ["worker", "stdio"];
 const documentCases = require("./lsp-document-cases.json");
 const lexicalCases = require("./lsp-lexical-cases.json");
 const checks = [...documentCases, ...lexicalCases];
+const silentRecovery = require("./lsp-silent-recovery-cases.json");
 
 // This collector runs unchanged against the two public transports.
-async function collect(send, subscribe, checks, workspace) {
+async function collect(send, subscribe, checks, workspace, silentRecovery) {
   let id = 0;
   const pending = new Map(), diagnostics = new Map(), registrations = [];
   const post = msg => send({ jsonrpc: "2.0", ...msg });
@@ -129,8 +130,19 @@ async function collect(send, subscribe, checks, workspace) {
   edit.hoversAfterRename = await hovers();
   edit.replaceWholeDocument = await change(4, [{ text: "NewSource->Target: whole" }]);
   edit.symbolsAfterReplace = await ask("textDocument/documentSymbol", { textDocument: edited });
-  const zero = "file:///oracle-unfinished.zenuml";
-  const missingDiagnostics = await open(zero, "A->B: x\nif(A->C: y");
+  const missingDiagnostics = [];
+  for (const { id, source } of silentRecovery) {
+    const uri = "file:///oracle-" + id + ".zenuml";
+    if (id === "unfinished-if-after-edit") {
+      await open(uri, source.replace("if(", ""));
+      missingDiagnostics.push(await withDiagnostics(uri, "didChange", {
+        textDocument: { uri, version: 2 }, contentChanges: [changeRange(6, 0, 0, "if(")],
+      }));
+    } else {
+      missingDiagnostics.push(await open(uri, source));
+    }
+    notify("textDocument/didClose", { textDocument: { uri } });
+  }
   return { init, records, lifecycle, edit, missingDiagnostics };
 
 }
@@ -162,7 +174,7 @@ async function stdio(arm, workspace) {
           buffer = buffer.subarray(end);
         }
       });
-    }, checks, workspace);
+    }, checks, workspace, silentRecovery);
     return await Promise.race([response, died]);
   } finally {
     clearTimeout(timer);
@@ -175,19 +187,19 @@ async function worker(browser, port, arm, workspace) {
   try {
     await page.goto("http://127.0.0.1:" + port);
     await page.addScriptTag({ content: collect.toString() });
-    return await page.evaluate(async ({ bundle, checks, workspace }) => {
+    return await page.evaluate(async ({ bundle, checks, workspace, silentRecovery }) => {
       const w = new Worker(bundle, { type: "module" });
       let timer;
       try {
         return await Promise.race([
-          window.collect(msg => w.postMessage(msg), receive => w.onmessage = ({ data }) => receive(data), checks, workspace),
+          window.collect(msg => w.postMessage(msg), receive => w.onmessage = ({ data }) => receive(data), checks, workspace, silentRecovery),
           new Promise((_, reject) => {
             w.onerror = e => reject(new Error(e.message));
             timer = setTimeout(() => reject(new Error("Worker timed out")), 60_000);
           }),
         ]);
       } finally { clearTimeout(timer); w.terminate(); }
-    }, { bundle: url(arm, "worker"), checks, workspace });
+    }, { bundle: url(arm, "worker"), checks, workspace, silentRecovery });
   } finally { await page.close(); }
 }
 
@@ -258,8 +270,9 @@ async function worker(browser, port, arm, workspace) {
       assert.deepEqual(candidate, baseline, transport + " navigation and incremental requests changed");
     }
     for (const [transport, { baseline, candidate }] of Object.entries(missingDiagnostics)) {
-      assert.equal(baseline.length, 3, transport + " baseline unfinished-if diagnostic count");
-      assert.deepEqual(candidate, [], transport + " accepted unfinished-if diagnostic drop");
+      assert.deepEqual(baseline.map(row => row.length), silentRecovery.map(row => row.baseline),
+        transport + " baseline diagnostics on known silent-recovery cases");
+      assert.deepEqual(candidate, silentRecovery.map(() => []), transport + " accepted diagnostic drops");
     }
     for (const [transport, { baseline, candidate }] of Object.entries(lifecycle)) {
       assert.deepEqual(candidate, baseline, transport + " workspace document lifecycle changed");
