@@ -81,7 +81,13 @@ function isTopLevelBlock(ctx: Ctx) {
 class StrayStatementStrategy extends BlockOwnershipErrorStrategy {
   sync(recognizer: Ctx) {
     if (isTopLevelBlock(recognizer._ctx)) {
-      while (!recognizer.isExpectedToken(recognizer.getTokenStream().LA(1))) {
+      const stream = recognizer.getTokenStream();
+      // Consuming the end of input does not move past it, so skipping stops
+      // there and the parser's own recovery reports what is missing.
+      while (
+        stream.LA(1) !== antlr4.Token.EOF &&
+        !recognizer.isExpectedToken(stream.LA(1))
+      ) {
         const token = recognizer.getCurrentToken();
         const display = (this as Ctx).getTokenErrorDisplay(token);
         recognizer.notifyErrorListeners(
