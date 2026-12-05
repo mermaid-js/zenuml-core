@@ -56,9 +56,9 @@ export const renderCodeAtom = atom<string | null>(null);
 
 /**
  * Writing-time motion (ADR 0009, Decision 4). Internal and off: it is not a
- * `Config` option, and only `ZenUml._setWritingMotion` sets it. `"gated"`
- * plays while `enableWritingAnimation` is on; `"raw"` plays on every raw
- * frame without the gate.
+ * `Config` option. Only the prototype and trial pages set it, until gates G5
+ * and G6 pass. `"gated"` plays while `enableWritingAnimation` is on (trial
+ * arm C); `"raw"` plays on every raw frame without the gate (trial arm B).
  */
 export type WritingMotion = false | "gated" | "raw";
 export const writingMotionAtom = atom<WritingMotion>(false);
