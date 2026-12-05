@@ -16,6 +16,7 @@ const sections = {
   lsp: [["build:lsp"], [[node, "lsp.cjs"]]],
   browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "menu-package.cjs"], [node, "dsl-commands.cjs"], [node, "playwright-suite.mjs"]]],
   site: [["build:lib"], [[node, "site.cjs"]]],
+  "render-speed": [["build:lib", "build:parser"], [[node, "render-speed.cjs"]]],
   size: [["build:lib", "build:parser", "build:lsp:worker"], [[node, "worker-bench.cjs"]]],
 };
 
@@ -24,7 +25,7 @@ let output;
 for (let i = 2; i < process.argv.length; i++) {
   const key = process.argv[i];
   if (key === "--help") {
-    console.log("bun run oracle [--only parser,svg,cli,lsp,browser,site,size] [--output /path/report.json]");
+    console.log("bun run oracle [--only parser,svg,cli,lsp,browser,site,size,render-speed] [--output /path/report.json]");
     process.exit(0);
   }
   const value = process.argv[++i];
@@ -97,7 +98,7 @@ async function cacheBaseline() {
 
 const evidenceNames = {
   parser: ["parser"], svg: ["svg"], cli: ["cli", "watch"], lsp: ["lsp"],
-  browser: ["editor", "menu", "dsl-commands", "playwright"], site: ["site"], size: ["size"],
+  browser: ["editor", "menu", "dsl-commands", "playwright"], site: ["site"], size: ["size"], "render-speed": ["render-speed"],
 };
 
 function evidenceFor(section) {
@@ -108,6 +109,7 @@ function evidenceFor(section) {
     const json = JSON.parse(readFileSync(path, "utf8"));
     // Keep full captures and traces separate from the single report.
     if (name === "svg") delete json.output;
+    if (name === "render-speed") delete json.samples;
     if (name === "editor") data[name] = { flows: json.baseline.length, images: json.images };
     else if (name === "menu" || name === "dsl-commands") data[name] = { actions: json.actions };
     else if (name === "playwright") data[name] = json.stats;
@@ -149,11 +151,12 @@ writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
 console.log("| Section | Result | Details |\n| --- | --- | --- |");
 const coverage = {
   parser: "372 inputs, ESM + CJS",
-  svg: "158 cases × 3 themes",
+  svg: "158 cases × 3 themes, complete render result",
   cli: "24 invocations + DSL/Markdown watch",
   lsp: "99 documents, including 87 lexical boundaries, on both transports",
   browser: "6 editor flows, 4 menu actions, 16 DSL command scenarios + Playwright",
   site: "deployed page flows, exact CSS and declaration hashes",
+  "render-speed": "paired native SVG and browser DOM p95, cold/warm and valid/recovered",
   size: "gzip-9 bytes + paired 400 kbps / 1.5 Mbps cold starts",
 };
 for (const [s, row] of Object.entries(report.sections)) {

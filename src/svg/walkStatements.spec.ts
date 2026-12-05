@@ -67,10 +67,22 @@ describe("statementInfosOf", () => {
 }
 B->C: async`;
 
-  it("returns what walkStatements returns", () => {
+  it("retains the statement order and sequence numbers for a nested fragment", () => {
     const root = RootContext(code) as any;
-    expect(statementInfosOf(root)).toBe(statementInfosOf(root));
-    expect(statementInfosOf(root).length).toBe(6);
+    expect(
+      statementInfosOf(root).map(({ kind, label, number }) => [
+        kind,
+        label,
+        number,
+      ]),
+    ).toEqual([
+      ["sync", "m()", "1"],
+      ["fragment", "x", "1.1"],
+      ["sync", "n()", "1.1.1"],
+      ["sync", "o()", "1.1.2"],
+      ["return", "r", "1.2"],
+      ["async", "async", "2"],
+    ]);
   });
 
   it("walks a parse tree once", () => {

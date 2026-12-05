@@ -11,6 +11,7 @@ const participant: ParticipantGeometry = {
   width: 80,
   height: 40,
   isStarter: false,
+  showBottom: true,
   labelWidth: undefined,
   type: undefined,
   stereotype: undefined,

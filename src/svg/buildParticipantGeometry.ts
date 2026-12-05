@@ -94,6 +94,8 @@ export function buildParticipants(
       width,
       height: PARTICIPANT_VISUAL_HEIGHT,
       isStarter,
+      // Kept in the geometry returned by the published renderer.
+      showBottom: creationTop == null && !isStarter,
       labelWidth: measuredTextWidth,
       type: m.type,
       stereotype: m.stereotype,
@@ -114,6 +116,7 @@ export function buildLifelines(
     x: p.x, // align with occurrence bar center (same as participant center)
     topY: p.y + p.height, // starts at bottom of participant box (visible part)
     bottomY: diagramHeight,
+    dashed: true,
   }));
 }
 

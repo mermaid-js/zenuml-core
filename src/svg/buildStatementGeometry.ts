@@ -49,6 +49,7 @@ const arrow = (
   y,
   label,
   arrowStyle,
+  isSelf: false,
   isReverse: toX < fromX,
   number,
   style,
@@ -88,7 +89,10 @@ export function buildMessages(
 ) {
   const out = {
     messages: [] as MessageGeometry[],
-    selfCalls: [] as (Omit<MessageGeometry, "fromX" | "toX" | "isReverse"> & {
+    selfCalls: [] as (Omit<
+      MessageGeometry,
+      "fromX" | "toX" | "isReverse" | "isSelf"
+    > & {
       x: number;
       width: number;
       height: number;
