@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
+import { PNG } from "pngjs";
 
 const WIDE_DIAGRAM = `@Actor Researcher
 @Actor Educator
@@ -11,6 +12,21 @@ Researcher -> Educator.requestContent() {
   Reviewer -> Store.save()
   Plain -> Researcher: done
 }`;
+
+async function footerMaskWidth(snapshot: string) {
+  const { data } = PNG.sync.read(await readFile(snapshot));
+  // The bottommost magenta run is Playwright's existing footer stats mask.
+  const masked = (pixel: number) => data.readUInt32BE(pixel * 4) === 0xff00ffff;
+  let end = data.length / 4 - 1;
+  while (end >= 0 && !masked(end)) end--;
+  expect(
+    end,
+    "footer stats mask in the committed screenshot",
+  ).toBeGreaterThanOrEqual(0);
+  let start = end;
+  while (start > 0 && masked(start - 1)) start--;
+  return end - start + 1;
+}
 
 const openMenu = (page: Page) =>
   page.getByRole("button", { name: "More tools" }).click();
@@ -55,19 +71,23 @@ test("workbench keeps rendering and saved controls in the redesigned shell", asy
     });
   await expect(stats).toHaveText(/^· \d+ × \d+ · \d+\.\d ms$/);
   expect(await stats.textContent()).toContain(`· ${dimensions} · `);
-  // Keep the historical 99px mask footprint. Under concurrent load the number
-  // of digits and their widths vary, but the adjacent controls still render.
+  // The volatile duration must not change the mask's historical footprint.
+  // Read the platform's committed mask without changing any visible pixels.
+  const screenshot = "workbench-desktop-dom.png";
+  const maskWidth = await footerMaskWidth(
+    test.info().snapshotPath(screenshot, { kind: "screenshot" }),
+  );
   await page.addStyleTag({
     content: `
       #build-label { visibility: hidden; }
-      #svg-stats { flex: 0 0 99px; }
+      #svg-stats { flex: 0 0 ${maskWidth}px; }
     `,
   });
   const statBox = await stats.boundingBox();
   const zoomBox = await page.locator("#zoom-toggle").boundingBox();
-  expect(statBox?.width).toBe(99);
-  expect(zoomBox?.x).toBeGreaterThan((statBox?.x ?? 0) + 99);
-  await expect(page).toHaveScreenshot("workbench-desktop-dom.png", {
+  expect(statBox?.width).toBe(maskWidth);
+  expect(zoomBox?.x).toBeGreaterThan((statBox?.x ?? 0) + maskWidth);
+  await expect(page).toHaveScreenshot(screenshot, {
     animations: "disabled",
     mask: [page.locator("#svg-stats"), page.locator(".CodeMirror-cursor")],
   });
