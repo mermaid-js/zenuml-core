@@ -94,12 +94,16 @@ interface Installed {
   TitleContext: TitleMethods;
 }
 
-/** Narrow a context to the derived type of rule `name`. */
+/** Narrow a generated context, including its labeled grammar alternatives. */
 export function isContext<K extends ContextName>(
   ctx: unknown,
   name: K,
 ): ctx is Context<K> {
-  return ctx instanceof (P[name] as abstract new (...args: never[]) => object);
+  return (
+    ctx !== null &&
+    (typeof ctx === "object" || typeof ctx === "function") &&
+    Object.prototype.isPrototypeOf.call(P[name].prototype, ctx)
+  );
 }
 
 /**

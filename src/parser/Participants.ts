@@ -78,9 +78,17 @@ export class Participant {
   }
 
   public mergeOptions(options: ParticipantOptions) {
-    for (const field of FIELDS) {
-      (this as Record<string, unknown>)[field] ||= options[field];
-    }
+    this.stereotype ||= options.stereotype;
+    this.width ||= options.width;
+    this.groupId ||= options.groupId;
+    this.explicit ||= options.explicit;
+    this.isStarter ||= options.isStarter;
+    this.label ||= options.label;
+    this.type ||= options.type;
+    this.color ||= options.color;
+    this.comment ||= options.comment;
+    this.assignee ||= options.assignee;
+    this.emoji ||= options.emoji;
   }
 
   public AddPosition(position: Position) {
