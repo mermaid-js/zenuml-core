@@ -12,44 +12,42 @@ import { useAtomValue } from "jotai";
 import { useCan } from "@/store/interaction/useCan";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
-interface AnchorCoordinates {
-  // DOM-measured edges of the rendered participant box, relative to the
-  // insert-controls layer.
-  boxLeft(name: string): number;
-  boxRight(name: string): number;
-}
+type Edges = (name: string) => { boxLeft: number; boxRight: number };
 
-// Fixed offset from the leading/trailing participant edge to its prepend/
-// append "+" button. Chosen so the leading/trailing buttons are at the same
-// distance from the participant regardless of how many participants exist.
-const EDGE_BUTTON_OFFSET = MARGIN / 2;
-
-// Midpoint of the gap between two adjacent participants. Both DOM boxes have
-// symmetric internal padding, so the box-edge midpoint equals the visible-
-// content midpoint.
-export const computeGapAnchor = (
-  coordinates: AnchorCoordinates,
-  leftName: string,
-  rightName: string,
-): number =>
-  (coordinates.boxRight(leftName) + coordinates.boxLeft(rightName)) / 2;
-
-export const computeAppendAnchor = (
-  coordinates: AnchorCoordinates,
-  participantNames: string[],
-): number | null => {
-  if (participantNames.length === 0) return null;
-  const last = participantNames[participantNames.length - 1];
-  return coordinates.boxRight(last) + EDGE_BUTTON_OFFSET;
-};
-
-export const computePrependAnchor = (
-  coordinates: AnchorCoordinates,
-  participantNames: string[],
-): number | null => {
-  if (participantNames.length === 0) return null;
-  const first = participantNames[0];
-  return coordinates.boxLeft(first) - EDGE_BUTTON_OFFSET;
+/**
+ * The insert buttons in order: before the first participant, in each gap
+ * (midpoint of the two DOM box edges; both boxes have symmetric padding),
+ * after the last. The edge buttons sit MARGIN/2 off the box, whatever the
+ * participant count.
+ */
+export const insertButtons = (names: string[], edges: Edges) => {
+  const add = "Add participant";
+  const buttons = names.map((name, i) => {
+    const previous = names[i - 1];
+    if (!previous)
+      return {
+        left: edges(name).boxLeft - MARGIN / 2,
+        testId: "participant-prepend-button",
+        title: add,
+        label: "Add participant at the start",
+      };
+    const title = `Insert participant between ${previous} and ${name}`;
+    return {
+      left: (edges(previous).boxRight + edges(name).boxLeft) / 2,
+      testId: `participant-insert-button-${i - 1}`,
+      title,
+      label: title,
+    };
+  });
+  const last = names[names.length - 1];
+  if (last)
+    buttons.push({
+      left: edges(last).boxRight + MARGIN / 2,
+      testId: "participant-append-button",
+      title: add,
+      label: add,
+    });
+  return buttons;
 };
 
 const BUTTON_CENTER_Y = 40;
@@ -111,17 +109,13 @@ export const ParticipantInsertControls = () => {
     setDomEdges(next);
   }, [participantNames, coordinates]);
 
-  const anchorCoordinates: AnchorCoordinates = useMemo(
-    () => ({
-      // Layout edges are inset by MARGIN/2 to approximate the DOM box for the
-      // first render before useLayoutEffect runs.
-      boxLeft: (name: string) =>
-        domEdges[name]?.boxLeft ?? coordinates.left(name) + MARGIN / 2,
-      boxRight: (name: string) =>
-        domEdges[name]?.boxRight ?? coordinates.right(name) - MARGIN / 2,
-    }),
-    [coordinates, domEdges],
-  );
+  // Layout edges are inset by MARGIN/2 to approximate the DOM box for the
+  // first render before useLayoutEffect runs.
+  const edges: Edges = (name) =>
+    domEdges[name] ?? {
+      boxLeft: coordinates.left(name) + MARGIN / 2,
+      boxRight: coordinates.right(name) - MARGIN / 2,
+    };
 
   const handleInsert = (insertIndex: number) => {
     if (!rootContext || !enabled || !canInsert) return;
@@ -153,32 +147,7 @@ export const ParticipantInsertControls = () => {
     height: BUTTON_SIZE,
   };
 
-  const add = "Add participant";
-  const buttons = participantNames.map((name, i) => {
-    const previous = participantNames[i - 1];
-    const title = previous
-      ? `Insert participant between ${previous} and ${name}`
-      : add;
-    return previous
-      ? {
-          left: computeGapAnchor(anchorCoordinates, previous, name),
-          testId: `participant-insert-button-${i - 1}`,
-          title,
-          label: title,
-        }
-      : {
-          left: computePrependAnchor(anchorCoordinates, participantNames),
-          testId: "participant-prepend-button",
-          title,
-          label: "Add participant at the start",
-        };
-  });
-  buttons.push({
-    left: computeAppendAnchor(anchorCoordinates, participantNames),
-    testId: "participant-append-button",
-    title: add,
-    label: add,
-  });
+  const buttons = insertButtons(participantNames, edges);
 
   return (
     <>
@@ -199,7 +168,7 @@ export const ParticipantInsertControls = () => {
           key={testId}
           className="group absolute -translate-x-1/2"
           style={{
-            left: left ?? undefined,
+            left,
             top: HIT_AREA_TOP,
             width: HIT_AREA_SIZE,
             height: HIT_AREA_SIZE,

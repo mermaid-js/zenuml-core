@@ -20,6 +20,32 @@ export interface EditableSpanProps {
   ignoreEnterKeyupAfterStart?: boolean;
 }
 
+type Point = { x: number; y: number };
+
+/** A caret at `point`, or the whole text of `target` when there is none. */
+const placeCaret = (target: HTMLElement, point: Point | null) => {
+  target.focus();
+  const selection = window.getSelection();
+  if (!selection) return;
+  let range: Range | null | undefined;
+  if (!point) {
+    range = document.createRange();
+    range.selectNodeContents(target);
+  } else {
+    range = document.caretRangeFromPoint?.(point.x, point.y);
+    const pos =
+      !range && (document as any).caretPositionFromPoint?.(point.x, point.y);
+    if (pos) {
+      range = document.createRange();
+      range.setStart(pos.offsetNode, pos.offset);
+    }
+    range?.collapse(true);
+  }
+  if (!range) return;
+  selection.removeAllRanges();
+  selection.addRange(range);
+};
+
 export const EditableSpan = ({
   text,
   isEditable = true,
@@ -36,7 +62,7 @@ export const EditableSpan = ({
   const originalTextRef = useRef("");
   const spanRef = useRef<HTMLSpanElement>(null);
   const cancelRef = useRef(false);
-  const pendingFocusRef = useRef<{ x: number; y: number } | null>(null);
+  const pendingFocusRef = useRef<Point | null>(null);
   const ignoreEnterKeyupRef = useRef(false);
   const consumedAutoEditTokenRef = useRef<number | undefined>(undefined);
   const editingRef = useRef(false);
@@ -50,57 +76,15 @@ export const EditableSpan = ({
     onEditingChangeRef.current?.(next);
   };
 
-  const applyFocus = (clickPoint: { x: number; y: number } | null) => {
-    const target = spanRef.current;
-    if (!target) return;
-
-    target.focus();
-
-    const selection = window.getSelection();
-    if (!selection) return;
-
-    if (!clickPoint) {
-      const range = document.createRange();
-      range.selectNodeContents(target);
-      selection.removeAllRanges();
-      selection.addRange(range);
-      return;
-    }
-
-    let range = document.caretRangeFromPoint?.(clickPoint.x, clickPoint.y);
-
-    if (!range && (document as any).caretPositionFromPoint) {
-      const pos = (document as any).caretPositionFromPoint(
-        clickPoint.x,
-        clickPoint.y,
-      );
-      if (pos) {
-        range = document.createRange();
-        range.setStart(pos.offsetNode, pos.offset);
-      }
-    }
-
-    if (range) {
-      range.collapse(true);
-      selection.removeAllRanges();
-      selection.addRange(range);
-    }
-  };
-
-  // Focus the span synchronously after the DOM is updated with
-  // contentEditable=true. Doing this in a layout effect (rather than a
-  // setTimeout) guarantees focus is established before any keystrokes can
-  // race against it — both for fast typists and for Playwright tests that
-  // start typing as soon as they observe contentEditable="true".
+  // Focus synchronously after the DOM has contentEditable=true, so no
+  // keystroke (a fast typist, or a test typing as soon as it sees the
+  // attribute) races the focus.
   useLayoutEffect(() => {
-    if (!editing) return;
-    applyFocus(pendingFocusRef.current);
+    if (editing && spanRef.current)
+      placeCaret(spanRef.current, pendingFocusRef.current);
   }, [editing]);
 
-  const startEditing = (
-    original: string,
-    point: { x: number; y: number } | null,
-  ) => {
+  const startEditing = (original: string, point: Point | null) => {
     originalTextRef.current = original;
     cancelRef.current = false;
     pendingFocusRef.current = point;
@@ -108,7 +92,6 @@ export const EditableSpan = ({
   };
 
   const activate = (event: MouseEvent | KeyboardEvent) => {
-    if (!isEditable) return;
     event.preventDefault();
     event.stopPropagation();
     if (ignoreEnterKeyupAfterStart && "key" in event && event.key === "Enter")
@@ -121,25 +104,6 @@ export const EditableSpan = ({
     );
   };
 
-  const handleClick = (e: MouseEvent) => {
-    if (editing) {
-      e.stopPropagation();
-      return;
-    }
-    if (!isEditable) return;
-    activate(e);
-  };
-
-  const handleMouseEnter = () => {
-    if (!editing && isEditable) {
-      setIsHovered(true);
-    }
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-  };
-
   const finishEditing = (restore?: HTMLElement | null) => {
     // Ending via keyup or Escape can synchronously cause a blur in the old DOM.
     cancelRef.current = true;
@@ -149,35 +113,17 @@ export const EditableSpan = ({
     if (restore === undefined) onSave(spanRef.current?.innerText?.trim() ?? "");
   };
 
-  const handleBlur = () => {
-    if (editing && !cancelRef.current) finishEditing();
-  };
-
   const handleKeydown = (e: KeyboardEvent) => {
     if (!isEditable) return;
     if (!editing) {
-      if (e.key === "Enter" || e.key === " ") {
-        activate(e);
-      }
+      if (e.key === "Enter" || e.key === " ") activate(e);
       return;
     }
-
-    // Prevent key events from bubbling to parent button elements (e.g. MessageView)
-    // while the span is in edit mode. Without this, space would trigger the outer
-    // button's click handler instead of being inserted into the editable text.
+    // While editing, keys must not reach a parent button (e.g. MessageView):
+    // space would click it instead of being typed.
     e.stopPropagation();
-
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      finishEditing(e.target as HTMLElement | null);
-      return;
-    }
-
-    if (e.key === "Enter") {
-      e.preventDefault();
-      e.stopPropagation();
-    }
+    if (e.key === "Escape" || e.key === "Enter") e.preventDefault();
+    if (e.key === "Escape") finishEditing(e.target as HTMLElement | null);
   };
 
   const handleKeyup = (e: KeyboardEvent) => {
@@ -186,25 +132,7 @@ export const EditableSpan = ({
       ignoreEnterKeyupRef.current = false;
       return;
     }
-    if (!editing) return;
-
-    if (e.key === "Enter" || e.key === "Tab") {
-      finishEditing();
-    }
-  };
-
-  const getEditableClasses = () => {
-    const classes = [className, "editable-span-base"];
-
-    if (editing) {
-      classes.push("editable-span-editing");
-    } else if (isHovered) {
-      classes.push("editable-span-hover");
-    } else if (isEditable) {
-      classes.push("cursor-pointer");
-    }
-
-    return classes.filter(Boolean).join(" ");
+    if (editing && (e.key === "Enter" || e.key === "Tab")) finishEditing();
   };
 
   useEffect(() => {
@@ -220,9 +148,7 @@ export const EditableSpan = ({
   }, [autoEditToken, isEditable, text]);
 
   useEffect(() => {
-    if (!isEditable && editingRef.current) {
-      changeEditing(false);
-    }
+    if (!isEditable && editingRef.current) changeEditing(false);
   }, [isEditable]);
 
   useEffect(() => {
@@ -236,15 +162,32 @@ export const EditableSpan = ({
     <span
       ref={spanRef}
       title={isEditable ? title : undefined}
-      className={getEditableClasses()}
+      className={[
+        className,
+        "editable-span-base",
+        editing
+          ? "editable-span-editing"
+          : isHovered
+            ? "editable-span-hover"
+            : isEditable && "cursor-pointer",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       contentEditable={editing && isEditable}
       suppressContentEditableWarning={true}
       tabIndex={isEditable && !editing ? 0 : undefined}
       role={isEditable && !editing ? "button" : undefined}
-      onClick={handleClick}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onBlur={handleBlur}
+      onClick={(e) => {
+        if (editing) e.stopPropagation();
+        else if (isEditable) activate(e);
+      }}
+      onMouseEnter={() => {
+        if (!editing && isEditable) setIsHovered(true);
+      }}
+      onMouseLeave={() => setIsHovered(false)}
+      onBlur={() => {
+        if (editing && !cancelRef.current) finishEditing();
+      }}
       onKeyUp={handleKeyup}
       onKeyDown={handleKeydown}
     >
