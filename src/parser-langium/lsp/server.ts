@@ -245,6 +245,23 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
       cache.set(doc, (entry = [doc.version, analyse(doc)]));
     return { doc, ...entry[1] };
   };
+  // A document whose analysis throws gets one diagnostic that says so, so its
+  // earlier diagnostics do not stay on screen; requests for it still fail.
+  const diagnosticsOf = (uri: string): Diagnostic[] => {
+    try {
+      return analysis(uri)!.diagnostics;
+    } catch (error) {
+      const start = { line: 0, character: 0 };
+      return [
+        {
+          severity: 1,
+          range: { start, end: start },
+          message: `Analysis failed: ${error instanceof Error ? error.message : String(error)}`,
+          source: "zenuml",
+        },
+      ];
+    }
+  };
   const documentAnalysis = (uri: string) => {
     const result = analysis(uri);
     if (!result)
@@ -344,7 +361,7 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
         } else if (await index(uri)) {
           connection.sendDiagnostics({
             uri,
-            diagnostics: analysis(uri)!.diagnostics,
+            diagnostics: diagnosticsOf(uri),
           });
         }
       }
@@ -356,7 +373,7 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
     indexed.set(document.uri, document);
     connection.sendDiagnostics({
       uri: document.uri,
-      diagnostics: analysis(document.uri)!.diagnostics,
+      diagnostics: diagnosticsOf(document.uri),
     });
   });
   connection.onCompletion(({ textDocument }) => ({
@@ -422,9 +439,15 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
   // Participants and groups in the workspace, by fuzzy name.
   connection.onWorkspaceSymbol(async ({ query }) => {
     await workspaceReady;
-    return [...indexed.keys()].flatMap((uri) =>
-      analysis(uri)!
-        .named.filter(
+    return [...indexed.keys()].flatMap((uri) => {
+      let found;
+      try {
+        found = analysis(uri)!;
+      } catch {
+        return []; // one document that cannot be analysed hides only itself
+      }
+      return found.named
+        .filter(
           ({ ctx, symbol }) =>
             ctx.parentCtx instanceof P.HeadContext && fuzzy(query, symbol.name),
         )
@@ -432,8 +455,8 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
           kind,
           name,
           location: { range, uri },
-        })),
-    );
+        }));
+    });
   });
   documents.listen(connection);
   connection.listen();
