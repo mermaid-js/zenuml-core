@@ -15,6 +15,7 @@ import {
   type RuleContext,
   type TerminalNode,
 } from "./semantics";
+import Grammar from "@/generated-parser/sequenceParser";
 import { Participants, type Position } from "./Participants";
 import { stereotypeName } from "./stereotypeName";
 
@@ -79,67 +80,96 @@ function collect(root: Node): Collected {
   };
 
   const enter = (ctx: RuleContext) => {
-    if (isContext(ctx, "ParticipantContext")) {
-      if (!blind) declaration(ctx);
-    } else if (isContext(ctx, "FromContext") || isContext(ctx, "ToContext")) {
-      if (!blind) endpoint(ctx);
-    } else if (isContext(ctx, "StarterContext")) {
-      const name = ctx.getFormattedText();
-      // `@Starter("")` declares no starter.
-      if (name) {
-        participants.Add(name, {
-          isStarter: true,
-          position: spanOf(ctx),
-          namePosition: spanOf(ctx),
-        });
+    // Most grammar nodes have no collector action. Route by the generated
+    // rule number before narrowing a node to its specific context type.
+    switch (ctx.ruleIndex) {
+      case Grammar.RULE_participant:
+        if (!blind && isContext(ctx, "ParticipantContext")) declaration(ctx);
+        break;
+      case Grammar.RULE_from:
+      case Grammar.RULE_to:
+        if (
+          !blind &&
+          (isContext(ctx, "FromContext") || isContext(ctx, "ToContext"))
+        )
+          endpoint(ctx);
+        break;
+      case Grammar.RULE_starter: {
+        const name = ctx.getFormattedText();
+        // `@Starter("")` declares no starter.
+        if (name) {
+          participants.Add(name, {
+            isStarter: true,
+            position: spanOf(ctx),
+            namePosition: spanOf(ctx),
+          });
+        }
+        break;
       }
-    } else if (isContext(ctx, "CreationContext")) {
-      if (!blind) creation(ctx);
-      add(OwnableMessageType.CreationMessage, ctx);
-    } else if (isContext(ctx, "RefContext")) {
-      for (const name of ctx.Participants()) {
-        participants.Add(name.getText(), {
-          isStarter: false,
-          position: spanOf(name),
-          namePosition: spanOf(name),
-        });
-      }
-    } else if (isContext(ctx, "ParametersContext")) {
-      blind++;
-      inParameters = true;
-    } else if (isContext(ctx, "ConditionContext")) {
-      blind++;
-    } else if (isContext(ctx, "GroupContext")) {
-      // group { A } => groupId = undefined
-      // group group1 { A } => groupId = "group1"
-      groupId = ctx.name()?.getFormattedText();
-    } else if (isContext(ctx, "RetContext")) {
-      const ret = ctx;
-      if (!ret.asyncMessage()) {
-        const returnFrom = ret.From();
-        if (returnFrom) participants.Add(returnFrom);
-        const returnTo = ret.ReturnTo();
-        if (returnTo) participants.Add(returnTo);
-      }
-      // The walk visits the asyncMessage/returnAsyncMessage later.
-      if (!ret.asyncMessage() && !ret.returnAsyncMessage()) {
-        add(OwnableMessageType.ReturnMessage, ctx);
-      }
-    } else if (isContext(ctx, "MessageContext")) {
-      add(OwnableMessageType.SyncMessage, ctx);
-    } else if (isContext(ctx, "AsyncMessageContext")) {
-      add(OwnableMessageType.AsyncMessage, ctx);
-    } else if (isContext(ctx, "ReturnAsyncMessageContext")) {
-      add(OwnableMessageType.ReturnMessage, ctx);
+      case Grammar.RULE_creation:
+        if (isContext(ctx, "CreationContext")) {
+          if (!blind) creation(ctx);
+          add(OwnableMessageType.CreationMessage, ctx);
+        }
+        break;
+      case Grammar.RULE_ref:
+        if (isContext(ctx, "RefContext")) {
+          for (const name of ctx.Participants()) {
+            participants.Add(name.getText(), {
+              isStarter: false,
+              position: spanOf(name),
+              namePosition: spanOf(name),
+            });
+          }
+        }
+        break;
+      case Grammar.RULE_parameters:
+        blind++;
+        inParameters = true;
+        break;
+      case Grammar.RULE_condition:
+        blind++;
+        break;
+      case Grammar.RULE_group:
+        // group { A } => groupId = undefined
+        // group group1 { A } => groupId = "group1"
+        if (isContext(ctx, "GroupContext"))
+          groupId = ctx.name()?.getFormattedText();
+        break;
+      case Grammar.RULE_ret:
+        if (isContext(ctx, "RetContext")) {
+          if (!ctx.asyncMessage()) {
+            const returnFrom = ctx.From();
+            if (returnFrom) participants.Add(returnFrom);
+            const returnTo = ctx.ReturnTo();
+            if (returnTo) participants.Add(returnTo);
+          }
+          // The walk visits the asyncMessage/returnAsyncMessage later.
+          if (!ctx.asyncMessage() && !ctx.returnAsyncMessage())
+            add(OwnableMessageType.ReturnMessage, ctx);
+        }
+        break;
+      case Grammar.RULE_message:
+        if (isContext(ctx, "MessageContext"))
+          add(OwnableMessageType.SyncMessage, ctx);
+        break;
+      case Grammar.RULE_asyncMessage:
+        if (isContext(ctx, "AsyncMessageContext"))
+          add(OwnableMessageType.AsyncMessage, ctx);
+        break;
+      case Grammar.RULE_returnAsyncMessage:
+        if (isContext(ctx, "ReturnAsyncMessageContext"))
+          add(OwnableMessageType.ReturnMessage, ctx);
+        break;
     }
   };
   const exit = (ctx: RuleContext) => {
-    if (isContext(ctx, "ParametersContext")) {
+    if (ctx.ruleIndex === Grammar.RULE_parameters) {
       blind--;
       inParameters = false;
-    } else if (isContext(ctx, "ConditionContext")) {
+    } else if (ctx.ruleIndex === Grammar.RULE_condition) {
       blind--;
-    } else if (isContext(ctx, "GroupContext")) {
+    } else if (ctx.ruleIndex === Grammar.RULE_group) {
       groupId = undefined;
     }
   };
