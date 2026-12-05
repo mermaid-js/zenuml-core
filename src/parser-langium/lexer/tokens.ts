@@ -463,7 +463,7 @@ export const tokens: TokenType[] = [
   CSTRING,
   USTRING,
   // Multi-char operators before their prefixes.
-  kw("RETURN_ARROW", /-->/),
+  createToken({ name: "RETURN_ARROW", pattern: "-->" }),
   kw("ARROW", /->/),
   kw("SOPEN", /<</),
   kw("SCLOSE", />>/),
