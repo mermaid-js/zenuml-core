@@ -152,7 +152,7 @@ console.log("| Section | Result | Details |\n| --- | --- | --- |");
 const coverage = {
   parser: "372 inputs, ESM + CJS",
   svg: "158 cases × 3 themes, complete render result",
-  cli: "24 invocations + DSL/Markdown watch",
+  cli: "26 invocations + DSL/Markdown watch",
   lsp: "99 documents, including 87 lexical boundaries, on both transports",
   browser: "6 editor flows, 4 menu actions, 16 DSL commands, serialized HTML + Playwright",
   site: "deployed page flows, exact CSS and declaration hashes",

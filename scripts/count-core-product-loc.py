@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from io import BytesIO
 from pathlib import PurePosixPath
+import re
 import subprocess
 
 
@@ -99,15 +100,23 @@ def line_breakdown(path, data):
     lines = data.decode("utf-8").split("\n")
     if lines[-1] == "":
         lines.pop()
-    markup = PurePosixPath(path).suffix in {".html", ".svg", ".xml"}
+    suffix = PurePosixPath(path).suffix
+    is_markup = suffix in {".html", ".svg", ".xml"}
+    embedded = None
     blank = comments = 0
     block = quote = None
     for line in lines:
         if not line.strip():
             blank += 1
             continue
+        markup = is_markup and embedded is None
         code = quote is not None
         i = 0
+        if suffix in {".tsx", ".jsx"} and block is None and quote is None:
+            start = re.match(r"^\s*\{/\*", line)
+            if start:
+                block = "*/}"
+                i = start.end()
         while i < len(line):
             c = line[i]
             if block is not None:
@@ -139,6 +148,13 @@ def line_breakdown(path, data):
             elif not c.isspace():
                 code = True
             i += 1
+        if is_markup and block is None and quote is None:
+            if embedded and re.match(r"^\s*</" + embedded + r"\b", line, re.I):
+                embedded = None
+            elif embedded is None:
+                opening = re.match(r"^\s*<(script|style)\b[^>]*>", line, re.I)
+                if opening and not re.search(r"</" + opening[1] + r"\b", line, re.I):
+                    embedded = opening[1].lower()
         if not code:
             comments += 1
         if quote != "`":
