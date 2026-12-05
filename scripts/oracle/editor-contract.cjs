@@ -96,7 +96,10 @@ async function capture(browser, port, name, bundle) {
     assert.equal(state.tabIndex, "0");
     // The contract above captures focus immediately after editing. Dismiss
     // sticky touch hover and focus before taking the diagram-only image.
-    await page.mouse.click(1050, 710);
+    // A synthetic mouse click can leave Chromium's native tap highlight
+    // over the touched element, even when comparing the same bundle twice.
+    if (input === "touch") await page.touchscreen.tap(1050, 710);
+    else await page.mouse.click(1050, 710);
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.allSettled(document.getAnimations().filter(a => Number.isFinite(a.effect.getComputedTiming().endTime)).map(a => a.finished));
