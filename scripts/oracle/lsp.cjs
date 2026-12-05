@@ -80,7 +80,59 @@ async function collect(send, subscribe, checks, workspace) {
     records.push({ diagnostics: diag, completion, hover, symbol, fold, definition });
     notify("textDocument/didClose", { textDocument });
   }
-  return { init, records, lifecycle };
+  const editUri = "file:///oracle-edits.zenuml";
+  const edited = { uri: editUri };
+  const requestAt = (method, line, character, params) => ask("textDocument/" + method, {
+    textDocument: edited, position: { line, character }, ...params,
+  });
+  const withDiagnostics = (uri, method, params) => {
+    const ready = new Promise(resolve => diagnostics.set(uri, resolve));
+    notify("textDocument/" + method, params);
+    return ready;
+  };
+  const open = (uri, text) => withDiagnostics(uri, "didOpen", {
+    textDocument: { uri, text, languageId: "zenuml", version: 1 },
+  });
+  const change = (version, contentChanges) => withDiagnostics(editUri, "didChange", {
+    textDocument: { ...edited, version }, contentChanges,
+  });
+  const changeRange = (line, start, end, text) => ({
+    range: { start: { line, character: start }, end: { line, character: end } }, text,
+  });
+  const atTarget = (method, params) => requestAt(method, 2, 8, params);
+  const completions = () => Promise.all([0, 5, 7, 10].map(column => requestAt("completion", 2, column)));
+  const hovers = () => Promise.all([0, 5, 8, 11].map(column => requestAt("hover", 2, column)));
+  const edit = { initial: await open(editUri, "Alpha\nBeta\nAlpha->Beta: 😀 msg") };
+  edit.references = await atTarget("references", { context: { includeDeclaration: true } });
+  edit.referencesWithoutDeclaration = await atTarget("references", { context: { includeDeclaration: false } });
+  edit.highlight = await atTarget("documentHighlight");
+  edit.prepareRename = await atTarget("prepareRename");
+  edit.rename = await atTarget("rename", { newName: "Gamma" });
+  edit.renameCollision = await atTarget("rename", { newName: "Alpha" });
+  edit.completions = await completions();
+  edit.hovers = await hovers();
+  edit.unopened = await ask("textDocument/documentSymbol", { textDocument: { uri: "file:///none.zenuml" } });
+  const second = "file:///oracle-second.zenuml";
+  await open(second, "AlphaSecond\nDelta\nAlphaSecond->Delta: msg");
+  const workspaceOrder = () => ask("workspace/symbol", { query: "Alpha" });
+  edit.orderBefore = await workspaceOrder();
+  edit.replaceEmoji = await change(2, [changeRange(2, 13, 15, "ok")]);
+  edit.orderAfter = await workspaceOrder();
+  edit.renameIncremental = await change(3, [changeRange(1, 0, 4, "Gamma"), changeRange(2, 7, 11, "Gamma")]);
+  edit.navigationAfterRename = await atTarget("definition");
+  edit.referencesAfterRename = await atTarget("references", { context: { includeDeclaration: true } });
+  edit.highlightAfterRename = await atTarget("documentHighlight");
+  edit.prepareRenameAfterRename = await atTarget("prepareRename");
+  edit.renameAfterRename = await atTarget("rename", { newName: "Next" });
+  edit.hoverAfterRename = await requestAt("hover", 2, 8);
+  edit.completionsAfterRename = await completions();
+  edit.hoversAfterRename = await hovers();
+  edit.replaceWholeDocument = await change(4, [{ text: "NewSource->Target: whole" }]);
+  edit.symbolsAfterReplace = await ask("textDocument/documentSymbol", { textDocument: edited });
+  const zero = "file:///oracle-unfinished.zenuml";
+  const missingDiagnostics = await open(zero, "A->B: x\nif(A->C: y");
+  return { init, records, lifecycle, edit, missingDiagnostics };
+
 }
 
 async function stdio(arm, workspace) {
@@ -150,7 +202,7 @@ async function worker(browser, port, arm, workspace) {
     writeFileSync(join(directory, fileName), `${name}\nOther\n${name}->Other: hi`);
   }
   const workspace = { root: pathToFileURL(directory).href, disk: pathToFileURL(join(directory, "disk.zenuml")).href };
-  const lifecycle = {};
+  const lifecycle = {}, incremental = {}, missingDiagnostics = {};
   const differences = [], wireShapeDifferences = [];
   // The only non-JSON properties in the accepted changes are leaf symbol
   // children. The published Worker sends them even when they are undefined.
@@ -175,20 +227,40 @@ async function worker(browser, port, arm, workspace) {
     for (const [transport, capture] of [["worker", arm => worker(browser, server.port, arm, workspace)], ["stdio", arm => stdio(arm, workspace)]]) {
       const [before, after] = [await capture("baseline"), await capture("candidate")];
       lifecycle[transport] = { baseline: before.lifecycle, candidate: after.lifecycle };
+      incremental[transport] = { baseline: before.edit, candidate: after.edit };
+      missingDiagnostics[transport] = { baseline: before.missingDiagnostics, candidate: after.missingDiagnostics };
       compare({ transport, field: "initialize" }, before.init, after.init);
       for (const [i, row] of before.records.entries()) {
+        for (const fold of after.records[i].fold ?? []) {
+          const lastLine = checks[i].split(/\r\n|\r|\n/).length - 1;
+          assert.ok(fold.startLine >= 0 && fold.startLine <= fold.endLine && fold.endLine <= lastLine, "out-of-document fold in " + transport + " case " + i);
+        }
         for (const [field, value] of Object.entries(row)) {
           compare({ transport, case: i, lexical: i >= documentCases.length, source: checks[i], field },
             value, after.records[i][field]);
         }
       }
     }
-    save("lsp", { documents: checks.length, lexicalBoundaries: lexicalCases.length, differences, wireShapeDifferences, lifecycle });
+    save("lsp", { documents: checks.length, lexicalBoundaries: lexicalCases.length, differences, wireShapeDifferences, lifecycle, incremental, missingDiagnostics });
     const expected = transports.flatMap(transport =>
       acceptedDifferences.map(difference => ({ transport, ...difference })),
     );
     assert.deepEqual(differences, expected, "Published LSP differs outside the accepted ANTLR changes");
     assert.deepEqual(wireShapeDifferences, [], "Published LSP changed the Worker structured-clone shape");
+    for (const [transport, { baseline, candidate }] of Object.entries(incremental)) {
+      assert.equal(baseline.references.length, 1, transport + " the name itself");
+      assert.equal(baseline.referencesWithoutDeclaration.length, 0, transport + " references without the name itself");
+      assert.equal(baseline.highlight.length, 1, transport + " the name itself as a highlight");
+      assert.ok(baseline.prepareRename && Object.keys(baseline.rename.changes).length, transport + " rename target");
+      assert.equal(baseline.unopened.error?.code, -32802, transport + " missing URI error");
+      assert.equal(baseline.hovers.at(-1), null, transport + " hover immediately outside the name");
+      assert.notDeepEqual(baseline.orderBefore, baseline.orderAfter, transport + " workspace order after changing a document");
+      assert.deepEqual(candidate, baseline, transport + " navigation and incremental requests changed");
+    }
+    for (const [transport, { baseline, candidate }] of Object.entries(missingDiagnostics)) {
+      assert.equal(baseline.length, 3, transport + " baseline unfinished-if diagnostic count");
+      assert.deepEqual(candidate, [], transport + " accepted unfinished-if diagnostic drop");
+    }
     for (const [transport, { baseline, candidate }] of Object.entries(lifecycle)) {
       assert.deepEqual(candidate, baseline, transport + " workspace document lifecycle changed");
     }

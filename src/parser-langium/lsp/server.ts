@@ -379,7 +379,9 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
     nameAt(textDocument.uri, position)?.symbol.selectionRange;
   connection.onReferences((params) => {
     const range = self(params);
-    return range ? [{ uri: params.textDocument.uri, range }] : [];
+    return range && params.context.includeDeclaration
+      ? [{ uri: params.textDocument.uri, range }]
+      : [];
   });
   connection.onDocumentHighlight((params) => {
     const range = self(params);

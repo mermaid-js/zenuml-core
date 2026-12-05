@@ -157,6 +157,12 @@ describe("ZenUML LSP", () => {
       }),
     ).toEqual([{ uri, range }]);
     expect(
+      await client.sendRequest("textDocument/references", {
+        ...at,
+        context: { includeDeclaration: false },
+      }),
+    ).toEqual([]);
+    expect(
       await client.sendRequest("textDocument/documentHighlight", at),
     ).toEqual([{ range }]);
     expect(await client.sendRequest("textDocument/prepareRename", at)).toEqual(
