@@ -15,6 +15,7 @@ const sections = {
   cli: [["build:cli"], [["python3", "cli-package.py"], ["python3", "watch-package.py"]]],
   lsp: [["build:lsp"], [[node, "lsp.cjs"]]],
   browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "menu-package.cjs"], [node, "playwright-suite.mjs"]]],
+  site: [["build:lib"], [[node, "site.cjs"]]],
   size: [["build:lib", "build:parser", "build:lsp:worker"], [[node, "worker-bench.cjs"]]],
 };
 
@@ -23,7 +24,7 @@ let output;
 for (let i = 2; i < process.argv.length; i++) {
   const key = process.argv[i];
   if (key === "--help") {
-    console.log("bun run oracle [--only parser,svg,cli,lsp,browser,size] [--output /path/report.json]");
+    console.log("bun run oracle [--only parser,svg,cli,lsp,browser,site,size] [--output /path/report.json]");
     process.exit(0);
   }
   const value = process.argv[++i];
@@ -96,7 +97,7 @@ async function cacheBaseline() {
 
 const evidenceNames = {
   parser: ["parser"], svg: ["svg"], cli: ["cli", "watch"], lsp: ["lsp"],
-  browser: ["editor", "menu", "playwright"], size: ["size"],
+  browser: ["editor", "menu", "playwright"], site: ["site"], size: ["size"],
 };
 
 function evidenceFor(section) {
@@ -152,6 +153,7 @@ const coverage = {
   cli: "24 invocations + DSL/Markdown watch",
   lsp: "99 documents, including 87 lexical boundaries, on both transports",
   browser: "6 editing flows, 4 menu actions + Playwright",
+  site: "deployed page flows, exact CSS and declaration hashes",
   size: "gzip-9 bytes + paired 400 kbps / 1.5 Mbps cold starts",
 };
 for (const [s, row] of Object.entries(report.sections)) {

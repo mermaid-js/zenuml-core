@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="/workbench.css" />
     <script src="/vendor/tailwindcss/tailwindcss.js"></script>
   </head>
-  <body>
+  <body data-workbench>
     <div class="app-shell">
       <header class="toolbar">
         <strong class="product-name">ZenUML</strong>
@@ -98,11 +98,10 @@
       const svgStats = document.getElementById("svg-stats");
       const workspace = document.getElementById("workspace");
       const editorResizer = document.getElementById("editor-resizer");
-      const viewButtons = {
-        svg: document.getElementById("view-svg"),
-        dom: document.getElementById("view-dom"),
-        split: document.getElementById("view-split"),
-      };
+      const modes = ["svg", "dom", "split"];
+      const viewButtons = modes.map((mode) => document.getElementById("view-" + mode));
+      const indicator = document.querySelector(".render-indicator");
+      const savedState = document.querySelector(".saved-state");
       const stackedLayout = window.matchMedia("(max-width: 1024px)");
       const editorSize = {
         width: { min: 280, limit: () => window.innerWidth - 412 },
@@ -177,7 +176,6 @@
       });
 
       function setSavedState(message, failed = false) {
-        const savedState = document.querySelector(".saved-state");
         savedState.setAttribute("aria-label", message);
         savedState.title = message;
         savedState.classList.toggle("is-failed", failed);
@@ -185,61 +183,51 @@
       }
 
       function setViewMode(mode) {
-        const validMode = ["svg", "dom", "split"].includes(mode) ? mode : "svg";
-        workspace.classList.remove("mode-svg", "mode-dom", "mode-split");
+        const validMode = modes.includes(mode) ? mode : "svg";
+        workspace.classList.remove(...modes.map((value) => "mode-" + value));
         workspace.classList.add(`mode-${validMode}`);
 
-        Object.entries(viewButtons).forEach(([key, button]) => {
-          button.classList.toggle("is-active", key === validMode);
-          button.setAttribute("aria-pressed", String(key === validMode));
+        viewButtons.forEach((button, index) => {
+          const active = modes[index] === validMode;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
         });
 
         localStorage.setItem("zenuml-workbench-view", validMode);
         applyZoom();
       }
 
-      const flagButtons = [...document.querySelectorAll("[data-flag]")];
-      const FLAG_STORAGE_PREFIX = "zenuml-workbench-flag-";
-
-      function readFlag(key) {
-        const stored = localStorage.getItem(FLAG_STORAGE_PREFIX + key);
-        // Default ON in the workbench so dev experience matches main.tsx.
-        return stored === null ? true : stored === "true";
-      }
-
-      function writeFlag(key, value) {
-        localStorage.setItem(FLAG_STORAGE_PREFIX + key, String(value));
-      }
-
-      function readFlags() {
-        return Object.fromEntries(flagButtons.map(({ dataset: { flag } }) => [flag, readFlag(flag)]));
-      }
-
-      function syncFlagButtons() {
-        flagButtons.forEach((btn) => {
-          const enabled = readFlag(btn.dataset.flag);
-          btn.classList.toggle("is-active", enabled);
-          btn.setAttribute("aria-checked", String(enabled));
+      const flags = Array.from(overflowMenu.querySelectorAll("[data-flag]"), (button) => {
+        const name = button.dataset.flag;
+        const key = "zenuml-workbench-flag-" + name;
+        const value = () => (localStorage.getItem(key) ?? "true") === "true";
+        const apply = () => {
+          button.classList.toggle("is-active", value());
+          button.setAttribute("aria-checked", String(value()));
+        };
+        button.addEventListener("click", () => {
+          localStorage.setItem(key, String(!value()));
+          flags.forEach(({ apply }) => apply());
+          updateHtmlPreview(editor.getValue());
         });
-      }
+        return { name, value, apply };
+      });
+      flags.forEach(({ apply }) => apply());
 
       const updateHtmlPreview = debounce((content) => {
         // main.tsx merges the demo config (theme, editing flags) into every render.
         window.zenUml.render(content, {
-          ...readFlags(),
+          ...Object.fromEntries(flags.map(({ name, value }) => [name, value()])),
           onContentChange: (code) => editor.setValue(code),
         });
       }, 400);
 
-      flagButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const key = btn.dataset.flag;
-          writeFlag(key, !readFlag(key));
-          syncFlagButtons();
-          updateHtmlPreview(editor.getValue());
-        });
-      });
-      syncFlagButtons();
+      const reportSvg = (markup, stats, state) => {
+        svgContainer.innerHTML = markup;
+        svgStats.textContent = stats;
+        indicator.textContent = state;
+      };
+      const svgError = (message) => `<div class="svg-error">${message}</div>`;
 
       let svgPreviewSeq = 0;
       const updateSvgPreview = debounce(async (content) => {
@@ -252,33 +240,18 @@
           const dt = (performance.now() - t0).toFixed(1);
 
           if (!result.svg || result.width === 0 || result.height === 0) {
-            svgContainer.innerHTML = `
-              <div class="svg-error">
-                Native SVG output is empty for the current input.
-              </div>
-            `;
-            svgStats.textContent = "SVG: empty";
-            document.querySelector(".render-indicator").textContent = "Empty";
-            return;
+            reportSvg(svgError("Native SVG output is empty for the current input."), "SVG: empty", "Empty");
+          } else {
+            reportSvg(result.svg, `· ${result.width} × ${result.height} · ${dt} ms`, "Rendered");
           }
-
-          svgContainer.innerHTML = result.svg;
-          svgStats.textContent = `· ${result.width} × ${result.height} · ${dt} ms`;
-          document.querySelector(".render-indicator").textContent = "Rendered";
         } catch (error) {
           console.error("Failed to render native SVG preview:", error);
-          svgContainer.innerHTML = `
-            <div class="svg-error">
-              Native SVG preview failed. Check the console for details.
-            </div>
-          `;
-          svgStats.textContent = "SVG: error";
-          document.querySelector(".render-indicator").textContent = "Render failed";
+          reportSvg(svgError("Native SVG preview failed. Check the console for details."), "SVG: error", "Render failed");
         }
       }, 180);
 
-      Object.entries(viewButtons).forEach(([mode, button]) => {
-        button.addEventListener("click", () => setViewMode(mode));
+      viewButtons.forEach((button, index) => {
+        button.addEventListener("click", () => setViewMode(modes[index]));
       });
 
       editorResizer.addEventListener("pointerdown", (event) => {
@@ -286,25 +259,21 @@
         workspace.classList.add("is-resizing");
         editorResizer.setPointerCapture(event.pointerId);
 
-        const onPointerMove = (moveEvent) => {
+        const drag = new AbortController();
+        editorResizer.addEventListener("pointermove", (moveEvent) => {
           const origin = workspace.getBoundingClientRect();
           if (stackedLayout.matches) {
             setEditorSize("height", moveEvent.clientY - origin.top);
           } else {
             setEditorSize("width", moveEvent.clientX - origin.left);
           }
-        };
-
-        const stopResize = () => {
-          workspace.classList.remove("is-resizing");
-          editorResizer.removeEventListener("pointermove", onPointerMove);
-          editorResizer.removeEventListener("pointerup", stopResize);
-          editorResizer.removeEventListener("pointercancel", stopResize);
-        };
-
-        editorResizer.addEventListener("pointermove", onPointerMove);
-        editorResizer.addEventListener("pointerup", stopResize);
-        editorResizer.addEventListener("pointercancel", stopResize);
+        }, { signal: drag.signal });
+        for (const event of ["pointerup", "pointercancel"]) {
+          editorResizer.addEventListener(event, () => {
+            workspace.classList.remove("is-resizing");
+            drag.abort();
+          }, { signal: drag.signal });
+        }
       });
 
       window.addEventListener("resize", restoreEditorSize);
@@ -418,6 +387,6 @@ WebApp --> Customer: Order confirmation`,
         location.search = params.toString();
       });
     </script>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -50,21 +50,12 @@
 
         function catchClicks(top_origin) {
           document.body.addEventListener('click', (event) => {
-            if (event.which !== 1) return;
-            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-            if (event.defaultPrevented) return;
-
-            // ensure target is a link
+            if (event.which !== 1 || event.metaKey || event.ctrlKey ||
+                event.shiftKey || event.defaultPrevented) return;
             let el = event.target;
             while (el && el.nodeName !== 'A') el = el.parentNode;
-            if (!el || el.nodeName !== 'A') return;
-
-            if (
-              el.hasAttribute('download') ||
-              el.getAttribute('rel') === 'external' ||
-              el.target
-            )
-              return;
+            if (!el || el.hasAttribute('download') ||
+                el.getAttribute('rel') === 'external' || el.target) return;
 
             event.preventDefault();
 
@@ -82,58 +73,48 @@
 
         window.addEventListener('message', handle_message, false);
 
-        window.onerror = function (msg, url, lineNo, columnNo, error) {
+        function postProblem(action, value, fallback) {
           try {
-            parent.postMessage({ action: 'error', value: error }, '*');
-          } catch (e) {
-            parent.postMessage({ action: 'error', value: msg }, '*');
+            parent.postMessage({ action, value }, '*');
+          } catch {
+            parent.postMessage({ action, value: fallback() }, '*');
           }
-        };
+        }
 
+        window.onerror = (message, _url, _line, _column, error) => {
+          postProblem('error', error, () => message);
+        };
         window.addEventListener('unhandledrejection', (event) => {
-          if (event.reason.message.includes('Cross-origin')) {
-            event.preventDefault();
-            return;
-          }
-          try {
-            parent.postMessage({ action: 'unhandledrejection', value: event.reason }, '*');
-          } catch (e) {
-            parent.postMessage({ action: 'unhandledrejection', value: event.reason.message }, '*');
-          }
+          const { reason } = event;
+          if (reason.message.includes('Cross-origin')) event.preventDefault();
+          else postProblem('unhandledrejection', reason, () => reason.message);
         });
 
-        let previous = { level: null, args: null };
-
-        ['clear', 'log', 'info', 'dir', 'warn', 'error', 'table'].forEach((level) => {
+        let lastLevel, lastArgs;
+        for (const level of ['clear', 'log', 'info', 'dir', 'warn', 'error', 'table']) {
           const original = console[level];
           console[level] = (...args) => {
-            const stringifiedArgs = stringify(args);
-            if (previous.level === level && previous.args && previous.args === stringifiedArgs) {
-              parent !== window &&
-                parent.postMessage({ action: 'console', level, duplicate: true }, '*');
-            } else {
-              previous = { level, args: stringifiedArgs };
-
-              try {
-                parent !== window && parent.postMessage({ action: 'console', level, args }, '*');
-              } catch (err) {
-                parent !== window &&
-                  parent.postMessage(
-                    {
-                      action: 'console',
-                      level,
-                      args: args.map((a) => {
-                        return a instanceof Error ? a.message : String(a);
-                      }),
-                    },
-                    '*'
-                  );
+            const serialized = stringify(args);
+            const duplicate = lastLevel === level && lastArgs && lastArgs === serialized;
+            if (!duplicate) {
+              lastLevel = level;
+              lastArgs = serialized;
+            }
+            if (parent !== window) {
+              const message = { action: 'console', level };
+              if (duplicate) parent.postMessage({ ...message, duplicate: true }, '*');
+              else {
+                try {
+                  parent.postMessage({ ...message, args }, '*');
+                } catch {
+                  const fallback = args.map((arg) => arg instanceof Error ? arg.message : String(arg));
+                  parent.postMessage({ ...message, args: fallback }, '*');
+                }
               }
             }
-
             original(...args);
           };
-        });
+        }
         [
           { method: 'group', action: 'console_group' },
           { method: 'groupEnd', action: 'console_group_end' },

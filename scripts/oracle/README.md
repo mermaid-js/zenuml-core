@@ -32,9 +32,12 @@ to reduce contention across worktrees.
 | cli | Run the published bin with no DOM. Compare 24 exit codes, stdout, stderr and output SHA-256 sets, plus initial render, updates and SIGINT for DSL and Markdown watch. Only wall-clock watch timestamps are normalized. |
 | lsp | Replay the same 99 inputs (12 document and 87 lexical-boundary cases) against the published Worker and stdio entries. Compare initialization, diagnostics, completion, hover, symbols, folding and definition separately by transport. |
 | browser | Use the published ESM main to compare 6 keyboard, mouse and touch edits and 4 menu actions. Check focus, selection, accessibility, source, callbacks and 6 settled screenshots (exact dimensions and alpha, ±1 RGB level for compositor rounding). Also run the candidate Playwright suite against its existing goldens. |
+| site | Compare deployed Workbench, six URL renderer cases, and the embed iframe at local built endpoints. Compare emitted site stylesheets, injected main ESM CSS and published declaration bytes exactly against the branch point 0d2de84a. Record inherited differences from the fixed 4cb158a6 baseline separately. |
 | size | Gzip-9 bytes must match exactly for ESM main, both parser formats and the LSP Worker. Warm browser state is discarded for each cold-start sample. Run alternating arms at 400 kbps/160 ms (6 pairs) and 1.5 Mbps/100 ms (12 pairs), with cache disabled. Compare paired median deltas for initialize, diagnostics and completion. Flag changes in either direction beyond the noise band (larger of 50 ms and 5% of baseline median). Record all raw pairs and both sample p95s, which are maxima at these sample sizes. |
 
 Exit status is nonzero on any contract or byte-size difference, a cold-start
 difference outside the documented noise band, or a failed build/check. A
 smaller gzip result is reported as a difference too. Use `--only` to separate
 contract parity from performance measurements when evaluating a replacement.
+
+For a local repeat, `ORACLE_SITE_REFERENCE` may point to a previously verified site evidence directory containing the baseline and branch builds and the branch-point archive extraction. The candidate is always rebuilt.
