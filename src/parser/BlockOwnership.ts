@@ -142,6 +142,74 @@ export class BlockOwnershipErrorStrategy extends antlr4.error
   }
 }
 
+const predictions = new Map<
+  string,
+  { tokens: number[]; alternative: number }
+>();
+const expensiveDecisions = new Set<number>();
+const MAX_PREDICTIONS = 1024;
+
+/**
+ * Recovery repeats the same LL lookahead at each structurally identical
+ * statement and argument. Cache its successful prediction, not its parse tree.
+ * Grammar predicates inspect token types only. Invoking states, precedence,
+ * and every raw token type/channel read must match, even across versions or
+ * after a repair. Cache no parser, stream, source text, or error objects.
+ */
+function rememberPredictions(parser: Parser) {
+  const interpreter = parser._interp;
+  const inputs = parser.getTokenStream();
+  const predict = interpreter.adaptivePredict;
+  const look = inputs.LT;
+  const fullContext = interpreter.execATNWithFullContext;
+  interpreter.execATNWithFullContext = function (
+    dfa: Parser,
+    ...args: unknown[]
+  ) {
+    expensiveDecisions.add(dfa.decision);
+    return fullContext.call(this, dfa, ...args);
+  };
+  const tokenAt = (index: number) => {
+    const token = inputs.tokens[index];
+    return token ? token.type * 8 + token.channel : -16;
+  };
+  return function (input: Parser, decision: number, context: Parser) {
+    if (!expensiveDecisions.has(decision))
+      return predict.call(interpreter, input, decision, context);
+    const start = input.index;
+    let key = `${decision}:${parser.getPrecedence()}:${tokenAt(start)}:${tokenAt(start + 1)}:${tokenAt(start + 2)}`;
+    for (let c = context; c; c = c.parentCtx) key += `:${c.invokingState}`;
+    const hit = predictions.get(key);
+    if (hit?.tokens.every((token, i) => tokenAt(start + i) === token))
+      return hit.alternative;
+
+    let end = start;
+    let readBehind = false;
+    inputs.LT = function (k: number) {
+      const token = look.call(this, k);
+      if (token) {
+        end = Math.max(end, token.tokenIndex);
+        readBehind ||= token.tokenIndex < start;
+      }
+      return token;
+    };
+    try {
+      const alternative = predict.call(interpreter, input, decision, context);
+      if (!readBehind && end - start < 64) {
+        if (predictions.size >= MAX_PREDICTIONS)
+          predictions.delete(predictions.keys().next().value!);
+        const tokens = Array.from({ length: end - start + 1 }, (_, i) =>
+          tokenAt(start + i),
+        );
+        predictions.set(key, { alternative, tokens });
+      }
+      return alternative;
+    } finally {
+      inputs.LT = look;
+    }
+  };
+}
+
 /**
  * Preserve block ownership, then recover a prediction that survived up to EOF:
  * the missing tokens close the block, so its valid body can still be drawn.
@@ -157,7 +225,7 @@ export function keepBlocksWithOwners(
 ) {
   parser._errHandler = strategy;
   const interp = parser._interp;
-  const adaptivePredict = interp.adaptivePredict;
+  const adaptivePredict = rememberPredictions(parser);
   interp.adaptivePredict = function (
     input: Parser,
     decision: number,
