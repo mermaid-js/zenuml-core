@@ -1,5 +1,4 @@
 import antlr4 from "antlr4";
-import { default as sequenceLexer } from "../generated-parser/sequenceLexer";
 import { default as sequenceParser } from "../generated-parser/sequenceParser";
 import { repairIncompleteCalls } from "./repairIncompleteCalls";
 import {
@@ -9,29 +8,12 @@ import {
 } from "./repairLooseTokens";
 import { HeaderRecoveringLexer } from "./HeaderRecoveringLexer";
 import ToCollector from "./ToCollector";
-import "./TitleContext";
-import "./IsCurrent";
-import "./Owner";
-import "./ProgContext";
-import "./RetContext";
-import "./RefContext";
-import "./Origin";
-import "./Divider/DividerContext";
-import "./SignatureText";
-import "./Messages/MessageContext";
-import "./From";
-import "./utils/cloest-ancestor/ClosestAncestor";
-import "./AncestorPath";
+import "./semantics";
 import { pruneDanglingStatements } from "./pruneDanglingStatements";
 import {
   BlockOwnershipErrorStrategy,
   keepBlocksWithOwners,
 } from "./BlockOwnership";
-import { formatText } from "@/utils/StringUtil";
-import {
-  augment,
-  type ParserRuleContextAugmented,
-} from "./ContextAugmentations";
 
 export interface ErrorDetail {
   line: number;
@@ -250,76 +232,6 @@ function rootContext(code: string) {
   );
   return tree;
 }
-
-// A context's text is a pure function of its tokens, which are fixed once the
-// document is parsed. Every walk that collects participants or messages asks
-// for it, and a nested statement is walked once per enclosing statement.
-const formattedTextCache = new WeakMap<object, string>();
-
-function formattedTextOf(ctx: Ctx): string {
-  const code = ctx.parser.getTokenStream().getText(ctx.getSourceInterval());
-  // remove extra quotes, spaces and new lines
-  const text = formatText(code);
-  // A lone unclosed string (`"Bob Sm`) is a name that is still being typed:
-  // formatText only strips a closing pair, so drop the opening quote here.
-  if (
-    ctx.start &&
-    ctx.start === ctx.stop &&
-    ctx.start.type === sequenceLexer.USTRING
-  ) {
-    // A lone `"` stays as it is: an empty name would throw downstream.
-    return text.length > 1 ? text.replace(/^"/, "") : text;
-  }
-  return text;
-}
-
-augment<ParserRuleContextAugmented>(antlr4.ParserRuleContext, {
-  getFormattedText() {
-    let text = formattedTextCache.get(this);
-    if (text === undefined) {
-      text = formattedTextOf(this);
-      formattedTextCache.set(this, text);
-    }
-    return text;
-  },
-
-  // Comment is where users have the most flexibility. The parser should make minimal assumptions about
-  // the content and the style including change of line, indentation, etc.
-  getComment() {
-    let tokenIndex = this.start.tokenIndex;
-    const channel = sequenceLexer.channelNames.indexOf("COMMENT_CHANNEL");
-    // Compare the class, not its name: the published bundles minify class names.
-    if (this instanceof sequenceParser.BraceBlockContext) {
-      tokenIndex = this.stop.tokenIndex;
-    }
-    const stream = this.parser.getTokenStream();
-    const comments = [
-      ...(stream.getHiddenTokensToLeft(tokenIndex, channel) ?? []),
-    ];
-    // ADR 0005: `@return` may stand on the line above its message. A comment
-    // between the annotation and the message belongs to this statement too (#713).
-    const ret =
-      this instanceof sequenceParser.StatContext
-        ? this.ret()
-        : this instanceof sequenceParser.RetContext
-          ? this
-          : null;
-    // A TerminalNode at runtime; the generated typings call it a Token.
-    const annotation: any = ret?.ANNOTATION_RET?.();
-    if (annotation) {
-      comments.push(
-        ...(stream.getHiddenTokensToRight(
-          annotation.symbol.tokenIndex,
-          channel,
-        ) ?? []),
-      );
-    }
-    if (comments.length === 0) return null as unknown as undefined;
-    return comments
-      .map((t: { text: string }) => t.text.substring(2)) // skip '//'
-      .join("\n");
-  },
-});
 
 /**
  * Parse ZenUML DSL with a per-call (reentrant) error listener and return both
