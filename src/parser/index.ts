@@ -147,6 +147,16 @@ function parseWithSll(tokens: Ctx, normalized = false) {
 // the document, as every stray token did before they were skipped.
 const MAX_STRAY_PASSES = 8;
 
+function balancedBraces(stream: Ctx) {
+  let depth = 0;
+  for (const token of stream.tokens) {
+    if (token.channel !== antlr4.Token.DEFAULT_CHANNEL) continue;
+    if (token.type === sequenceParser.OBRACE) depth++;
+    else if (token.type === sequenceParser.CBRACE && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+
 /**
  * Parses with full LL. Tokens the parser cannot place at the top level are
  * reported and moved off the default channel, and the document is parsed again
@@ -161,11 +171,14 @@ function parseSkippingStrayTokens(tokens: Ctx) {
     ...repairIncompleteCalls(tokens),
     ...repairLooseTokens(tokens),
   ];
-  // The same repaired token stream can take the renderer's fast prediction
-  // path. Keep full-context prediction and the recovery strategy for failures.
-  if (strayErrors.length === 0) {
+  // A successful bail-mode parse can reuse repaired calls too. A brace
+  // without a match still needs the recovery strategy that keeps block owners.
+  const onlyCalls = strayErrors.every(
+    ({ msg }) => msg === "missing ')' for the '(' of this call",
+  );
+  if (!strayErrors.length || (onlyCalls && balancedBraces(tokens))) {
     const tree = parseWithSll(tokens, true);
-    if (tree) return { tree, errors: [] };
+    if (tree) return { tree, errors: strayErrors.sort(byPosition) };
   }
   for (let pass = 1; ; pass++) {
     tokens.seek(0);
