@@ -14,7 +14,7 @@ const sections = {
   svg: [["build:lib"], [[node, "svg.cjs"]]],
   cli: [["build:cli"], [["python3", "cli-package.py"], ["python3", "watch-package.py"]]],
   lsp: [["build:lsp"], [[node, "lsp.cjs"]]],
-  browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "menu-package.cjs"], [node, "playwright-suite.mjs"]]],
+  browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "menu-package.cjs"], [node, "dsl-commands.cjs"], [node, "playwright-suite.mjs"]]],
   site: [["build:lib"], [[node, "site.cjs"]]],
   size: [["build:lib", "build:parser", "build:lsp:worker"], [[node, "worker-bench.cjs"]]],
 };
@@ -97,7 +97,7 @@ async function cacheBaseline() {
 
 const evidenceNames = {
   parser: ["parser"], svg: ["svg"], cli: ["cli", "watch"], lsp: ["lsp"],
-  browser: ["editor", "menu", "playwright"], site: ["site"], size: ["size"],
+  browser: ["editor", "menu", "dsl-commands", "playwright"], site: ["site"], size: ["size"],
 };
 
 function evidenceFor(section) {
@@ -109,7 +109,7 @@ function evidenceFor(section) {
     // Keep full captures and traces separate from the single report.
     if (name === "svg") delete json.output;
     if (name === "editor") data[name] = { flows: json.baseline.length, images: json.images };
-    else if (name === "menu") data[name] = { actions: json.actions };
+    else if (name === "menu" || name === "dsl-commands") data[name] = { actions: json.actions };
     else if (name === "playwright") data[name] = json.stats;
     else data[name] = json;
     data[name].file = path;
@@ -152,7 +152,7 @@ const coverage = {
   svg: "158 cases × 3 themes",
   cli: "24 invocations + DSL/Markdown watch",
   lsp: "99 documents, including 87 lexical boundaries, on both transports",
-  browser: "6 editing flows, 4 menu actions + Playwright",
+  browser: "6 editor flows, 4 menu actions, 16 DSL command scenarios + Playwright",
   site: "deployed page flows, exact CSS and declaration hashes",
   size: "gzip-9 bytes + paired 400 kbps / 1.5 Mbps cold starts",
 };
