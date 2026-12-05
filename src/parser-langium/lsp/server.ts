@@ -185,7 +185,18 @@ interface WorkspaceFiles {
 }
 
 export function startServer(connection: Connection, files?: WorkspaceFiles) {
-  const documents = new TextDocuments(TextDocument);
+  const documents = new TextDocuments<TextDocument>({
+    create: TextDocument.create,
+    update(document, changes, version) {
+      for (const change of changes) {
+        const next = TextDocument.update(document, [change], version);
+        // Rebuild between changes as well: a deletion can join CR with LF,
+        // which the library's incremental line table counts as two breaks.
+        document = TextDocument.create(next.uri, next.languageId, version, next.getText());
+      }
+      return document;
+    },
+  });
   // Closing a buffer ends text sync, but its symbols remain in the workspace
   // until a watched-file notification refreshes or deletes the document.
   const indexed = new Map<string, TextDocument>();
@@ -207,7 +218,7 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
     if (doc) indexed.set(uri, doc);
     return doc;
   };
-  // An edit updates the same document object, so its version keys the result.
+  // Index one result per document snapshot and version.
   const cache = new WeakMap<
     TextDocument,
     [number, ReturnType<typeof analyse>]

@@ -11,6 +11,7 @@ import {
   type MessageConnection,
 } from "vscode-jsonrpc/node.js";
 import { createConnection } from "vscode-languageserver/node.js";
+import { TextDocument } from "vscode-languageserver-textdocument";
 import { startServer } from "./server";
 
 let client: MessageConnection;
@@ -64,6 +65,68 @@ const participants = async (text: string) => {
   const list: any = await client.sendRequest("textDocument/completion", at);
   return list.items.map((i: any) => i.label);
 };
+
+describe("incremental documents", () => {
+  async function changed(uri: string, version: number, changes: Parameters<typeof TextDocument.update>[1]) {
+    const ready = new Promise<any[]>((resolve) => diagnostics.set(uri, resolve));
+    client.sendNotification("textDocument/didChange", {
+      textDocument: { uri, version }, contentChanges: changes,
+    });
+    return ready;
+  }
+  async function outline(uri: string) {
+    return Promise.all(["documentSymbol", "foldingRange"].map((method) =>
+      client.sendRequest("textDocument/" + method, { textDocument: { uri } }),
+    ));
+  }
+  const close = (uri: string) => client.sendNotification("textDocument/didClose", { textDocument: { uri } });
+
+  test("joining a lone CR to LF agrees with reopening the edited document", async () => {
+    const { at: { textDocument: { uri } } } = await open("A\rX\nB->A: y");
+    await changed(uri, 2, [{
+      range: { start: { line: 1, character: 0 }, end: { line: 1, character: 1 } },
+      text: "",
+    }]);
+    const fresh = await open("A\r\nB->A: y");
+    expect(await outline(uri)).toEqual(await outline(fresh.at.textDocument.uri));
+    await close(uri);
+    await close(fresh.at.textDocument.uri);
+  });
+
+  test("seeded mixed-newline edits agree with a fresh open after every version", async () => {
+    let seed = 0x63c79de2;
+    const pick = <T,>(items: readonly T[]) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return items[seed % items.length];
+    };
+    const replacements = ["", "X", "B", "\r", "\n", "\r\n", "😀", "->A: y", "if(x) {", "}"];
+    for (const initial of ["A\rX\nB->A: y", "A\nB->A: y\rC", "A\r\nB->A: 😀"]) {
+      let text = initial;
+      const { at: { textDocument: { uri } } } = await open(text);
+      for (let version = 2; version <= 101; version++) {
+        const changes: Parameters<typeof TextDocument.update>[1] = [];
+        for (const _ of Array.from({ length: version % 4 === 0 ? 2 : 1 })) {
+          const doc = TextDocument.create(uri, "zenuml", version, text);
+          const offsets = Array.from({ length: text.length + 1 }, (_, i) => i).filter((i) =>
+            !(text[i - 1] === "\r" && text[i] === "\n") &&
+            !/[\uDC00-\uDFFF]/.test(text[i] ?? ""),
+          );
+          const a = pick(offsets), b = pick(offsets);
+          const start = Math.min(a, b), end = Math.max(a, b);
+          const replacement = pick(replacements);
+          changes.push({ range: { start: doc.positionAt(start), end: doc.positionAt(end) }, text: replacement });
+          text = text.slice(0, start) + replacement + text.slice(end);
+        }
+        const messages = await changed(uri, version, changes);
+        const fresh = await open(text);
+        expect(messages).toEqual(fresh.diagnostics);
+        expect(await outline(uri)).toEqual(await outline(fresh.at.textDocument.uri));
+        await close(fresh.at.textDocument.uri);
+      }
+      await close(uri);
+    }
+  });
+});
 
 describe("ZenUML LSP", () => {
   test("clean DSL has no issues", async () => {
