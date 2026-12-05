@@ -94,22 +94,32 @@ export function parseUnderLimits(
   });
 }
 
-/** Every document that fails the limits: the child restarts after each one. */
+/**
+ * Every document that fails the limits. A fresh child parses each batch, and
+ * the child restarts after a failure: the memory limit then measures recent
+ * documents, not the prediction cache that a long-lived parser keeps filling.
+ */
 export async function failuresUnderLimits(
   documents: string[],
   limits?: Parameters<typeof parseUnderLimits>[1],
+  batchSize = 5000,
 ) {
   const failures: NonNullable<Outcome["failure"]>[] = [];
   const results: ParseResult[] = [];
   let peakRssMb = 0;
   for (let from = 0; from < documents.length; ) {
-    const outcome = await parseUnderLimits(documents.slice(from), limits);
+    const batch = documents.slice(from, from + batchSize);
+    const outcome = await parseUnderLimits(batch, limits);
     for (const r of outcome.results)
       results.push({ ...r, index: r.index + from });
     peakRssMb = Math.max(peakRssMb, outcome.peakRssMb);
-    if (!outcome.failure) break;
-    failures.push({ ...outcome.failure, index: outcome.failure.index + from });
-    from += outcome.failure.index + 1;
+    if (outcome.failure) {
+      failures.push({
+        ...outcome.failure,
+        index: outcome.failure.index + from,
+      });
+      from += outcome.failure.index + 1;
+    } else from += batch.length;
   }
   return { failures, results, peakRssMb };
 }
