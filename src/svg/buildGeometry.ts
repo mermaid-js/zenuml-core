@@ -83,20 +83,18 @@ export function buildGeometry(input: BuildGeometryInput) {
   // and HTML's CSS adds ~60px of space below the last return. Empirically: +47 (= viewHeight
   // overhead) gives the right frame height matching HTML. Other content uses +13 (= SVG
   // bottom space = viewHeight_overhead(47) - headerLineY(34)).
-  let maxOccBottom = 0;
-  let maxOtherY = 0;
-  for (const o of occurrences)
-    maxOccBottom = Math.max(maxOccBottom, o.y + o.height);
-  for (const m of messages) maxOtherY = Math.max(maxOtherY, m.y);
-  for (const s of selfCalls) maxOtherY = Math.max(maxOtherY, s.y + s.height);
-  for (const c of creations)
-    maxOtherY = Math.max(maxOtherY, c.message.y + PARTICIPANT_VISUAL_HEIGHT);
-  for (const f of fragments) maxOtherY = Math.max(maxOtherY, f.y + f.height);
-  for (const d of dividers) maxOtherY = Math.max(maxOtherY, d.y);
   const diagramHeight = Math.max(
     totalHeight + 28,
-    maxOccBottom + 13,
-    maxOtherY + 13,
+    13 +
+      Math.max(
+        0,
+        ...occurrences.map((o) => o.y + o.height),
+        ...messages.map((m) => m.y),
+        ...selfCalls.map((s) => s.y + s.height),
+        ...creations.map((c) => c.message.y + PARTICIPANT_VISUAL_HEIGHT),
+        ...fragments.map((f) => f.y + f.height),
+        ...dividers.map((d) => d.y),
+      ),
     buildResult.maxReturnBottom,
   );
   const lifelineBottom = diagramHeight + PARTICIPANT_VISUAL_HEIGHT - 28;
@@ -123,25 +121,17 @@ export function buildGeometry(input: BuildGeometryInput) {
     // The frame may expand via CSS whitespace-nowrap for very long titles, but the
     // old * 1.15 multiplier grossly over-corrected, causing 28px+ mismatches.
 
-    // Expand for message labels extending beyond diagram edge
-    const LABEL_PAD = 10;
-    for (const msg of messages) {
-      const labelW = measureText(msg.label, TextType.MessageContent);
-      const midX = (msg.fromX + msg.toX) / 2;
-      const rightExtent = midX + labelW / 2 + LABEL_PAD;
-      if (rightExtent > diagramWidth) diagramWidth = rightExtent;
-    }
-    for (const ret of returns) {
-      const labelW = measureText(ret.label, TextType.MessageContent);
-      const midX = (ret.fromX + ret.toX) / 2;
-      const rightExtent = midX + labelW / 2 + LABEL_PAD;
-      if (rightExtent > diagramWidth) diagramWidth = rightExtent;
-    }
-    for (const cr of creations) {
-      const labelW = measureText(cr.message.label, TextType.MessageContent);
-      const midX = (cr.message.fromX + cr.message.toX) / 2;
-      const rightExtent = midX + labelW / 2 + LABEL_PAD;
-      if (rightExtent > diagramWidth) diagramWidth = rightExtent;
+    // Expand for arrow labels extending beyond the diagram edge.
+    for (const arrow of [
+      ...messages,
+      ...returns,
+      ...creations.map((c) => c.message),
+    ]) {
+      const labelWidth = measureText(arrow.label, TextType.MessageContent);
+      diagramWidth = Math.max(
+        diagramWidth,
+        (arrow.fromX + arrow.toX) / 2 + labelWidth / 2 + 10,
+      );
     }
   }
 

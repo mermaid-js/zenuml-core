@@ -191,32 +191,6 @@ export function renderParticipant(p: ParticipantGeometry): string {
 </g>`;
 }
 
-export function renderParticipantBottom(
-  p: ParticipantGeometry,
-  bottomY: number,
-): string {
-  if (!p.showBottom || p.isStarter) return "";
-  const textY = bottomY + p.height / 2 - 0.25;
-
-  const textLengthAttr = labelTextLengthAttr(p);
-  const { fillStyle, textStyle } = colorAttrs(p.color);
-
-  // The bottom box draws no type icon and no stereotype. It reserves the icon
-  // slot only when an emoji follows it, so a plain-icon label stays centred.
-  const { emojiX, textX, textAnchor } = layoutParticipantRow(p, {
-    withIcon: !!getIcon(p.type) && !!p.emoji,
-  });
-  const emojiSvg =
-    p.emoji && emojiX != null
-      ? `\n  ${renderEmojiText(emojiX, textY, p.emoji)}`
-      : "";
-
-  return `<g class="participant participant-bottom" data-participant="${esc(p.name)}">
-  ${participantBox(p, bottomY, fillStyle)}${emojiSvg}
-  <text x="${textX}" y="${textY}" text-anchor="${textAnchor}" dominant-baseline="central" class="participant-label"${textLengthAttr}${textStyle}>${esc(p.label)}</text>
-</g>`;
-}
-
 function renderStarterParticipant(p: ParticipantGeometry): string {
   const icon = getIcon("actor");
   if (!icon) {
