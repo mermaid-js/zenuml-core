@@ -24,19 +24,42 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { FloatingPortal } from "@floating-ui/react";
 import { useActiveSurface } from "@/store/interaction/useCan";
-import { NameRow } from "./participantEditor/NameRow";
-import { SlotBar } from "./participantEditor/SlotBar";
-import { StereotypePill } from "./participantEditor/StereotypePill";
+import { ARCHETYPES, PRESET_COLORS } from "./participantEditor/palette";
+import { SplitSlot } from "./participantEditor/SplitSlot";
+import { ColorPicker } from "./participantEditor/ColorPicker";
+import { ArchetypeGlyph, TypePicker } from "./participantEditor/TypePicker";
 import {
   useParticipantDrafts,
   type DraftField,
 } from "./participantEditor/useParticipantDrafts";
 import {
   usePickerPlacement,
+  VIEWPORT_MARGIN,
   type Anchor,
   type Picker,
 } from "./participantEditor/usePickerPlacement";
 import { useFollowPress } from "./participantEditor/useFollowPress";
+
+// Offsets from the participant box (D14), matching the Split-* canvas boards.
+const ICON_SLOT = { dx: -14, dy: 6 };
+const COLOR_SLOT = { dx: -12, dy: 8, size: 24 };
+const PILL_TOP = -32;
+const NAME_ROW_GAP = 8;
+const rowInputClass =
+  "h-zu-control box-border rounded-zu-md border border-solid px-1.5 text-[13px] text-gray-900 bg-white placeholder:text-gray-500 focus:outline-none focus:shadow-zu-focus";
+const glyph = (body: React.ReactNode) => (
+  <svg
+    viewBox="0 0 24 24"
+    className="w-4 h-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    {body}
+  </svg>
+);
 
 export const ParticipantStylePanel = () => {
   const code = useAtomValue(codeAtom);
@@ -80,8 +103,6 @@ export const ParticipantStylePanel = () => {
     (declaration?.color ?? ordered?.color)?.toLowerCase() ?? null;
   const currentStereotype = declaration?.stereotype ?? "";
 
-  // Called where the original resync effects were, so their place in the
-  // effect order is kept.
   const drafts = useParticipantDrafts(participantName, declaration);
 
   // Picker open state lives here so Escape in a picker closes only it (D11).
@@ -103,13 +124,8 @@ export const ParticipantStylePanel = () => {
         `[data-participant-id="${openFor}"]`,
       ) as HTMLElement | null;
       if (el) {
-        const rect = el.getBoundingClientRect();
-        setAnchor({
-          top: rect.top,
-          left: rect.left,
-          right: rect.right,
-          bottom: rect.bottom,
-        });
+        const { top, left, right, bottom } = el.getBoundingClientRect();
+        setAnchor({ top, left, right, bottom });
       }
     } else if (!presence.mounted) {
       setAnchor(null);
@@ -119,13 +135,8 @@ export const ParticipantStylePanel = () => {
     // open state by one exit animation.
   }, [openFor, selected, diagramElement, code, presence.mounted]);
 
-  // Called right after the anchor effect, where its picker effects were, so
-  // the layout and passive effect order is unchanged.
   const placement = usePickerPlacement(anchor, openPicker);
 
-  // Press-following (ADR 0002) runs last, where its exit listener and
-  // pointerdown effect were. Its unmount cleanup moved here from the top;
-  // it has no mount body, so its place among the effects does not matter.
   const { setSelected } = useFollowPress({
     diagramElement,
     isOpen,
@@ -138,13 +149,10 @@ export const ParticipantStylePanel = () => {
     return null;
   }
 
-  const close = () => {
-    setSelected([]);
-  };
+  const close = () => setSelected([]);
 
   const updateCode = (next: string, edit?: TrackedEdit) => {
-    if (next === code) return;
-    commitCode(next, edit);
+    if (next !== code) commitCode(next, edit);
   };
 
   // Changes apply immediately and the panel stays open, so several edits can
@@ -154,13 +162,10 @@ export const ParticipantStylePanel = () => {
     let workingCode = code;
     let workingRoot = rootContext;
     if (!declaration) {
-      const insertIndex = participants.findIndex(
-        (p) => p.name === participantName,
-      );
       workingCode = insertParticipantIntoDsl({
         code: workingCode,
         rootContext,
-        insertIndex,
+        insertIndex: participants.findIndex((p) => p.name === participantName),
         name: participantName,
         type: "default",
         materializeExisting: true,
@@ -196,10 +201,6 @@ export const ParticipantStylePanel = () => {
       },
     );
 
-  const commitStereotype = (): boolean => drafts.commitStereotype(applyStyle);
-
-  const commitLabel = (): boolean => drafts.commitLabel(applyStyle);
-
   const onEnterBlur = (commit: () => boolean, field: DraftField) => ({
     onBlur: () => {
       commit();
@@ -220,38 +221,101 @@ export const ParticipantStylePanel = () => {
       e.stopPropagation();
     },
   });
-
-  const dslLine = formatParticipantDeclaration(
-    declaration ?? { name: participantName },
+  const nameHandlers = onEnterBlur(commitName, "name");
+  const labelHandlers = onEnterBlur(
+    () => drafts.commitLabel(applyStyle),
+    "label",
   );
-  const error = drafts.nameError ?? drafts.styleError;
+  const stereotypeHandlers = onEnterBlur(
+    () => drafts.commitStereotype(applyStyle),
+    "stereotype",
+  );
 
-  const togglePicker = (picker: Picker) =>
-    setOpenPicker((open) => (open === picker ? null : picker));
+  const error = drafts.nameError ?? drafts.styleError;
+  const centerX = (anchor.left + anchor.right) / 2;
+  const nameRowWidth = placement.nameRowWidth;
+  const nameRowLeft = Math.max(
+    VIEWPORT_MARGIN,
+    Math.min(
+      centerX - nameRowWidth / 2,
+      window.innerWidth - nameRowWidth - VIEWPORT_MARGIN,
+    ),
+  );
+
   // Keyboard users keep their place: closing a picker by pick, clear or
   // Escape returns focus to the slot button that opened it.
-  const focusSlot = (picker: Picker) =>
-    panelRef.current
-      ?.querySelector<HTMLElement>(
-        `[data-editor-slot="${picker}"] button[aria-label^="Set "]`,
-      )
-      ?.focus();
   const closePicker = (picker?: Picker) => {
     setOpenPicker(null);
-    if (picker) focusSlot(picker);
+    if (picker)
+      panelRef.current
+        ?.querySelector<HTMLElement>(
+          `[data-editor-slot="${picker}"] button[aria-label^="Set "]`,
+        )
+        ?.focus();
   };
   const pick = (picker: Picker, updates: ParticipantUpdates) => {
     setPreview(null);
     closePicker(picker);
     applyStyle(updates);
   };
-  // Escape anywhere in a slot or its picker closes only the picker (D11).
-  const onPickerKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape" && openPicker) {
-      e.stopPropagation();
-      closePicker(openPicker);
-    }
-  };
+
+  const typeName = currentType
+    ? (ARCHETYPES.find(
+        ({ key }) => key.toLowerCase() === currentType.toLowerCase(),
+      )?.label ?? `@${currentType}`)
+    : null;
+  const colorName = currentColor
+    ? (PRESET_COLORS.find(({ hex }) => hex === currentColor)?.name ??
+      currentColor)
+    : null;
+  const slots = [
+    {
+      picker: "type",
+      kind: "icon",
+      value: currentType,
+      label: typeName ? `Set icon (${typeName})` : "Set icon",
+      clear: "Remove type",
+      presence: placement.typePresence,
+      style: {
+        left: anchor.left + ICON_SLOT.dx,
+        top: anchor.top + ICON_SLOT.dy,
+      },
+      glyph: currentType ? (
+        <ArchetypeGlyph typeKey={currentType} />
+      ) : (
+        glyph(
+          <>
+            <rect x="4" y="4" width="16" height="16" rx="3" />
+            <circle cx="9" cy="9" r="1.5" />
+            <path d="M20 15l-4-4-8 9" />
+          </>,
+        )
+      ),
+    },
+    {
+      picker: "color",
+      kind: "color",
+      value: currentColor,
+      label: `Set color (${colorName ?? "none"})`,
+      clear: "Remove colour",
+      presence: placement.colorPresence,
+      // The clear half grows into the participant, not away from it.
+      style: {
+        left: anchor.right + COLOR_SLOT.dx + COLOR_SLOT.size,
+        top: anchor.top + COLOR_SLOT.dy,
+        transform: "translateX(-100%)",
+      },
+      glyph: currentColor ? (
+        <span
+          className="block w-full h-full rounded-zu-sm border-2 border-solid border-white box-border"
+          style={{ backgroundColor: currentColor }}
+        />
+      ) : (
+        glyph(<path d="M7 17L17 7" />)
+      ),
+    },
+  ] as const;
+  const showStereotypeInput = stereotypeEditing || !!currentStereotype;
 
   return (
     <FloatingPortal>
@@ -290,61 +354,213 @@ export const ParticipantStylePanel = () => {
               presence.state === "exit" && "zu-fade-exit",
             )}
           />
-          <StereotypePill
-            anchor={anchor}
-            editing={stereotypeEditing}
-            setEditing={setStereotypeEditing}
-            currentStereotype={currentStereotype}
-            draft={drafts.stereotypeDraft}
-            onDraftChange={(value) => {
-              drafts.setStereotypeDraft(value);
-              drafts.setStyleError(null);
-            }}
-            handlers={onEnterBlur(commitStereotype, "stereotype")}
-          />
+          {showStereotypeInput ? (
+            <div
+              className="absolute pointer-events-auto h-zu-control min-w-[104px] box-border flex items-center justify-center gap-0.5 px-2 rounded-full border border-solid border-gray-300 bg-white text-[12px] text-gray-900 focus-within:shadow-zu-focus"
+              style={{
+                left: centerX,
+                top: anchor.top + PILL_TOP,
+                transform: "translateX(-50%)",
+              }}
+            >
+              <label
+                htmlFor="zenuml-participant-stereotype"
+                className="sr-only"
+              >
+                Stereotype
+              </label>
+              <span className="text-gray-500" aria-hidden="true">
+                «
+              </span>
+              <input
+                id="zenuml-participant-stereotype"
+                type="text"
+                value={drafts.stereotypeDraft}
+                size={Math.max(drafts.stereotypeDraft.length, 8)}
+                autoFocus={stereotypeEditing && !currentStereotype}
+                onChange={(e) => {
+                  drafts.setStereotypeDraft(e.target.value);
+                  drafts.setStyleError(null);
+                }}
+                onBlur={() => {
+                  stereotypeHandlers.onBlur();
+                  setStereotypeEditing(false);
+                }}
+                onKeyDown={(e) => {
+                  stereotypeHandlers.onKeyDown(e);
+                  // An erased stereotype turns back into the placeholder.
+                  if (e.key === "Enter" && !drafts.stereotypeDraft.trim()) {
+                    setStereotypeEditing(false);
+                  }
+                }}
+                className="h-5 box-border border-0 px-0.5 bg-transparent text-[12px] text-center text-gray-900 focus:outline-none"
+              />
+              <span className="text-gray-500" aria-hidden="true">
+                »
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              aria-label="Add stereotype"
+              className="zu-press zu-press-offset absolute -translate-x-1/2 pointer-events-auto h-zu-control min-w-[104px] box-border px-3 rounded-full border border-dashed border-slate-400 bg-white text-[12px] text-gray-600 cursor-pointer hover:border-sky-500 hover:text-sky-700 focus-visible:outline-none focus-visible:shadow-zu-focus"
+              style={{ left: centerX, top: anchor.top + PILL_TOP }}
+              onClick={() => setStereotypeEditing(true)}
+            >
+              «stereotype»
+            </button>
+          )}
 
-          <SlotBar
-            anchor={anchor}
-            participantName={participantName}
-            currentType={currentType}
-            currentColor={currentColor}
-            openPicker={openPicker}
-            typePresence={placement.typePresence}
-            colorPresence={placement.colorPresence}
-            pickerPos={placement.pickerPos}
-            pickerRef={placement.pickerRef}
-            togglePicker={togglePicker}
-            pick={pick}
-            closePicker={closePicker}
-            onPickerKeyDown={onPickerKeyDown}
-          />
+          {slots.map(
+            ({ picker, kind, value, label, clear, presence, style, glyph }) => {
+              const select = (value: string | null) =>
+                pick(picker, { [picker]: value });
+              const onClose = () => closePicker(picker);
+              return (
+                <div
+                  key={picker}
+                  data-editor-slot={picker}
+                  onKeyDown={(e) => {
+                    // Escape in a slot or its picker closes only the picker (D11).
+                    if (e.key === "Escape" && openPicker) {
+                      e.stopPropagation();
+                      closePicker(openPicker);
+                    }
+                  }}
+                >
+                  <SplitSlot
+                    kind={kind}
+                    filled={!!value}
+                    label={label}
+                    clearLabel={clear}
+                    expanded={openPicker === picker}
+                    onOpen={() =>
+                      setOpenPicker((open) => (open === picker ? null : picker))
+                    }
+                    onClear={() => select(null)}
+                    className="absolute pointer-events-auto"
+                    style={style}
+                  >
+                    {glyph}
+                  </SplitSlot>
+                  {presence.mounted && placement.pickerPos && (
+                    <div
+                      ref={(el) => {
+                        placement.pickerRef.current = el;
+                        presence.ref(el);
+                      }}
+                      className={cn(
+                        "absolute z-10 pointer-events-auto",
+                        presence.className,
+                      )}
+                      style={placement.pickerPos}
+                    >
+                      {picker === "type" ? (
+                        <TypePicker
+                          participantName={participantName}
+                          currentType={currentType}
+                          onPick={select}
+                          onClose={onClose}
+                        />
+                      ) : (
+                        <ColorPicker
+                          participantName={participantName}
+                          currentColor={currentColor}
+                          onPick={select}
+                          onClose={onClose}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            },
+          )}
 
           {/* Hidden while a picker is open: the picker covers this spot. */}
           {!openPicker && (
-            <NameRow
-              anchor={anchor}
-              nameRowWidth={placement.nameRowWidth}
-              rowRef={(el) => {
-                placement.attachNameRow(el);
-                presence.ref(el);
+            <div
+              className="absolute flex flex-col items-center gap-2.5"
+              style={{
+                // Centred on the (clamped) name row, so the tooltip and the
+                // error block share its centre.
+                left: nameRowLeft + nameRowWidth / 2,
+                top: anchor.bottom + NAME_ROW_GAP,
+                transform: "translateX(-50%)",
               }}
-              rowClassName={presence.className}
-              nameDraft={drafts.nameDraft}
-              nameError={drafts.nameError}
-              onNameChange={(value) => {
-                drafts.setNameDraft(value);
-                drafts.setNameError(null);
-              }}
-              nameHandlers={onEnterBlur(commitName, "name")}
-              labelDraft={drafts.labelDraft}
-              onLabelChange={(value) => {
-                drafts.setLabelDraft(value);
-                drafts.setStyleError(null);
-              }}
-              labelHandlers={onEnterBlur(commitLabel, "label")}
-              error={error}
-              dslLine={dslLine}
-            />
+            >
+              <div
+                ref={(el) => {
+                  placement.attachNameRow(el);
+                  presence.ref(el);
+                }}
+                data-testid="participant-name-row"
+                className={cn(
+                  "pointer-events-auto h-8 box-border flex items-center gap-1.5 px-1 bg-white rounded-zu-lg shadow-zu-pop-ring",
+                  presence.className,
+                )}
+              >
+                <label htmlFor="zenuml-participant-name" className="sr-only">
+                  Name
+                </label>
+                <input
+                  id="zenuml-participant-name"
+                  type="text"
+                  value={drafts.nameDraft}
+                  onChange={(e) => {
+                    drafts.setNameDraft(e.target.value);
+                    drafts.setNameError(null);
+                  }}
+                  aria-invalid={drafts.nameError ? true : undefined}
+                  {...nameHandlers}
+                  className={cn(
+                    rowInputClass,
+                    "w-[76px] font-semibold",
+                    drafts.nameError
+                      ? "border-red-600"
+                      : "border-transparent hover:border-gray-200",
+                  )}
+                />
+                <span className="text-[12px] text-gray-600">as</span>
+                <label htmlFor="zenuml-participant-label" className="sr-only">
+                  Display as
+                </label>
+                <input
+                  id="zenuml-participant-label"
+                  type="text"
+                  value={drafts.labelDraft}
+                  placeholder="Display name"
+                  onChange={(e) => {
+                    drafts.setLabelDraft(e.target.value);
+                    drafts.setStyleError(null);
+                  }}
+                  {...labelHandlers}
+                  className={cn(
+                    rowInputClass,
+                    drafts.labelDraft
+                      ? "w-[124px] border-gray-200"
+                      : "w-[104px] border-dashed border-slate-300",
+                  )}
+                />
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="pointer-events-auto max-w-[320px] px-2.5 py-1.5 box-border bg-white rounded-zu-md text-[12px] text-red-700 shadow-zu-pop-error"
+                >
+                  {error}
+                </div>
+              )}
+
+              <div className="invisible group-hover:visible group-focus-within:visible pointer-events-none px-2 py-[5px] bg-gray-800 rounded-zu-md text-gray-50 text-[11px] font-mono whitespace-pre">
+                <code data-testid="participant-dsl-preview">
+                  {formatParticipantDeclaration(
+                    declaration ?? { name: participantName },
+                  )}
+                </code>
+              </div>
+            </div>
           )}
         </div>
       </div>
