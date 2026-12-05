@@ -109,7 +109,7 @@ function analyse(doc: TextDocument) {
   const diagnostics: Diagnostic[] = errorDetails.map(
     ({ line, column, msg }) => {
       const token = tokens.find((t) => t.line === line && t.column === column);
-      const start = { character: column, line: line - 1 };
+      const start = positionAt(doc.offsetAt({ line: line - 1, character: column }));
       return {
         severity: 1,
         range: token ? range({ symbol: token }) : { start, end: start },

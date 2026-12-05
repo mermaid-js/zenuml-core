@@ -12,6 +12,7 @@ import {
 } from "vscode-jsonrpc/node.js";
 import { createConnection } from "vscode-languageserver/node.js";
 import { TextDocument } from "vscode-languageserver-textdocument";
+import { parse } from "../../parser/public";
 import { startServer } from "./server";
 
 let client: MessageConnection;
@@ -129,12 +130,27 @@ describe("incremental documents", () => {
 });
 
 describe("ZenUML LSP", () => {
+  test("keeps tokenless lexer diagnostics inside a mixed-newline document", async () => {
+    const source = "// c𝔅@Actor AA𝔅\t\r@Actor A(,\t\r\r";
+    const lines = source.split("\r");
+    const { diagnostics } = await open(source);
+    expect(diagnostics.length).toBeGreaterThan(0);
+    for (const { range } of diagnostics) {
+      for (const position of [range.start, range.end]) {
+        expect(position.line).toBeLessThan(lines.length);
+        expect(position.character).toBeLessThanOrEqual(lines[position.line].length);
+      }
+    }
+  });
+
   test("CRLF diagnostic spans cover the same physical line break as LF", async () => {
     const source = "[:red:] Alert\n[rocket] Normal\nAlert->Normal.notify()";
     const lf = (await open(source)).diagnostics;
     const crlf = (await open(source.replaceAll("\n", "\r\n"))).diagnostics;
     expect(crlf.map(({ range }) => range)).toEqual(lf.map(({ range }) => range));
-    expect(crlf.some(({ message }) => message.includes("\r"))).toBe(true);
+    expect(crlf.map(({ message }) => message)).toEqual(
+      parse(source.replaceAll("\n", "\r\n")).errorDetails.map(({ msg }) => msg),
+    );
     expect(crlf).toContainEqual(expect.objectContaining({
       range: { start: { character: 13, line: 0 }, end: { character: 0, line: 1 } },
     }));
