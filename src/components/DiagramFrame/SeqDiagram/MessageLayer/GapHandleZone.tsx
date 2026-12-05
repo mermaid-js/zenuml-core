@@ -226,7 +226,10 @@ export const GapHandleZone = (props: {
         <div
           className={cn("zu-fade-enter", tooltipClass)}
           style={{
-            left: `${clampTip(centerOf(coordinates, active), zoneRef.current?.offsetWidth ?? 300)}px`,
+            left: `${clampTip(
+              centerOf(coordinates, active),
+              zoneRef.current?.offsetWidth ?? 300,
+            )}px`,
             top: props.isFirstRootGap ? -46 : -8,
             zIndex: 60,
             ...tooltipStyle,
