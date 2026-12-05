@@ -116,93 +116,65 @@ export interface TitleContextAugmented extends AugmentedContext {
   content(): string;
 }
 
-export interface MessageContextAugmented extends AugmentedContext {
-  start: Token;
-  messageBody(): MessageBodyLike | null;
+/** Installed by `Messages/MessageContext.ts` on every block owner. */
+export interface IfBlockContextAugmented extends AugmentedContext {
   braceBlock(): BraceBlockLike | null;
-  /** From.ts */
-  ProvidedFrom(): string | undefined;
-  /** From.ts */
-  From(): string | undefined;
-  /** Owner.ts */
-  To(): string | undefined;
-  /** Owner.ts */
-  Owner(): string | undefined;
-  /** SignatureText.ts */
-  SignatureText(): string;
-  /** IsCurrent.ts: alias of `messageBody`. */
-  Body(): { stop: Token };
-  /** IsCurrent.ts */
-  isCurrent(cursor: number | null | undefined): boolean;
-  /** Messages/Assignment.ts */
-  Assignment(): Assignment | undefined;
-  /** Messages/MessageContext.ts */
   Statements(): AugmentedContext[];
 }
 
-export interface CreationContextAugmented extends AugmentedContext {
-  start: Token;
-  creationBody(): CreationBodyLike | null;
-  braceBlock(): BraceBlockLike | null;
-  /** From.ts */
+export type LoopContextAugmented = IfBlockContextAugmented;
+
+/** Installed by `From.ts`, `Owner.ts` and `SignatureText.ts` on every message. */
+interface MessageEnds extends AugmentedContext {
   From(): string | undefined;
+  Owner(): string | undefined;
+  SignatureText(): string;
+}
+
+/** A call that may own a block: `IsCurrent.ts` and `Messages/Assignment.ts`. */
+interface CallAugmented extends IfBlockContextAugmented, MessageEnds {
+  start: Token;
+  /** Alias of `messageBody` or `creationBody`. */
+  Body(): { stop: Token };
+  isCurrent(cursor: number | null | undefined): boolean;
+  Assignment(): Assignment | undefined;
+}
+
+export interface MessageContextAugmented extends CallAugmented {
+  messageBody(): MessageBodyLike | null;
+  ProvidedFrom(): string | undefined;
+  To(): string | undefined;
+}
+
+export interface CreationContextAugmented extends CallAugmented {
+  creationBody(): CreationBodyLike | null;
   /** Owner.ts */
   Assignee(): string | undefined;
-  /** Owner.ts */
   AssigneePosition(): number[] | undefined;
-  /** Owner.ts */
   Constructor(): string | undefined;
-  /** Owner.ts */
-  Owner(): string | undefined;
   /** SignatureText.ts */
   ParametersText(): string;
-  /** SignatureText.ts */
-  SignatureText(): string;
-  /** IsCurrent.ts: alias of `creationBody`. */
-  Body(): { stop: Token };
-  /** IsCurrent.ts */
-  isCurrent(cursor: number | null | undefined): boolean;
-  /** Messages/Assignment.ts */
-  Assignment(): Assignment | undefined;
-  /** Messages/MessageContext.ts */
-  Statements(): AugmentedContext[];
 }
 
-export interface AsyncMessageContextAugmented extends AugmentedContext {
+export interface AsyncMessageContextAugmented extends MessageEnds {
   from(): NamedNode | null;
   to(): NamedNode | null;
   content(): Content;
-  /** From.ts */
   ProvidedFrom(): string | undefined;
-  /** From.ts */
-  From(): string | undefined;
-  /** Owner.ts */
   To(): string | undefined;
-  /** Owner.ts */
-  Owner(): string | undefined;
-  /** SignatureText.ts */
-  SignatureText(): string;
 }
 
 /** Same members as {@link AsyncMessageContextAugmented}; distinct grammar rule. */
 export type ReturnAsyncMessageContextAugmented = AsyncMessageContextAugmented;
 
-export interface RetContextAugmented extends AugmentedContext {
+export interface RetContextAugmented extends MessageEnds {
   asyncMessage(): RetAsyncMessageLike | null;
   returnAsyncMessage(): RetAsyncMessageLike | null;
   expr(): Expression | null;
   /** RetContext.ts */
   Signature(): string | undefined;
-  /** RetContext.ts */
   ReturnTo(): string | undefined;
-  /** From.ts */
-  From(): string | undefined;
-  /** Owner.ts */
   To(): string | undefined;
-  /** Owner.ts */
-  Owner(): string | undefined;
-  /** SignatureText.ts */
-  SignatureText(): string;
 }
 
 /** Installed by `SignatureText.ts`. */
@@ -221,18 +193,6 @@ export interface RefContextAugmented extends AugmentedContext {
 export interface DividerContextAugmented extends AugmentedContext {
   dividerNote(): { getFormattedText(): string } | null;
   Note(): string;
-}
-
-/** Installed by `Messages/MessageContext.ts`. */
-export interface IfBlockContextAugmented extends AugmentedContext {
-  braceBlock(): BraceBlockLike | null;
-  Statements(): AugmentedContext[];
-}
-
-/** Installed by `Messages/MessageContext.ts`. */
-export interface LoopContextAugmented extends AugmentedContext {
-  braceBlock(): BraceBlockLike | null;
-  Statements(): AugmentedContext[];
 }
 
 /**
