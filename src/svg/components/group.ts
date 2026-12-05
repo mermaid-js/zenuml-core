@@ -3,7 +3,7 @@ import {
   GROUP_HALF_STROKE as sw2,
   GROUP_STROKE_WIDTH as sw,
 } from "@/positioning/groupBounds";
-import type { GroupGeometry } from "../geometry";
+import type { GroupGeometry } from "../buildParticipantGeometry";
 import { esc } from "./svgUtils";
 
 /**

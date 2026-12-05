@@ -7,7 +7,7 @@ import parIcon from "@/components/Icon/icons/par-fragment.svg?raw";
 import refIcon from "@/components/Icon/icons/ref-fragment.svg?raw";
 import sectionIcon from "@/components/Icon/icons/section-fragment.svg?raw";
 import tcfIcon from "@/components/Icon/icons/try-catch-fragment.svg?raw";
-import type { FragmentGeometry } from "../geometry";
+import type { FragmentGeometry } from "../buildStatementGeometry";
 import { esc } from "./svgUtils";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import {

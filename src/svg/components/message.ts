@@ -1,5 +1,8 @@
 import { arrowHeadPath } from "@/positioning/arrowHeadShape";
-import type { MessageGeometry, SelfCallGeometry } from "../geometry";
+import type {
+  BuildMessagesResult,
+  MessageGeometry,
+} from "../buildStatementGeometry";
 import { esc, styleToAttr } from "./svgUtils";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { renderMessageNumber } from "./numbering";
@@ -20,7 +23,6 @@ export function renderMessage(m: MessageGeometry): string {
   // Number badges retain their independent 12px baseline.
   const labelY = m.y - 2.5;
 
-  const dashAttr = m.arrowStyle === "dashed" ? ' stroke-dasharray="6,4"' : "";
   const styleAttr = m.style ? ` style="${styleToAttr(m.style)}"` : "";
 
   // Sequence badge sits to the left of the message with a 4px gutter.
@@ -32,14 +34,16 @@ export function renderMessage(m: MessageGeometry): string {
   const headCenterY = m.y - 0.5;
   const lineY = headCenterY + 0.5;
   return `<g class="message">
-  <line x1="${fromX}" y1="${lineY}" x2="${toX}" y2="${lineY}" class="message-line"${dashAttr}/>
+  <line x1="${fromX}" y1="${lineY}" x2="${toX}" y2="${lineY}" class="message-line"/>
   ${renderArrowHead(toX, headCenterY, m.isReverse, m.arrowStyle)}
   <text x="${labelX}" y="${labelY}" text-anchor="middle" class="message-label"${styleAttr}>${esc(resolveEmojiInText(m.label))}</text>
   ${numberSvg}
 </g>`;
 }
 
-export function renderSelfCall(s: SelfCallGeometry): string {
+export function renderSelfCall(
+  s: BuildMessagesResult["selfCalls"][number],
+): string {
   const x1 = s.x;
   // HTML SelfInvocation layout (flex-col): label on top, SVG arrow below.
   // s.y = coord.top = top of the self-invocation element.
@@ -105,7 +109,7 @@ function renderArrowHead(
   pointsLeft: boolean,
   style: string,
 ): string {
-  const isFilled = style !== "open" && style !== "dashed";
+  const isFilled = style !== "open";
   const pathD = arrowHeadPath(isFilled);
 
   // Match the HTML renderer's placement exactly: the 7x10 arrowhead SVG is

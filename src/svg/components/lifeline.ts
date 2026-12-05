@@ -1,4 +1,4 @@
-import type { LifelineGeometry } from "../geometry";
+import type { LifelineGeometry } from "../buildParticipantGeometry";
 
 export function renderLifeline(l: LifelineGeometry): string {
   // Use x+0.5 to align 1px stroke to pixel grid (avoids anti-aliased 2px blur)

@@ -30,31 +30,53 @@ import {
   type Layout,
   type StatementInfo,
 } from "./walkStatements";
-import type {
-  ParticipantGeometry,
-  MessageGeometry,
-  SelfCallGeometry,
-  OccurrenceGeometry,
-  CreationGeometry,
-  FragmentGeometry,
-  FragmentSectionGeometry,
-  ReturnGeometry,
-  DividerGeometry,
-  CommentGeometry,
-} from "./geometry";
+import type { ParticipantGeometry } from "./buildParticipantGeometry";
 import { cssToSvgStyle, PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
 
-export interface BuildMessagesResult {
-  messages: MessageGeometry[];
-  selfCalls: SelfCallGeometry[];
-  occurrences: OccurrenceGeometry[];
-  creations: CreationGeometry[];
-  fragments: FragmentGeometry[];
-  returns: ReturnGeometry[];
-  dividers: DividerGeometry[];
-  comments: CommentGeometry[];
-  maxReturnBottom: number;
-}
+type Style = Record<string, string> | undefined;
+
+const arrow = (
+  fromX: number,
+  toX: number,
+  y: number,
+  label: string,
+  arrowStyle: "solid" | "open",
+  number: string | undefined,
+  style: Style,
+) => ({
+  fromX,
+  toX,
+  y,
+  label,
+  arrowStyle,
+  isReverse: toX < fromX,
+  number,
+  style,
+});
+
+const reply = (
+  fromX: number,
+  toX: number,
+  y: number,
+  label: string,
+  isReverse: boolean,
+  isSelf: boolean,
+  number: string | undefined,
+) => ({ fromX, toX, y, label, isReverse, isSelf, number });
+
+const note = (
+  x: number,
+  y: number,
+  text: string,
+  style: Style,
+  fragmentComment?: boolean,
+) => ({ x, y, text, style, fragmentComment });
+
+export type MessageGeometry = ReturnType<typeof arrow>;
+export type ReturnGeometry = ReturnType<typeof reply>;
+export type CommentGeometry = ReturnType<typeof note>;
+export type FragmentGeometry = ReturnType<typeof fragmentGeometry>;
+export type BuildMessagesResult = ReturnType<typeof buildMessages>;
 
 /** SVG text y is the baseline; HTML positions a comment by its visual top. */
 const COMMENT_FONT_ASCENT = 15;
@@ -63,16 +85,34 @@ export function buildMessages(
   layout: Layout,
   coordinates: Coordinates,
   participants: ParticipantGeometry[],
-): BuildMessagesResult {
-  const out: BuildMessagesResult = {
-    messages: [],
-    selfCalls: [],
-    occurrences: [],
-    creations: [],
-    fragments: [],
-    returns: [],
-    dividers: [],
-    comments: [],
+) {
+  const out = {
+    messages: [] as MessageGeometry[],
+    selfCalls: [] as (Omit<MessageGeometry, "fromX" | "toX" | "isReverse"> & {
+      x: number;
+      width: number;
+      height: number;
+    })[],
+    occurrences: [] as {
+      x: number;
+      y: number;
+      height: number;
+      width: number;
+      participantName: string;
+    }[],
+    creations: [] as {
+      participant: ParticipantGeometry;
+      message: MessageGeometry;
+    }[],
+    fragments: [] as FragmentGeometry[],
+    returns: [] as ReturnGeometry[],
+    dividers: [] as {
+      y: number;
+      width: number;
+      label: string;
+      labelWidth: number;
+    }[],
+    comments: [] as CommentGeometry[],
     maxReturnBottom: 0,
   };
   const x = (name: string) => coordinates.getPosition(name);
@@ -82,23 +122,20 @@ export function buildMessages(
     const comment = info.comment ? new CommentClass(info.comment) : undefined;
     const style = comment ? cssToSvgStyle(comment.messageStyle) : undefined;
     // One COMMENT_LINE_HEIGHT line box per comment line, above the statement.
-    const note = comment?.text
+    const noteHeight = comment?.text
       ? (info.comment?.trim().split("\n").length || 0) * COMMENT_LINE_HEIGHT
       : 0;
     // The comment sits on the sender lifeline, inside its occurrence bar when
     // there is one; HTML wraps backtick text in <code> with 2px padding.
-    const commentAt = (
-      participant: string,
-      depth: number,
-    ): CommentGeometry => ({
-      x:
+    const commentAt = (participant: string, depth: number) =>
+      note(
         (participant ? x(participant) : 10) +
-        (depth >= 1 ? SIDE + 1 : 1) +
-        (comment!.text.trimStart().startsWith("`") ? 2 : 0),
-      y: top + COMMENT_FONT_ASCENT,
-      text: comment!.text,
-      style: cssToSvgStyle(comment!.commentStyle),
-    });
+          (depth >= 1 ? SIDE + 1 : 1) +
+          (comment!.text.trimStart().startsWith("`") ? 2 : 0),
+        top + COMMENT_FONT_ASCENT,
+        comment!.text,
+        cssToSvgStyle(comment!.commentStyle),
+      );
     if (
       comment?.text &&
       info.kind !== "fragment" &&
@@ -122,7 +159,7 @@ export function buildMessages(
       toX: number,
       y: number,
       height: number,
-      reply: () => Pick<ReturnGeometry, "fromX" | "toX" | "isReverse">,
+      ends: () => [number, number, boolean],
     ) => {
       if (height <= 0) return;
       out.occurrences.push({
@@ -135,13 +172,18 @@ export function buildMessages(
       const label = info.isSelf ? undefined : info.assignment?.assignee;
       if (!label) return;
       const returnY = y + height - 2;
-      out.returns.push({
-        ...reply(),
-        label,
-        y: returnY,
-        isSelf: false,
-        number: info.number ? `${info.number}.${info.children + 1}` : undefined,
-      });
+      const [start, end, reverse] = ends();
+      out.returns.push(
+        reply(
+          start,
+          end,
+          returnY,
+          label,
+          reverse,
+          false,
+          info.number ? `${info.number}.${info.children + 1}` : undefined,
+        ),
+      );
       out.maxReturnBottom = Math.max(out.maxReturnBottom, returnY + 46);
     };
 
@@ -156,7 +198,7 @@ export function buildMessages(
           : isAsync
             ? ASYNC_SELF_MESSAGE_HEIGHT
             : SELF_MESSAGE_HEIGHT;
-        const messageY = top + note + height - 0.5;
+        const messageY = top + noteHeight + height - 0.5;
         if (info.senderOccurrenceDepth >= 1 && !info.isSelf)
           fromX = new Anchor2(fromX, info.senderOccurrenceDepth).facingEdge(
             fromX < toX,
@@ -174,7 +216,7 @@ export function buildMessages(
               fromX,
               info.senderOccurrenceDepth,
             ).rightEdgeOfRightWall(),
-            y: info.top + note,
+            y: info.top + noteHeight,
             width: isAsync ? 28 : OCCURRENCE_WIDTH,
             height,
             label: info.label,
@@ -186,17 +228,17 @@ export function buildMessages(
           const arrowToX = isAsync
             ? toX + (toRight ? -nesting : nesting)
             : wall;
-          out.messages.push({
-            fromX,
-            toX: arrowToX,
-            y: messageY,
-            label: info.label,
-            arrowStyle: isAsync ? "open" : "solid",
-            isSelf: false,
-            isReverse: arrowToX < fromX,
-            number: info.number,
-            style,
-          });
+          out.messages.push(
+            arrow(
+              fromX,
+              arrowToX,
+              messageY,
+              info.label,
+              isAsync ? "open" : "solid",
+              info.number,
+              style,
+            ),
+          );
         }
         if (isAsync) break;
         const assignee = info.isSelf ? undefined : info.assignment?.assignee;
@@ -206,7 +248,7 @@ export function buildMessages(
           messageY - 1.5,
           info.height -
             height -
-            note +
+            noteHeight +
             2 +
             info.inner +
             (assignee && info.hasBlock ? 4 : 0),
@@ -216,7 +258,7 @@ export function buildMessages(
             if (info.senderOccurrenceDepth === 0)
               senderX += toRight ? LIFELINE_WIDTH + 1 : LIFELINE_WIDTH;
             else if (toRight) senderX += 2;
-            return { fromX: wall + 1, toX: senderX, isReverse: toRight };
+            return [wall + 1, senderX, toRight];
           },
         );
         break;
@@ -233,17 +275,15 @@ export function buildMessages(
         if (target)
           out.creations.push({
             participant: target,
-            message: {
+            message: arrow(
               fromX,
               toX,
-              y: target.y + PARTICIPANT_VISUAL_HEIGHT / 2,
-              label: info.label,
-              arrowStyle: "open",
-              isSelf: false,
-              isReverse: toX < fromX,
-              number: info.number,
+              target.y + PARTICIPANT_VISUAL_HEIGHT / 2,
+              info.label,
+              "open",
+              info.number,
               style,
-            },
+            ),
           });
         // -2px matches HTML's Occurrence mt-[-2px].
         const occY = target
@@ -261,26 +301,28 @@ export function buildMessages(
                 ? rawFromX + nest + (isLTR ? SIDE + 2 : -SIDE)
                 : rawFromX;
             const created = isLTR ? toX - SIDE + 1 : toX + SIDE + 1;
-            return { fromX: created, toX: sender, isReverse: created > sender };
+            return [created, sender, created > sender];
           },
         );
         break;
       }
       case "fragment":
         out.fragments.push(
-          fragmentGeometry(info, top, note, layout, coordinates),
+          fragmentGeometry(info, top, noteHeight, layout, coordinates),
         );
         // A fragment comment aligns with the fragment's left border.
         if (comment?.text)
-          out.comments.push({
-            x: out.fragments[out.fragments.length - 1].x + 1,
-            y: top + 1 + COMMENT_FONT_ASCENT,
-            text: comment.text,
-            style: comment.commentStyle
-              ? cssToSvgStyle(comment.commentStyle)
-              : undefined,
-            fragmentComment: true,
-          });
+          out.comments.push(
+            note(
+              out.fragments[out.fragments.length - 1].x + 1,
+              top + 1 + COMMENT_FONT_ASCENT,
+              comment.text,
+              comment.commentStyle
+                ? cssToSvgStyle(comment.commentStyle)
+                : undefined,
+              true,
+            ),
+          );
         break;
       case "return": {
         const rawFromX = x(info.from);
@@ -292,23 +334,24 @@ export function buildMessages(
         const to = new Anchor2(rawToX, info.targetOccurrenceDepth || 0);
         // A non-self return's comment takes its own row (#721). With it removed,
         // a zero height marks the CSS margin collapse (16.5) from the rest (15.5).
-        const offset = info.isSelf ? 0 : note;
+        const offset = info.isSelf ? 0 : noteHeight;
         const collapsed = info.height - offset === 0;
         const y = top + (collapsed ? 16.5 : 15.5) + offset;
-        const geometry = {
-          fromX: isReverse
-            ? from.leftEdgeOfRightWall()
-            : from.rightEdgeOfRightWall() + 1,
-          toX: isReverse
-            ? to.rightEdgeOfRightWall() + LIFELINE_WIDTH
-            : to.leftEdgeOfRightWall(),
-          y,
-          label: info.label,
-          isReverse,
-          isSelf: info.isSelf,
-          number: info.number,
-        };
-        out.returns.push(geometry);
+        out.returns.push(
+          reply(
+            isReverse
+              ? from.leftEdgeOfRightWall()
+              : from.rightEdgeOfRightWall() + 1,
+            isReverse
+              ? to.rightEdgeOfRightWall() + LIFELINE_WIDTH
+              : to.leftEdgeOfRightWall(),
+            y,
+            info.label,
+            isReverse,
+            info.isSelf,
+            info.number,
+          ),
+        );
         // Above a return, the comment starts at the arrow's left end (#721).
         if (comment?.text && !info.isSelf)
           out.comments.push(
@@ -365,12 +408,19 @@ function fragmentGeometry(
   note: number,
   layout: Layout,
   coordinates: Coordinates,
-): FragmentGeometry {
+) {
   const fragment = info.fragment!;
   const frame = contextFrame(info.statNode, coordinates);
   const coordinateOf = (stat: any) =>
     layout.coordinates.get(createStatementKey(stat) || "\0");
-  const sections: FragmentSectionGeometry[] = [];
+  const sections: {
+    guardKeyword?: string;
+    condition?: string;
+    y: number;
+    height: number;
+    conditionWidth?: number;
+    contentInsetLeft?: number;
+  }[] = [];
   if (fragment.sections.length > 1) {
     // Each later section starts above its first statement's (unadjusted) top.
     let y = top;
@@ -429,7 +479,7 @@ function fragmentGeometry(
     // The header sits inside the 1px top border, below any inline comment.
     headerY: top + FRAGMENT_BORDER_WIDTH + note,
     sections,
-    number: info.number,
+    number: info.number as string | undefined,
     depth: info.depth,
   };
 }

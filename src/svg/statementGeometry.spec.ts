@@ -28,7 +28,6 @@ describe("call geometry", () => {
       toX: x("B") - SIDE,
       arrowStyle: "solid",
       isReverse: false,
-      isSelf: false,
     });
     const occurrence = geometry.occurrences.find(
       (o) => o.participantName === "B",
@@ -100,7 +99,6 @@ describe("creation geometry", () => {
       y: target.y + PARTICIPANT_VISUAL_HEIGHT / 2,
       toX: x("B"),
       arrowStyle: "open",
-      isSelf: false,
     });
     expect(geometry.returns).toHaveLength(0);
   });

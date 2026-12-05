@@ -179,16 +179,6 @@ class Walk {
     const scene = statementScene(stat);
     const depthAt = (participant: string) => active.get(participant) || 0;
     if (scene.kind === "empty") return 0;
-    if (!key) {
-      // Statements without a source range are laid out but not walked.
-      const saved = this.debts.map((d) => ({ ...d }));
-      const count = this.infos.length;
-      const height = this.statement(stat, "-", number, scope, top);
-      this.infos.length = count;
-      this.debts.length = saved.length;
-      saved.forEach((d, i) => Object.assign(this.debts[i], d));
-      return height;
-    }
     const debts = this.debts;
     while (debts.length <= depth) debts.push(debt());
     const info = {
