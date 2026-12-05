@@ -15,7 +15,7 @@ type MoneyContext = { MONEY?(): { getText(): string } };
 // Add getFormattedText to the atom context prototype
 augment<AugmentedContext & MoneyContext>(sequenceParser.AtomContext, {
   getFormattedText() {
-    const money = this.MONEY?.();
+    const money = (this as AugmentedContext & MoneyContext).MONEY?.();
     if (money) {
       return money.getText();
     }

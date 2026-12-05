@@ -11,6 +11,7 @@ import {
 } from "./tokenRepairs";
 import { HeaderRecoveringLexer } from "./HeaderRecoveringLexer";
 import ToCollector from "./ToCollector";
+import type { Context } from "./semantics";
 import { pruneDanglingStatements } from "./pruneDanglingStatements";
 import {
   BlockOwnershipErrorStrategy,
@@ -26,6 +27,8 @@ export interface ErrorDetail {
 // ANTLR-generated parser internals (`_interp`, `_errHandler`, `parser`) are not
 // declared by the JS-inferred types, so they are accessed through `any`.
 type Ctx = any;
+/** The parse tree of a whole document. */
+type Root = Context<"ProgContext">;
 
 const errorDetails: ErrorDetail[] = [];
 
@@ -194,10 +197,10 @@ function createSilentTokens(code: string) {
 
 // Memoize error-free parse results so the same code is parsed once even when
 // multiple render paths (store, SVG export, CLI) need the tree.
-const rootContextCache = new Map<string, Ctx>();
+const rootContextCache = new Map<string, Root>();
 const ROOT_CONTEXT_CACHE_MAX = 10;
 
-function rootContext(code: string) {
+function rootContext(code: string): Root {
   const cached = rootContextCache.get(code);
   if (cached) {
     return cached;
@@ -243,7 +246,7 @@ function rootContext(code: string) {
  * @param code ZenUML DSL source
  */
 export function parse(code: string): {
-  rootContext: Ctx;
+  rootContext: Root;
   pass: boolean;
   errorDetails: ErrorDetail[];
 } {

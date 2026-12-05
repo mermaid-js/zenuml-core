@@ -15,7 +15,9 @@ type NumberUnitContext = { NUMBER_UNIT?(): { getText(): string } };
 // Add getFormattedText to the atom context prototype
 augment<AugmentedContext & NumberUnitContext>(sequenceParser.AtomContext, {
   getFormattedText() {
-    const numberUnit = this.NUMBER_UNIT?.();
+    const numberUnit = (
+      this as AugmentedContext & NumberUnitContext
+    ).NUMBER_UNIT?.();
     if (numberUnit) {
       return numberUnit.getText();
     }

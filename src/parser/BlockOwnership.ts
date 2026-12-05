@@ -17,7 +17,7 @@ import sequenceParser from "../generated-parser/sequenceParser";
 // it. Only the recovering parser is configured here; valid input never gets
 // that far (see the two-stage parse in ./index.ts).
 
-// Parser internals are not declared by antlr4's types.
+// Parser and ATN internals are not declared by antlr4's types.
 type Parser = any;
 type AtnState = any;
 

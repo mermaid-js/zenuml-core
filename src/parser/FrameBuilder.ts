@@ -1,4 +1,5 @@
 import sequenceParser from "../generated-parser/sequenceParser";
+import type { RuleContext } from "./semantics";
 import { Frame, FrameStack } from "@/positioning/FrameBorder";
 import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import { SINGLE_BLOCK_FRAGMENT_KINDS } from "@/positioning/vertical/StatementTypes";
@@ -11,11 +12,13 @@ const frameRules = new Set<string>([
 ]);
 
 /** Reuse the same rule inventory as fragment scene extraction. */
-function collectFrames(node: any, frames: FrameStack): void {
+function collectFrames(node: RuleContext, frames: FrameStack): void {
   const kind = sequenceParser.ruleNames[node.ruleIndex];
   const nested = frameRules.has(kind);
   if (nested) frames.enter(kind, getLocalParticipantNames(node));
-  for (const child of node.children ?? []) collectFrames(child, frames);
+  // A token has no children, so it adds no frame.
+  for (const child of node.children ?? [])
+    collectFrames(child as RuleContext, frames);
   if (nested) frames.exit();
 }
 
@@ -24,7 +27,7 @@ class FrameBuilder {
 
   constructor(private readonly orderedParticipants: string[]) {}
 
-  getFrame(context: any): Frame | null {
+  getFrame(context: RuleContext | null | undefined): Frame | null {
     if (!context) return null;
     // The frame depends only on the context's subtree and on the participant
     // order, and layout asks for the same pair many times in one render.
@@ -39,11 +42,12 @@ class FrameBuilder {
     return frame;
   }
 
-  private buildFrame(context: any): Frame | null {
+  private buildFrame(context: RuleContext): Frame | null {
     // Each call starts a new walk, so a builder reused across fragments does
     // not carry frames from an earlier call into this result.
     const frames = new FrameStack(this.orderedParticipants);
-    for (const child of context.children) collectFrames(child, frames);
+    for (const child of context.children!)
+      collectFrames(child as RuleContext, frames);
     return freezeFrame(frames.frame());
   }
 }

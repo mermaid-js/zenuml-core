@@ -8,6 +8,7 @@ import { planHeaderRecovery } from "./headerRecovery";
 // src/parser/index.ts treats them the same way.
 type Token = any;
 
+// Extended below with its protected lexer fields, which the JS types omit.
 const lexerClass = sequenceLexer as any;
 const EOF = -1;
 

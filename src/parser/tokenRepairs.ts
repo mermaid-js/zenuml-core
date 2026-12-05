@@ -6,6 +6,7 @@ import sequenceParser from "../generated-parser/sequenceParser";
 // types, so they are accessed through `any` (see the same note in ./index.ts).
 type Token = any;
 
+// Token kinds are read by name; the generated class declares them only as values.
 const P = sequenceParser as any;
 const DEFAULT_CHANNEL = antlr4.Token.DEFAULT_CHANNEL;
 const NAMES = new Set([P.ID, P.DIGIT_LEADING_NAME, P.CSTRING, P.USTRING]);

@@ -1,3 +1,5 @@
+import type { RuleContext } from "./semantics";
+
 interface Pos {
   line: number;
   col: number;
@@ -17,7 +19,7 @@ export class CodeRange {
     this.stop = { line: endLine, col: endCol };
   }
 
-  public static from(context: any) {
+  public static from(context: RuleContext) {
     const start = context.start;
     const stop = context.stop;
     return new CodeRange(
