@@ -1,11 +1,12 @@
 import FrameBuilder from "@/parser/FrameBuilder";
+import type { RuleContext } from "@/parser/AntlrTypes";
 import type { Coordinates } from "./Coordinates";
 import FrameBorder from "./FrameBorder";
 import { getLocalParticipantNames } from "./LocalParticipants";
 
 /** Frame bounds in diagram coordinates, before either renderer paints them. */
 export function contextFrame(
-  ctx: any,
+  ctx: RuleContext | null | undefined,
   coordinates: Coordinates,
   builder = new FrameBuilder(coordinates.orderedParticipantNames()),
 ) {

@@ -14,7 +14,13 @@ import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import { type FragmentView } from "@/parser/fragmentOf";
 import { lexComment } from "@/parser/commentMarkdown";
 import Comment from "@/components/Comment/Comment";
-import type { RootContextNode, BlockNode, StatNode } from "@/parser/AntlrTypes";
+import { isContext } from "@/parser/semantics";
+import type {
+  BlockNode,
+  RootContextNode,
+  RuleContext,
+  StatNode,
+} from "@/parser/AntlrTypes";
 
 export const MESSAGE_HEIGHT = 16;
 export const SELF_MESSAGE_HEIGHT = 30;
@@ -100,14 +106,14 @@ export const commentHeight = (node: any) => {
 };
 
 // The final return in a block nested in an occurrence has a collapsing CSS margin.
-function collapsesReturn(stat: any) {
+function collapsesReturn(stat: StatNode) {
   const block = stat.parentCtx;
-  const siblings = block?.stat?.() || [];
+  const siblings = isContext(block, "BlockContext") ? block.stat() : [];
   if (siblings[siblings.length - 1] !== stat) return false;
   for (let ctx = block?.parentCtx; ctx; ctx = ctx.parentCtx) {
     if (
-      typeof ctx.messageBody === "function" ||
-      typeof ctx.creationBody === "function"
+      ("messageBody" in ctx && typeof ctx.messageBody === "function") ||
+      ("creationBody" in ctx && typeof ctx.creationBody === "function")
     )
       return true;
   }
@@ -133,7 +139,7 @@ class Walk {
   private last = 0;
   constructor(private readonly participants: string[]) {}
 
-  private leftParticipant(node: any, origin: string) {
+  private leftParticipant(node: RuleContext, origin: string) {
     const local = getLocalParticipantNames(node) || [];
     return (
       this.participants.find((n) => local.includes(n)) || local[0] || origin
@@ -390,7 +396,7 @@ const layouts = new WeakMap<object, Layout>();
 
 /** The layout of a parse tree, computed once; the result must not be changed. */
 export function layoutOf(
-  rootContext: RootContextNode | null | undefined,
+  rootContext: RootContextNode | BlockNode | null | undefined,
 ): Layout {
   const empty = {
     infos: [],
@@ -401,7 +407,7 @@ export function layoutOf(
   if (!rootContext) return empty;
   let layout = layouts.get(rootContext);
   if (!layout) {
-    const block = (rootContext as any)?.block?.() ?? rootContext;
+    const block = "block" in rootContext ? rootContext.block?.() : rootContext;
     const messages = AllMessages(rootContext);
     const origin = messages[0]?.from || _STARTER_;
     const walk = new Walk(OrderedParticipants(rootContext).map((p) => p.name));

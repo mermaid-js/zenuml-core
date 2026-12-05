@@ -1,5 +1,6 @@
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import { Participants } from "@/parser";
+import type { RuleContext } from "@/parser/AntlrTypes";
 
 /**
  * Returns the names of the local participants.
@@ -10,7 +11,9 @@ import { Participants } from "@/parser";
  * E.method:              [D, E]
  * @param ctx
  */
-export function getLocalParticipantNames(ctx: any): readonly string[] {
+export function getLocalParticipantNames(
+  ctx: RuleContext | null | undefined,
+): readonly string[] {
   if (!ctx) return [];
   let names = namesOf.get(ctx);
   if (!names) {
