@@ -7,10 +7,11 @@ import {
   type Connection,
   type TextDocumentPositionParams,
   type Range,
+  type Diagnostic,
 } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import sequenceParser from "../../generated-parser/sequenceParser";
-import { parse } from "../../parser/index";
+import { parse } from "../../parser/public";
 
 type Ctx = any;
 const P = sequenceParser as any;
@@ -102,35 +103,42 @@ function analyse(doc: TextDocument) {
       name: name.getText(),
       range: whole,
       selectionRange: range(name),
-      ...(children.length ? { children } : {}),
+      children: children.length ? children : undefined,
     };
     named.push({ ctx, name, symbol });
     return [symbol];
   };
   const symbols = symbolsOf(rootContext);
   const tokens = rootContext.parser.getTokenStream().tokens as Ctx[];
-  const diagnostics = errorDetails.map(({ line, column, msg }) => {
-    const token = tokens.find((t) => t.line === line && t.column === column);
-    const start = { line: line - 1, character: column };
-    return {
-      severity: 1 as const,
-      range: token ? range({ symbol: token }) : { start, end: start },
-      message: msg,
-      data: { code: "parsing-error" },
-      source: "zenuml",
-    };
-  });
+  const diagnostics: Diagnostic[] = errorDetails.map(
+    ({ line, column, msg }) => {
+      const token = tokens.find((t) => t.line === line && t.column === column);
+      const start = { line: line - 1, character: column };
+      return {
+        severity: 1,
+        range: token ? range({ symbol: token }) : { start, end: start },
+        message: msg,
+        data: { code: "parsing-error" },
+        source: "zenuml",
+      };
+    },
+  );
   const declared = new Set<string>();
   for (const participant of rootContext.head()?.participant() ?? []) {
     const name = participant.name();
     if (!name) continue;
     if (declared.has(name.getText())) {
       diagnostics.push({
-        severity: 2 as never,
+        severity: 2,
         range: range(name),
         message: `Duplicate participant declaration: '${name.getText()}'.`,
+        code: undefined,
+        codeDescription: undefined,
+        tags: undefined,
+        relatedInformation: undefined,
+        data: undefined,
         source: "zenuml",
-      } as never);
+      });
     }
     declared.add(name.getText());
   }
@@ -213,10 +221,14 @@ export function startServer(connection: Connection) {
     });
   };
 
-  // The capabilities the Langium server announced, in its order.
+  // Keep the original capability shape. The Worker preserves undefined fields.
   connection.onInitialize(() => ({
     capabilities: {
-      workspace: { workspaceFolders: { supported: true } },
+      workspace: {
+        workspaceFolders: { supported: true },
+        fileOperations: undefined,
+      },
+      executeCommandProvider: undefined,
       textDocumentSync: {
         change: 2,
         openClose: true,
@@ -224,7 +236,10 @@ export function startServer(connection: Connection) {
         willSave: false,
         willSaveWaitUntil: false,
       },
-      completionProvider: {},
+      completionProvider: {
+        allCommitCharacters: undefined,
+        triggerCharacters: undefined,
+      },
       referencesProvider: true,
       documentSymbolProvider: true,
       definitionProvider: true,
@@ -233,11 +248,19 @@ export function startServer(connection: Connection) {
       codeActionProvider: false,
       documentFormattingProvider: false,
       documentRangeFormattingProvider: false,
+      documentOnTypeFormattingProvider: undefined,
       foldingRangeProvider: true,
       hoverProvider: true,
       renameProvider: { prepareProvider: true },
+      semanticTokensProvider: undefined,
+      signatureHelpProvider: undefined,
       implementationProvider: false,
+      callHierarchyProvider: undefined,
+      typeHierarchyProvider: undefined,
+      documentLinkProvider: undefined,
+      codeLensProvider: undefined,
       declarationProvider: false,
+      inlayHintProvider: undefined,
       workspaceSymbolProvider: { resolveProvider: false },
     },
   }));

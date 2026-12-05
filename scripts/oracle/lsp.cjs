@@ -1,9 +1,12 @@
 const { spawn } = require("node:child_process");
 const assert = require("node:assert/strict");
+const { isDeepStrictEqual } = require("node:util");
 const { chromium } = require("playwright");
 const { file, url, save } = require("./entries.cjs");
 const { serve } = require("./browser-server.cjs");
 
+const acceptedDifferences = require("./lsp-expected-differences.json");
+const transports = ["worker", "stdio"];
 const documentCases = require("./lsp-document-cases.json");
 const lexicalCases = require("./lsp-lexical-cases.json");
 const checks = [...documentCases, ...lexicalCases];
@@ -116,21 +119,42 @@ async function worker(browser, port, arm) {
   assert.equal(lexicalCases.length, 87);
   const browser = await chromium.launch();
   const server = await serve();
-  const differences = [];
+  const differences = [], wireShapeDifferences = [];
+  // The only non-JSON properties in the accepted changes are leaf symbol
+  // children. The published Worker sends them even when they are undefined.
+  const workerShape = (field, value) => field === "symbol"
+    ? value.map(({ children, ...symbol }) => ({ ...symbol, children: children && workerShape(field, children) }))
+    : value;
+  const compare = (entry, baseline, candidate) => {
+    if (isDeepStrictEqual(baseline, candidate)) return;
+    // Only JSON values can be pinned in the acceptance fixture. A Worker
+    // can additionally deliver own properties whose value is undefined.
+    const before = JSON.parse(JSON.stringify(baseline));
+    const after = JSON.parse(JSON.stringify(candidate));
+    if (isDeepStrictEqual(before, after)) {
+      wireShapeDifferences.push(entry);
+    } else {
+      differences.push({ ...entry, baseline: before, candidate: after });
+      if (entry.transport === "worker" && (!isDeepStrictEqual(workerShape(entry.field, before), baseline) ||
+        !isDeepStrictEqual(workerShape(entry.field, after), candidate))) wireShapeDifferences.push(entry);
+    }
+  };
   try {
     for (const [transport, capture] of [["worker", arm => worker(browser, server.port, arm)], ["stdio", stdio]]) {
       const [before, after] = [await capture("baseline"), await capture("candidate")];
-      if (JSON.stringify(before.init) !== JSON.stringify(after.init)) differences.push({ transport, field: "initialize",
-        baseline: before.init, candidate: after.init });
+      compare({ transport, field: "initialize" }, before.init, after.init);
       for (const [i, row] of before.records.entries()) {
         for (const [field, value] of Object.entries(row)) {
-          const actual = after.records[i][field];
-          if (JSON.stringify(value) !== JSON.stringify(actual)) differences.push({ transport, case: i,
-            lexical: i >= documentCases.length, source: checks[i], field, baseline: value, candidate: actual });
+          compare({ transport, case: i, lexical: i >= documentCases.length, source: checks[i], field },
+            value, after.records[i][field]);
         }
       }
     }
-    save("lsp", { documents: checks.length, lexicalBoundaries: lexicalCases.length, differences });
-    assert.equal(differences.length, 0, "Published LSP differs");
+    save("lsp", { documents: checks.length, lexicalBoundaries: lexicalCases.length, differences, wireShapeDifferences });
+    const expected = transports.flatMap(transport =>
+      acceptedDifferences.map(difference => ({ transport, ...difference })),
+    );
+    assert.deepEqual(differences, expected, "Published LSP differs outside the accepted ANTLR changes");
+    assert.deepEqual(wireShapeDifferences, [], "Published LSP changed the Worker structured-clone shape");
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

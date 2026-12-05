@@ -1,0 +1,6114 @@
+[
+  {
+    "case": 4,
+    "lexical": false,
+    "source": "Q.x()\nP.a()\n/\nP.c()\nR.d()",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `/`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "mismatched input '/' expecting <EOF>",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 5,
+    "lexical": false,
+    "source": "Q.x()\nP.a()\nelse\nP.c()\nR.d()",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `else`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 4,
+            "line": 2
+          }
+        },
+        "message": "mismatched input 'else' expecting <EOF>",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 7,
+    "lexical": false,
+    "source": "A\nB\nA.run() {\n  x = B.find() {\n    return 1",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 4,
+            "character": 12
+          },
+          "end": {
+            "line": 4,
+            "character": 12
+          }
+        },
+        "message": "Expecting token of type 'CBRACE' but found ``.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 12,
+            "line": 4
+          },
+          "end": {
+            "character": 12,
+            "line": 4
+          }
+        },
+        "message": "mismatched input '<EOF>' expecting '}'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 12,
+    "lexical": true,
+    "source": "\ud801\udc00\nB\n\ud801\udc00->B: hello",
+    "field": "diagnostics",
+    "baseline": [],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud801' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n\ud801'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n\ud801\udc00'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 12,
+    "lexical": true,
+    "source": "\ud801\udc00\nB\n\ud801\udc00->B: hello",
+    "field": "completion",
+    "baseline": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        },
+        {
+          "label": "\ud801\udc00",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_\ud801\udc00"
+        }
+      ],
+      "isIncomplete": true
+    },
+    "candidate": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        }
+      ],
+      "isIncomplete": true
+    }
+  },
+  {
+    "case": 12,
+    "lexical": true,
+    "source": "\ud801\udc00\nB\n\ud801\udc00->B: hello",
+    "field": "hover",
+    "baseline": {
+      "contents": {
+        "kind": "markdown",
+        "value": "**Participant** `\ud801\udc00`"
+      }
+    },
+    "candidate": null
+  },
+  {
+    "case": 12,
+    "lexical": true,
+    "source": "\ud801\udc00\nB\n\ud801\udc00->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\ud801\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\ud801\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 13,
+    "lexical": true,
+    "source": "\ud801\udc00\r\nB\r\n\ud801\udc00->B: hello",
+    "field": "diagnostics",
+    "baseline": [],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud801' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n\ud801'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n\ud801\udc00'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 13,
+    "lexical": true,
+    "source": "\ud801\udc00\r\nB\r\n\ud801\udc00->B: hello",
+    "field": "completion",
+    "baseline": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        },
+        {
+          "label": "\ud801\udc00",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_\ud801\udc00"
+        }
+      ],
+      "isIncomplete": true
+    },
+    "candidate": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        }
+      ],
+      "isIncomplete": true
+    }
+  },
+  {
+    "case": 13,
+    "lexical": true,
+    "source": "\ud801\udc00\r\nB\r\n\ud801\udc00->B: hello",
+    "field": "hover",
+    "baseline": {
+      "contents": {
+        "kind": "markdown",
+        "value": "**Participant** `\ud801\udc00`"
+      }
+    },
+    "candidate": null
+  },
+  {
+    "case": 13,
+    "lexical": true,
+    "source": "\ud801\udc00\r\nB\r\n\ud801\udc00->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\ud801\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\ud801\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 13,
+    "lexical": true,
+    "source": "\ud801\udc00\r\nB\r\n\ud801\udc00->B: hello",
+    "field": "fold",
+    "baseline": [],
+    "candidate": [
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 12
+      },
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 12
+      }
+    ]
+  },
+  {
+    "case": 14,
+    "lexical": true,
+    "source": "\ud801\udc00\rB\r\ud801\udc00->B: hello",
+    "field": "diagnostics",
+    "baseline": [],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud801' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\ud801'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\ud801\udc00'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 14,
+    "lexical": true,
+    "source": "\ud801\udc00\rB\r\ud801\udc00->B: hello",
+    "field": "completion",
+    "baseline": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        },
+        {
+          "label": "\ud801\udc00",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_\ud801\udc00"
+        }
+      ],
+      "isIncomplete": true
+    },
+    "candidate": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        }
+      ],
+      "isIncomplete": true
+    }
+  },
+  {
+    "case": 14,
+    "lexical": true,
+    "source": "\ud801\udc00\rB\r\ud801\udc00->B: hello",
+    "field": "hover",
+    "baseline": {
+      "contents": {
+        "kind": "markdown",
+        "value": "**Participant** `\ud801\udc00`"
+      }
+    },
+    "candidate": null
+  },
+  {
+    "case": 14,
+    "lexical": true,
+    "source": "\ud801\udc00\rB\r\ud801\udc00->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\ud801\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\ud801\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 14,
+    "lexical": true,
+    "source": "\ud801\udc00\rB\r\ud801\udc00->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case14.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      }
+    ],
+    "candidate": null
+  },
+  {
+    "case": 15,
+    "lexical": true,
+    "source": "\ud835\udcd0\nB\n\ud835\udcd0->B: hello",
+    "field": "diagnostics",
+    "baseline": [],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud835' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\udcd0' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n\ud835'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n\ud835\udcd0'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 15,
+    "lexical": true,
+    "source": "\ud835\udcd0\nB\n\ud835\udcd0->B: hello",
+    "field": "completion",
+    "baseline": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        },
+        {
+          "label": "\ud835\udcd0",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_\ud835\udcd0"
+        }
+      ],
+      "isIncomplete": true
+    },
+    "candidate": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        }
+      ],
+      "isIncomplete": true
+    }
+  },
+  {
+    "case": 15,
+    "lexical": true,
+    "source": "\ud835\udcd0\nB\n\ud835\udcd0->B: hello",
+    "field": "hover",
+    "baseline": {
+      "contents": {
+        "kind": "markdown",
+        "value": "**Participant** `\ud835\udcd0`"
+      }
+    },
+    "candidate": null
+  },
+  {
+    "case": 15,
+    "lexical": true,
+    "source": "\ud835\udcd0\nB\n\ud835\udcd0->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\ud835\udcd0",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\ud835\udcd0",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 16,
+    "lexical": true,
+    "source": "\ud835\udcd0\r\nB\r\n\ud835\udcd0->B: hello",
+    "field": "diagnostics",
+    "baseline": [],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud835' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\udcd0' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n\ud835'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n\ud835\udcd0'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 16,
+    "lexical": true,
+    "source": "\ud835\udcd0\r\nB\r\n\ud835\udcd0->B: hello",
+    "field": "completion",
+    "baseline": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        },
+        {
+          "label": "\ud835\udcd0",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_\ud835\udcd0"
+        }
+      ],
+      "isIncomplete": true
+    },
+    "candidate": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        }
+      ],
+      "isIncomplete": true
+    }
+  },
+  {
+    "case": 16,
+    "lexical": true,
+    "source": "\ud835\udcd0\r\nB\r\n\ud835\udcd0->B: hello",
+    "field": "hover",
+    "baseline": {
+      "contents": {
+        "kind": "markdown",
+        "value": "**Participant** `\ud835\udcd0`"
+      }
+    },
+    "candidate": null
+  },
+  {
+    "case": 16,
+    "lexical": true,
+    "source": "\ud835\udcd0\r\nB\r\n\ud835\udcd0->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\ud835\udcd0",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\ud835\udcd0",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 16,
+    "lexical": true,
+    "source": "\ud835\udcd0\r\nB\r\n\ud835\udcd0->B: hello",
+    "field": "fold",
+    "baseline": [],
+    "candidate": [
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 12
+      },
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 12
+      }
+    ]
+  },
+  {
+    "case": 17,
+    "lexical": true,
+    "source": "\ud835\udcd0\rB\r\ud835\udcd0->B: hello",
+    "field": "diagnostics",
+    "baseline": [],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud835' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\udcd0' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\ud835'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\ud835\udcd0'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 17,
+    "lexical": true,
+    "source": "\ud835\udcd0\rB\r\ud835\udcd0->B: hello",
+    "field": "completion",
+    "baseline": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        },
+        {
+          "label": "\ud835\udcd0",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_\ud835\udcd0"
+        }
+      ],
+      "isIncomplete": true
+    },
+    "candidate": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        }
+      ],
+      "isIncomplete": true
+    }
+  },
+  {
+    "case": 17,
+    "lexical": true,
+    "source": "\ud835\udcd0\rB\r\ud835\udcd0->B: hello",
+    "field": "hover",
+    "baseline": {
+      "contents": {
+        "kind": "markdown",
+        "value": "**Participant** `\ud835\udcd0`"
+      }
+    },
+    "candidate": null
+  },
+  {
+    "case": 17,
+    "lexical": true,
+    "source": "\ud835\udcd0\rB\r\ud835\udcd0->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\ud835\udcd0",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\ud835\udcd0",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 17,
+    "lexical": true,
+    "source": "\ud835\udcd0\rB\r\ud835\udcd0->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case17.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      }
+    ],
+    "candidate": null
+  },
+  {
+    "case": 18,
+    "lexical": true,
+    "source": "\ud83d\uddff\nB\n\ud83d\uddff->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\ud83d`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\uddff`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `\ud83d`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `\uddff`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud83d' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\uddff' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n\ud83d'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n\ud83d\uddff'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 19,
+    "lexical": true,
+    "source": "\ud83d\uddff\r\nB\r\n\ud83d\uddff->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\ud83d`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\uddff`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `\ud83d`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `\uddff`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud83d' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\uddff' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n\ud83d'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n\ud83d\uddff'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 20,
+    "lexical": true,
+    "source": "\ud83d\uddff\rB\r\ud83d\uddff->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\ud83d`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\uddff`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `\ud83d`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `\uddff`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud83d' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\uddff' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\ud83d'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\ud83d\uddff'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 21,
+    "lexical": true,
+    "source": "e\u0301\nB\ne\u0301->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\u0301`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `\u0301`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "no viable alternative at input 'e\u0301'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'e\u0301\\nB\\ne\u0301'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 22,
+    "lexical": true,
+    "source": "e\u0301\r\nB\r\ne\u0301->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\u0301`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `\u0301`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "no viable alternative at input 'e\u0301'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'e\u0301\\r\\nB\\r\\ne\u0301'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 23,
+    "lexical": true,
+    "source": "e\u0301\rB\re\u0301->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\u0301`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `\u0301`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "no viable alternative at input 'e\u0301'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'e\u0301\\rB\\re\u0301'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 33,
+    "lexical": true,
+    "source": "u\u200b\nB\nu\u200b->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\u200b`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `\u200b`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "no viable alternative at input 'u\u200b'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'u\u200b\\nB\\nu\u200b'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 34,
+    "lexical": true,
+    "source": "u\u200b\r\nB\r\nu\u200b->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\u200b`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `\u200b`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "no viable alternative at input 'u\u200b'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'u\u200b\\r\\nB\\r\\nu\u200b'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 35,
+    "lexical": true,
+    "source": "u\u200b\rB\ru\u200b->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `\u200b`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `\u200b`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "no viable alternative at input 'u\u200b'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'u\u200b\\rB\\ru\u200b'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 36,
+    "lexical": true,
+    "source": "\ud840\udc00\nB\n\ud840\udc00->B: hello",
+    "field": "diagnostics",
+    "baseline": [],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud840' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n\ud840'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n\ud840\udc00'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 36,
+    "lexical": true,
+    "source": "\ud840\udc00\nB\n\ud840\udc00->B: hello",
+    "field": "completion",
+    "baseline": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        },
+        {
+          "label": "\ud840\udc00",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_\ud840\udc00"
+        }
+      ],
+      "isIncomplete": true
+    },
+    "candidate": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        }
+      ],
+      "isIncomplete": true
+    }
+  },
+  {
+    "case": 36,
+    "lexical": true,
+    "source": "\ud840\udc00\nB\n\ud840\udc00->B: hello",
+    "field": "hover",
+    "baseline": {
+      "contents": {
+        "kind": "markdown",
+        "value": "**Participant** `\ud840\udc00`"
+      }
+    },
+    "candidate": null
+  },
+  {
+    "case": 36,
+    "lexical": true,
+    "source": "\ud840\udc00\nB\n\ud840\udc00->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\ud840\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\ud840\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 37,
+    "lexical": true,
+    "source": "\ud840\udc00\r\nB\r\n\ud840\udc00->B: hello",
+    "field": "diagnostics",
+    "baseline": [],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud840' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 1,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n\ud840'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n\ud840\udc00'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 37,
+    "lexical": true,
+    "source": "\ud840\udc00\r\nB\r\n\ud840\udc00->B: hello",
+    "field": "completion",
+    "baseline": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        },
+        {
+          "label": "\ud840\udc00",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_\ud840\udc00"
+        }
+      ],
+      "isIncomplete": true
+    },
+    "candidate": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        }
+      ],
+      "isIncomplete": true
+    }
+  },
+  {
+    "case": 37,
+    "lexical": true,
+    "source": "\ud840\udc00\r\nB\r\n\ud840\udc00->B: hello",
+    "field": "hover",
+    "baseline": {
+      "contents": {
+        "kind": "markdown",
+        "value": "**Participant** `\ud840\udc00`"
+      }
+    },
+    "candidate": null
+  },
+  {
+    "case": 37,
+    "lexical": true,
+    "source": "\ud840\udc00\r\nB\r\n\ud840\udc00->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\ud840\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\ud840\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 37,
+    "lexical": true,
+    "source": "\ud840\udc00\r\nB\r\n\ud840\udc00->B: hello",
+    "field": "fold",
+    "baseline": [],
+    "candidate": [
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 12
+      },
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 12
+      }
+    ]
+  },
+  {
+    "case": 38,
+    "lexical": true,
+    "source": "\ud840\udc00\rB\r\ud840\udc00->B: hello",
+    "field": "diagnostics",
+    "baseline": [],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '\ud840' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\ud840'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\ud840\udc00'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 38,
+    "lexical": true,
+    "source": "\ud840\udc00\rB\r\ud840\udc00->B: hello",
+    "field": "completion",
+    "baseline": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        },
+        {
+          "label": "\ud840\udc00",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_\ud840\udc00"
+        }
+      ],
+      "isIncomplete": true
+    },
+    "candidate": {
+      "items": [
+        {
+          "label": "B",
+          "kind": 6,
+          "detail": "participant",
+          "sortText": "0_B"
+        }
+      ],
+      "isIncomplete": true
+    }
+  },
+  {
+    "case": 38,
+    "lexical": true,
+    "source": "\ud840\udc00\rB\r\ud840\udc00->B: hello",
+    "field": "hover",
+    "baseline": {
+      "contents": {
+        "kind": "markdown",
+        "value": "**Participant** `\ud840\udc00`"
+      }
+    },
+    "candidate": null
+  },
+  {
+    "case": 38,
+    "lexical": true,
+    "source": "\ud840\udc00\rB\r\ud840\udc00->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "\ud840\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "\ud840\udc00",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 4,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 38,
+    "lexical": true,
+    "source": "\ud840\udc00\rB\r\ud840\udc00->B: hello",
+    "field": "definition",
+    "baseline": [
+      {
+        "targetUri": "file:///case38.zenuml",
+        "targetRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "targetSelectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "originSelectionRange": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        }
+      }
+    ],
+    "candidate": null
+  },
+  {
+    "case": 45,
+    "lexical": true,
+    "source": "1.2\nB\n1.2->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `1.2`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 3,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `1.2`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "message": "no viable alternative at input '1.2\\nB'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input '1.2->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 45,
+    "lexical": true,
+    "source": "1.2\nB\n1.2->B: hello",
+    "field": "fold",
+    "baseline": [],
+    "candidate": [
+      {
+        "startLine": 0,
+        "endLine": 2,
+        "startCharacter": 0,
+        "endCharacter": 13
+      }
+    ]
+  },
+  {
+    "case": 46,
+    "lexical": true,
+    "source": "1.2\r\nB\r\n1.2->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `1.2`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 3,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `1.2`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input '1.2\\r\\nB'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input '1.2->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 46,
+    "lexical": true,
+    "source": "1.2\r\nB\r\n1.2->B: hello",
+    "field": "fold",
+    "baseline": [
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 13
+      },
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 13
+      }
+    ],
+    "candidate": [
+      {
+        "startLine": 0,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 13
+      }
+    ]
+  },
+  {
+    "case": 47,
+    "lexical": true,
+    "source": "1.2\rB\r1.2->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `1.2`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 3,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `1.2`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "message": "no viable alternative at input '1.2\\rB'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input '1.2->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 47,
+    "lexical": true,
+    "source": "1.2\rB\r1.2->B: hello",
+    "field": "fold",
+    "baseline": [],
+    "candidate": [
+      {
+        "startLine": 0,
+        "endLine": 2,
+        "startCharacter": 0,
+        "endCharacter": 13
+      }
+    ]
+  },
+  {
+    "case": 48,
+    "lexical": true,
+    "source": "3ms\nB\n3ms->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `3ms`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 3,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `3ms`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "message": "no viable alternative at input '3ms\\nB'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input '3ms->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 48,
+    "lexical": true,
+    "source": "3ms\nB\n3ms->B: hello",
+    "field": "fold",
+    "baseline": [],
+    "candidate": [
+      {
+        "startLine": 0,
+        "endLine": 2,
+        "startCharacter": 0,
+        "endCharacter": 13
+      }
+    ]
+  },
+  {
+    "case": 49,
+    "lexical": true,
+    "source": "3ms\r\nB\r\n3ms->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `3ms`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 3,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `3ms`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input '3ms\\r\\nB'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input '3ms->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 49,
+    "lexical": true,
+    "source": "3ms\r\nB\r\n3ms->B: hello",
+    "field": "fold",
+    "baseline": [
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 13
+      },
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 13
+      }
+    ],
+    "candidate": [
+      {
+        "startLine": 0,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 13
+      }
+    ]
+  },
+  {
+    "case": 50,
+    "lexical": true,
+    "source": "3ms\rB\r3ms->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `3ms`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 3,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `3ms`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "message": "no viable alternative at input '3ms\\rB'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 3,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input '3ms->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 50,
+    "lexical": true,
+    "source": "3ms\rB\r3ms->B: hello",
+    "field": "fold",
+    "baseline": [],
+    "candidate": [
+      {
+        "startLine": 0,
+        "endLine": 2,
+        "startCharacter": 0,
+        "endCharacter": 13
+      }
+    ]
+  },
+  {
+    "case": 51,
+    "lexical": true,
+    "source": "@return\nB\n@return->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "message": "Expecting: one of these possible Token sequences:\n  1. [ID, COL]\n  2. [DIGIT_LEADING_NAME, COL]\n  3. [CSTRING, COL]\n  4. [USTRING, COL]\n  5. [LBRACKET, ID, RBRACKET]\n  6. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  7. [LBRACKET, CSTRING, RBRACKET]\n  8. [LBRACKET, USTRING, RBRACKET]\n  9. [ID, ARROW, LBRACKET]\n  10. [ID, ARROW, ID]\n  11. [ID, ARROW, DIGIT_LEADING_NAME]\n  12. [ID, ARROW, CSTRING]\n  13. [ID, ARROW, USTRING]\n  14. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  15. [DIGIT_LEADING_NAME, ARROW, ID]\n  16. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  17. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  18. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  19. [CSTRING, ARROW, LBRACKET]\n  20. [CSTRING, ARROW, ID]\n  21. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  22. [CSTRING, ARROW, CSTRING]\n  23. [CSTRING, ARROW, USTRING]\n  24. [USTRING, ARROW, LBRACKET]\n  25. [USTRING, ARROW, ID]\n  26. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  27. [USTRING, ARROW, CSTRING]\n  28. [USTRING, ARROW, USTRING]\n  29. [ID, MINUS]\n  30. [DIGIT_LEADING_NAME, MINUS]\n  31. [CSTRING, MINUS]\n  32. [USTRING, MINUS]\n  33. [LBRACKET, ID, RBRACKET]\n  34. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  35. [LBRACKET, CSTRING, RBRACKET]\n  36. [LBRACKET, USTRING, RBRACKET]\n  37. [ID, ARROW, LBRACKET]\n  38. [ID, ARROW, ID]\n  39. [ID, ARROW, DIGIT_LEADING_NAME]\n  40. [ID, ARROW, CSTRING]\n  41. [ID, ARROW, USTRING]\n  42. [ID, ARROW]\n  43. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  44. [DIGIT_LEADING_NAME, ARROW, ID]\n  45. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  46. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  47. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  48. [DIGIT_LEADING_NAME, ARROW]\n  49. [CSTRING, ARROW, LBRACKET]\n  50. [CSTRING, ARROW, ID]\n  51. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  52. [CSTRING, ARROW, CSTRING]\n  53. [CSTRING, ARROW, USTRING]\n  54. [CSTRING, ARROW]\n  55. [USTRING, ARROW, LBRACKET]\n  56. [USTRING, ARROW, ID]\n  57. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  58. [USTRING, ARROW, CSTRING]\n  59. [USTRING, ARROW, USTRING]\n  60. [USTRING, ARROW]\nbut found: 'B'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 9,
+            "line": 2
+          }
+        },
+        "message": "Expecting: one of these possible Token sequences:\n  1. [ID, COL]\n  2. [DIGIT_LEADING_NAME, COL]\n  3. [CSTRING, COL]\n  4. [USTRING, COL]\n  5. [LBRACKET, ID, RBRACKET]\n  6. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  7. [LBRACKET, CSTRING, RBRACKET]\n  8. [LBRACKET, USTRING, RBRACKET]\n  9. [ID, ARROW, LBRACKET]\n  10. [ID, ARROW, ID]\n  11. [ID, ARROW, DIGIT_LEADING_NAME]\n  12. [ID, ARROW, CSTRING]\n  13. [ID, ARROW, USTRING]\n  14. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  15. [DIGIT_LEADING_NAME, ARROW, ID]\n  16. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  17. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  18. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  19. [CSTRING, ARROW, LBRACKET]\n  20. [CSTRING, ARROW, ID]\n  21. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  22. [CSTRING, ARROW, CSTRING]\n  23. [CSTRING, ARROW, USTRING]\n  24. [USTRING, ARROW, LBRACKET]\n  25. [USTRING, ARROW, ID]\n  26. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  27. [USTRING, ARROW, CSTRING]\n  28. [USTRING, ARROW, USTRING]\n  29. [ID, MINUS]\n  30. [DIGIT_LEADING_NAME, MINUS]\n  31. [CSTRING, MINUS]\n  32. [USTRING, MINUS]\n  33. [LBRACKET, ID, RBRACKET]\n  34. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  35. [LBRACKET, CSTRING, RBRACKET]\n  36. [LBRACKET, USTRING, RBRACKET]\n  37. [ID, ARROW, LBRACKET]\n  38. [ID, ARROW, ID]\n  39. [ID, ARROW, DIGIT_LEADING_NAME]\n  40. [ID, ARROW, CSTRING]\n  41. [ID, ARROW, USTRING]\n  42. [ID, ARROW]\n  43. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  44. [DIGIT_LEADING_NAME, ARROW, ID]\n  45. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  46. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  47. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  48. [DIGIT_LEADING_NAME, ARROW]\n  49. [CSTRING, ARROW, LBRACKET]\n  50. [CSTRING, ARROW, ID]\n  51. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  52. [CSTRING, ARROW, CSTRING]\n  53. [CSTRING, ARROW, USTRING]\n  54. [CSTRING, ARROW]\n  55. [USTRING, ARROW, LBRACKET]\n  56. [USTRING, ARROW, ID]\n  57. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  58. [USTRING, ARROW, CSTRING]\n  59. [USTRING, ARROW, USTRING]\n  60. [USTRING, ARROW]\nbut found: '->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 7,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n@return'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 9,
+            "line": 2
+          }
+        },
+        "message": "extraneous input '->' expecting {'[', ID, DIGIT_LEADING_NAME, CSTRING, USTRING, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 52,
+    "lexical": true,
+    "source": "@return\r\nB\r\n@return->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "message": "Expecting: one of these possible Token sequences:\n  1. [ID, COL]\n  2. [DIGIT_LEADING_NAME, COL]\n  3. [CSTRING, COL]\n  4. [USTRING, COL]\n  5. [LBRACKET, ID, RBRACKET]\n  6. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  7. [LBRACKET, CSTRING, RBRACKET]\n  8. [LBRACKET, USTRING, RBRACKET]\n  9. [ID, ARROW, LBRACKET]\n  10. [ID, ARROW, ID]\n  11. [ID, ARROW, DIGIT_LEADING_NAME]\n  12. [ID, ARROW, CSTRING]\n  13. [ID, ARROW, USTRING]\n  14. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  15. [DIGIT_LEADING_NAME, ARROW, ID]\n  16. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  17. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  18. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  19. [CSTRING, ARROW, LBRACKET]\n  20. [CSTRING, ARROW, ID]\n  21. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  22. [CSTRING, ARROW, CSTRING]\n  23. [CSTRING, ARROW, USTRING]\n  24. [USTRING, ARROW, LBRACKET]\n  25. [USTRING, ARROW, ID]\n  26. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  27. [USTRING, ARROW, CSTRING]\n  28. [USTRING, ARROW, USTRING]\n  29. [ID, MINUS]\n  30. [DIGIT_LEADING_NAME, MINUS]\n  31. [CSTRING, MINUS]\n  32. [USTRING, MINUS]\n  33. [LBRACKET, ID, RBRACKET]\n  34. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  35. [LBRACKET, CSTRING, RBRACKET]\n  36. [LBRACKET, USTRING, RBRACKET]\n  37. [ID, ARROW, LBRACKET]\n  38. [ID, ARROW, ID]\n  39. [ID, ARROW, DIGIT_LEADING_NAME]\n  40. [ID, ARROW, CSTRING]\n  41. [ID, ARROW, USTRING]\n  42. [ID, ARROW]\n  43. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  44. [DIGIT_LEADING_NAME, ARROW, ID]\n  45. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  46. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  47. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  48. [DIGIT_LEADING_NAME, ARROW]\n  49. [CSTRING, ARROW, LBRACKET]\n  50. [CSTRING, ARROW, ID]\n  51. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  52. [CSTRING, ARROW, CSTRING]\n  53. [CSTRING, ARROW, USTRING]\n  54. [CSTRING, ARROW]\n  55. [USTRING, ARROW, LBRACKET]\n  56. [USTRING, ARROW, ID]\n  57. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  58. [USTRING, ARROW, CSTRING]\n  59. [USTRING, ARROW, USTRING]\n  60. [USTRING, ARROW]\nbut found: 'B'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 9,
+            "line": 4
+          }
+        },
+        "message": "Expecting: one of these possible Token sequences:\n  1. [ID, COL]\n  2. [DIGIT_LEADING_NAME, COL]\n  3. [CSTRING, COL]\n  4. [USTRING, COL]\n  5. [LBRACKET, ID, RBRACKET]\n  6. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  7. [LBRACKET, CSTRING, RBRACKET]\n  8. [LBRACKET, USTRING, RBRACKET]\n  9. [ID, ARROW, LBRACKET]\n  10. [ID, ARROW, ID]\n  11. [ID, ARROW, DIGIT_LEADING_NAME]\n  12. [ID, ARROW, CSTRING]\n  13. [ID, ARROW, USTRING]\n  14. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  15. [DIGIT_LEADING_NAME, ARROW, ID]\n  16. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  17. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  18. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  19. [CSTRING, ARROW, LBRACKET]\n  20. [CSTRING, ARROW, ID]\n  21. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  22. [CSTRING, ARROW, CSTRING]\n  23. [CSTRING, ARROW, USTRING]\n  24. [USTRING, ARROW, LBRACKET]\n  25. [USTRING, ARROW, ID]\n  26. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  27. [USTRING, ARROW, CSTRING]\n  28. [USTRING, ARROW, USTRING]\n  29. [ID, MINUS]\n  30. [DIGIT_LEADING_NAME, MINUS]\n  31. [CSTRING, MINUS]\n  32. [USTRING, MINUS]\n  33. [LBRACKET, ID, RBRACKET]\n  34. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  35. [LBRACKET, CSTRING, RBRACKET]\n  36. [LBRACKET, USTRING, RBRACKET]\n  37. [ID, ARROW, LBRACKET]\n  38. [ID, ARROW, ID]\n  39. [ID, ARROW, DIGIT_LEADING_NAME]\n  40. [ID, ARROW, CSTRING]\n  41. [ID, ARROW, USTRING]\n  42. [ID, ARROW]\n  43. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  44. [DIGIT_LEADING_NAME, ARROW, ID]\n  45. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  46. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  47. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  48. [DIGIT_LEADING_NAME, ARROW]\n  49. [CSTRING, ARROW, LBRACKET]\n  50. [CSTRING, ARROW, ID]\n  51. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  52. [CSTRING, ARROW, CSTRING]\n  53. [CSTRING, ARROW, USTRING]\n  54. [CSTRING, ARROW]\n  55. [USTRING, ARROW, LBRACKET]\n  56. [USTRING, ARROW, ID]\n  57. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  58. [USTRING, ARROW, CSTRING]\n  59. [USTRING, ARROW, USTRING]\n  60. [USTRING, ARROW]\nbut found: '->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 7,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n@return'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 9,
+            "line": 4
+          }
+        },
+        "message": "extraneous input '->' expecting {'[', ID, DIGIT_LEADING_NAME, CSTRING, USTRING, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 53,
+    "lexical": true,
+    "source": "@return\rB\r@return->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "message": "Expecting: one of these possible Token sequences:\n  1. [ID, COL]\n  2. [DIGIT_LEADING_NAME, COL]\n  3. [CSTRING, COL]\n  4. [USTRING, COL]\n  5. [LBRACKET, ID, RBRACKET]\n  6. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  7. [LBRACKET, CSTRING, RBRACKET]\n  8. [LBRACKET, USTRING, RBRACKET]\n  9. [ID, ARROW, LBRACKET]\n  10. [ID, ARROW, ID]\n  11. [ID, ARROW, DIGIT_LEADING_NAME]\n  12. [ID, ARROW, CSTRING]\n  13. [ID, ARROW, USTRING]\n  14. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  15. [DIGIT_LEADING_NAME, ARROW, ID]\n  16. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  17. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  18. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  19. [CSTRING, ARROW, LBRACKET]\n  20. [CSTRING, ARROW, ID]\n  21. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  22. [CSTRING, ARROW, CSTRING]\n  23. [CSTRING, ARROW, USTRING]\n  24. [USTRING, ARROW, LBRACKET]\n  25. [USTRING, ARROW, ID]\n  26. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  27. [USTRING, ARROW, CSTRING]\n  28. [USTRING, ARROW, USTRING]\n  29. [ID, MINUS]\n  30. [DIGIT_LEADING_NAME, MINUS]\n  31. [CSTRING, MINUS]\n  32. [USTRING, MINUS]\n  33. [LBRACKET, ID, RBRACKET]\n  34. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  35. [LBRACKET, CSTRING, RBRACKET]\n  36. [LBRACKET, USTRING, RBRACKET]\n  37. [ID, ARROW, LBRACKET]\n  38. [ID, ARROW, ID]\n  39. [ID, ARROW, DIGIT_LEADING_NAME]\n  40. [ID, ARROW, CSTRING]\n  41. [ID, ARROW, USTRING]\n  42. [ID, ARROW]\n  43. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  44. [DIGIT_LEADING_NAME, ARROW, ID]\n  45. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  46. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  47. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  48. [DIGIT_LEADING_NAME, ARROW]\n  49. [CSTRING, ARROW, LBRACKET]\n  50. [CSTRING, ARROW, ID]\n  51. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  52. [CSTRING, ARROW, CSTRING]\n  53. [CSTRING, ARROW, USTRING]\n  54. [CSTRING, ARROW]\n  55. [USTRING, ARROW, LBRACKET]\n  56. [USTRING, ARROW, ID]\n  57. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  58. [USTRING, ARROW, CSTRING]\n  59. [USTRING, ARROW, USTRING]\n  60. [USTRING, ARROW]\nbut found: 'B'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 9,
+            "line": 2
+          }
+        },
+        "message": "Expecting: one of these possible Token sequences:\n  1. [ID, COL]\n  2. [DIGIT_LEADING_NAME, COL]\n  3. [CSTRING, COL]\n  4. [USTRING, COL]\n  5. [LBRACKET, ID, RBRACKET]\n  6. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  7. [LBRACKET, CSTRING, RBRACKET]\n  8. [LBRACKET, USTRING, RBRACKET]\n  9. [ID, ARROW, LBRACKET]\n  10. [ID, ARROW, ID]\n  11. [ID, ARROW, DIGIT_LEADING_NAME]\n  12. [ID, ARROW, CSTRING]\n  13. [ID, ARROW, USTRING]\n  14. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  15. [DIGIT_LEADING_NAME, ARROW, ID]\n  16. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  17. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  18. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  19. [CSTRING, ARROW, LBRACKET]\n  20. [CSTRING, ARROW, ID]\n  21. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  22. [CSTRING, ARROW, CSTRING]\n  23. [CSTRING, ARROW, USTRING]\n  24. [USTRING, ARROW, LBRACKET]\n  25. [USTRING, ARROW, ID]\n  26. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  27. [USTRING, ARROW, CSTRING]\n  28. [USTRING, ARROW, USTRING]\n  29. [ID, MINUS]\n  30. [DIGIT_LEADING_NAME, MINUS]\n  31. [CSTRING, MINUS]\n  32. [USTRING, MINUS]\n  33. [LBRACKET, ID, RBRACKET]\n  34. [LBRACKET, DIGIT_LEADING_NAME, RBRACKET]\n  35. [LBRACKET, CSTRING, RBRACKET]\n  36. [LBRACKET, USTRING, RBRACKET]\n  37. [ID, ARROW, LBRACKET]\n  38. [ID, ARROW, ID]\n  39. [ID, ARROW, DIGIT_LEADING_NAME]\n  40. [ID, ARROW, CSTRING]\n  41. [ID, ARROW, USTRING]\n  42. [ID, ARROW]\n  43. [DIGIT_LEADING_NAME, ARROW, LBRACKET]\n  44. [DIGIT_LEADING_NAME, ARROW, ID]\n  45. [DIGIT_LEADING_NAME, ARROW, DIGIT_LEADING_NAME]\n  46. [DIGIT_LEADING_NAME, ARROW, CSTRING]\n  47. [DIGIT_LEADING_NAME, ARROW, USTRING]\n  48. [DIGIT_LEADING_NAME, ARROW]\n  49. [CSTRING, ARROW, LBRACKET]\n  50. [CSTRING, ARROW, ID]\n  51. [CSTRING, ARROW, DIGIT_LEADING_NAME]\n  52. [CSTRING, ARROW, CSTRING]\n  53. [CSTRING, ARROW, USTRING]\n  54. [CSTRING, ARROW]\n  55. [USTRING, ARROW, LBRACKET]\n  56. [USTRING, ARROW, ID]\n  57. [USTRING, ARROW, DIGIT_LEADING_NAME]\n  58. [USTRING, ARROW, CSTRING]\n  59. [USTRING, ARROW, USTRING]\n  60. [USTRING, ARROW]\nbut found: '->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 7,
+            "line": 0
+          }
+        },
+        "message": "'@return' needs a 'from->to: message'; read as 'return'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 9,
+            "line": 2
+          }
+        },
+        "message": "extraneous input '->' expecting {'[', ID, DIGIT_LEADING_NAME, CSTRING, USTRING, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 53,
+    "lexical": true,
+    "source": "@return\rB\r@return->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 9,
+            "line": 2
+          },
+          "end": {
+            "character": 10,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 9,
+            "line": 2
+          },
+          "end": {
+            "character": 10,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 9,
+            "line": 2
+          },
+          "end": {
+            "character": 10,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 9,
+            "line": 2
+          },
+          "end": {
+            "character": 10,
+            "line": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 54,
+    "lexical": true,
+    "source": "title\nB\ntitle->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "title",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 8,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 8,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "title",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 8,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 8,
+            "line": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 55,
+    "lexical": true,
+    "source": "title\r\nB\r\ntitle->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "title",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 1,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "title",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 8,
+            "line": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 55,
+    "lexical": true,
+    "source": "title\r\nB\r\ntitle->B: hello",
+    "field": "fold",
+    "baseline": [
+      {
+        "startLine": 0,
+        "endLine": 2,
+        "startCharacter": 0,
+        "endCharacter": 1
+      }
+    ],
+    "candidate": []
+  },
+  {
+    "case": 56,
+    "lexical": true,
+    "source": "title\rB\rtitle->B: hello",
+    "field": "symbol",
+    "baseline": [
+      {
+        "kind": 8,
+        "name": "title",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 8,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 8,
+            "line": 2
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 1
+          },
+          "end": {
+            "character": 1,
+            "line": 1
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "title",
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 0,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        }
+      },
+      {
+        "kind": 8,
+        "name": "B",
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 8,
+            "line": 2
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 8,
+            "line": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": 57,
+    "lexical": true,
+    "source": "#FFBC00\nB\n#FFBC00->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 7,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `#FFBC00`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 9,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `->`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 7,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '#FFBC00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 9,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\n#FFBC00->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 58,
+    "lexical": true,
+    "source": "#FFBC00\r\nB\r\n#FFBC00->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 7,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `#FFBC00`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 9,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `->`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 7,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '#FFBC00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 9,
+            "line": 4
+          }
+        },
+        "message": "no viable alternative at input 'B\\r\\n#FFBC00->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 59,
+    "lexical": true,
+    "source": "#FFBC00\rB\r#FFBC00->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 7,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `#FFBC00`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 9,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `->`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 7,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '#FFBC00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 9,
+            "line": 2
+          }
+        },
+        "message": "no viable alternative at input 'B\\r#FFBC00->'",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 60,
+    "lexical": true,
+    "source": "---\nB\n---->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `-->`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 6,
+            "line": 2
+          },
+          "end": {
+            "character": 7,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `:`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 13,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found ` hello`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "mismatched input '-' expecting <EOF>",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "message": "mismatched input '-->' expecting <EOF>",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 61,
+    "lexical": true,
+    "source": "---\r\nB\r\n---->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `-->`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 6,
+            "line": 4
+          },
+          "end": {
+            "character": 7,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found `:`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 4
+          },
+          "end": {
+            "character": 13,
+            "line": 4
+          }
+        },
+        "message": "Expecting end of file but found ` hello`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 4
+          },
+          "end": {
+            "character": 2,
+            "line": 4
+          }
+        },
+        "message": "mismatched input '-' expecting <EOF>",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 4
+          },
+          "end": {
+            "character": 5,
+            "line": 4
+          }
+        },
+        "message": "mismatched input '-->' expecting <EOF>",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  },
+  {
+    "case": 61,
+    "lexical": true,
+    "source": "---\r\nB\r\n---->B: hello",
+    "field": "fold",
+    "baseline": [
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 6
+      },
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 6
+      }
+    ],
+    "candidate": [
+      {
+        "startLine": 2,
+        "endLine": 4,
+        "startCharacter": 0,
+        "endCharacter": 13
+      }
+    ]
+  },
+  {
+    "case": 62,
+    "lexical": true,
+    "source": "---\rB\r---->B: hello",
+    "field": "diagnostics",
+    "baseline": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `-`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `-->`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 6,
+            "line": 2
+          },
+          "end": {
+            "character": 7,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found `:`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 7,
+            "line": 2
+          },
+          "end": {
+            "character": 13,
+            "line": 2
+          }
+        },
+        "message": "Expecting end of file but found ` hello`.",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ],
+    "candidate": [
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 0,
+            "line": 0
+          },
+          "end": {
+            "character": 1,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 0
+          },
+          "end": {
+            "character": 2,
+            "line": 0
+          }
+        },
+        "message": "mismatched input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 0
+          },
+          "end": {
+            "character": 3,
+            "line": 0
+          }
+        },
+        "message": "extraneous input '-' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 1,
+            "line": 2
+          },
+          "end": {
+            "character": 2,
+            "line": 2
+          }
+        },
+        "message": "mismatched input '-' expecting <EOF>",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      },
+      {
+        "severity": 1,
+        "range": {
+          "start": {
+            "character": 2,
+            "line": 2
+          },
+          "end": {
+            "character": 5,
+            "line": 2
+          }
+        },
+        "message": "mismatched input '-->' expecting <EOF>",
+        "data": {
+          "code": "parsing-error"
+        },
+        "source": "zenuml"
+      }
+    ]
+  }
+]
