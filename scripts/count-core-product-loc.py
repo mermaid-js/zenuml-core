@@ -10,14 +10,22 @@ import subprocess
 ROOT_FILES = {
     "embed.html", "index.html", "renderer.html", "tailwind.config.js", "workbench.css",
 }
-SOURCE_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".css", ".scss", ".less", ".g4", ".langium", ".svg", ".html"}
+# Exclusions are by provenance or use, not by suffix. A new source asset
+# counts even if neither TypeScript nor the stylesheet compiler reads it.
 EXCLUDED_DIRS = {
     "src/generated-parser/", "src/parser-langium/generated/", "src/stories/",
+    "src/assets/AWS-Asset-Package_02062024/",
+    "src/assets/Architecture-Service-Icons_09172021/",
+    "src/assets/Azure_Public_Service_Icons/",
+    "src/assets/google-cloud-icons/",
 }
 EXCLUDED_FILES = {
     "src/components/DiagramFrame/Tutorial/CloudIcons.ts",  # generated icon barrel
     "src/main-e2e.ts",  # fixture entry point
     "src/parser/ContextsFixture.ts", "src/svg/statementFixture.ts",  # test factories
+    "src/assets/logo.png",  # binary artwork
+    "src/svg/fonts/IBM-Plex-LICENSE.txt", "src/svg/fonts/MS-Sans-Serif-NOTICE.txt",
+    "src/positioning/VERTICAL_COORDINATES.md", "src/positioning/vertical/vm/README.md",
 }
 
 
@@ -35,18 +43,15 @@ def module(path):
     name = PurePosixPath(path).name
     if any(marker in name for marker in (".spec.", ".test.", ".stories.")):
         return None
-    suffix = PurePosixPath(path).suffix
-    if suffix not in SOURCE_SUFFIXES:
-        return None
-    if path.startswith("src/assets/") and suffix not in {".css", ".scss", ".less"}:
-        return None  # upstream icon artwork, not Core-authored templates
+    if name in {"CONTEXT.md", ".gitkeep"}:
+        return None  # maintainer notes and empty directory placeholders
     if path.startswith("types/"):
         return "declarations"
     parts = path.split("/")
     return parts[1] if len(parts) > 2 else "core and entry points"
 
 
-def count(tree):
+def inventory(tree):
     entries = []
     for entry in git("ls-tree", "-r", "-z", tree).split(b"\0"):
         if not entry:
@@ -63,8 +68,6 @@ def count(tree):
         ["git", "cat-file", "--batch"],
         input=b"".join(oid + b"\n" for _, _, oid in entries),
     )
-    totals = Counter()
-    files = []
     stream = BytesIO(blobs)
     for area, path, oid in entries:
         actual_oid, kind, size = stream.readline().split()
@@ -72,10 +75,89 @@ def count(tree):
             raise ValueError(f"Unexpected git object for {path}")
         data = stream.read(int(size))
         stream.read(1)  # git's separator after each blob
+        yield area, path, data
+
+
+def count(tree):
+    totals = Counter()
+    files = []
+    for area, path, data in inventory(tree):
         lines = data.count(b"\n") + bool(data and not data.endswith(b"\n"))
         totals[area] += lines
         files.append((area, path, lines))
     return totals, files
+
+
+def line_breakdown(path, data):
+    """Return physical, code, comment-only and blank lines, respectively.
+
+    Inline comments on a code line do not make it a comment-only line.
+    Quoted text, including multiline templates, is source. A physically empty
+    line is blank even inside a multiline comment. Recognize the comment
+    delimiters of the production languages, not markers inside literal text.
+    """
+    lines = data.decode("utf-8").split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    markup = PurePosixPath(path).suffix in {".html", ".svg", ".xml"}
+    blank = comments = 0
+    block = quote = None
+    for line in lines:
+        if not line.strip():
+            blank += 1
+            continue
+        code = quote is not None
+        i = 0
+        while i < len(line):
+            c = line[i]
+            if block is not None:
+                end = line.find(block, i)
+                if end < 0:
+                    break
+                i = end + len(block)
+                block = None
+                continue
+            if quote is not None:
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == quote:
+                    quote = None
+            elif c in "'\"`":
+                code = True
+                quote = c
+            elif markup and line.startswith("<!--", i):
+                block = "-->"
+                i += 4
+                continue
+            elif not markup and line.startswith("/*", i):
+                block = "*/"
+                i += 2
+                continue
+            elif not markup and line.startswith("//", i):
+                break
+            elif not c.isspace():
+                code = True
+            i += 1
+        if not code:
+            comments += 1
+        if quote != "`":
+            quote = None
+    physical = len(lines)
+    return physical, physical - comments - blank, comments, blank
+
+
+def print_breakdown(trees):
+    print("tree\tmodule\tphysical\tcode\tcomment\tblank")
+    for tree in trees:
+        groups = {}
+        for area, path, data in inventory(tree):
+            total = groups.setdefault(area, [0] * 4)
+            for i, number in enumerate(line_breakdown(path, data)):
+                total[i] += number
+        for area, total in sorted(groups.items()):
+            print(tree, area, *total, sep="\t")
+        print(tree, "total", *(sum(column) for column in zip(*groups.values())), sep="\t")
 
 
 def main():
@@ -83,7 +165,12 @@ def main():
     parser.add_argument("baseline")
     parser.add_argument("final", nargs="?")
     parser.add_argument("--files", action="store_true")
+    parser.add_argument("--breakdown", action="store_true",
+                        help="report physical, code, comment-only and blank lines")
     args = parser.parse_args()
+    if args.breakdown:
+        print_breakdown([args.baseline] + ([args.final] if args.final else []))
+        return
     before, before_files = count(args.baseline)
     if not args.final:
         for area, lines in sorted(before.items()):

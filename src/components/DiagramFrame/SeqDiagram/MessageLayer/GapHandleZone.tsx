@@ -284,6 +284,7 @@ export const GapHandleZone = (props: {
     ref: zoneRef,
     "data-cap": "createMessage",
     "data-interaction-surface": menuOpen ? "gapMenu" : undefined,
+    ...(!props.isEmpty && { className: "absolute left-0 right-0" }),
     onPointerEnter: (event: React.PointerEvent<HTMLDivElement>) => {
       clearTimeout(hideTimer.current);
       hideTimer.current = undefined;
@@ -368,7 +369,6 @@ export const GapHandleZone = (props: {
       <div
         data-testid={`message-gap-hover-${props.insertIndex}`}
         {...hoverZoneProps}
-        className="absolute left-0 right-0"
         style={{
           top: props.isFirstRootGap
             ? FIRST_GAP_CLEARANCE

@@ -39,8 +39,6 @@ export function resolveOutput(input: string, output?: string): string {
   if (output === "-") return "-";
   if (path && !isDirectory(path)) return path;
   if (input === "-") return "-";
-  return join(
-    path ?? dirname(resolve(input)),
-    basename(input, extname(input)) + ".svg",
-  );
+  const filename = basename(input, extname(input)) + ".svg";
+  return join(path ?? dirname(resolve(input)), filename);
 }

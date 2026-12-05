@@ -92,11 +92,21 @@ const flagNames = Object.keys(
 ) as (keyof typeof committedFlags)[];
 const noop = () => {};
 
+/**
+ * Omitted options may keep a stored value or reset it. In particular, theme
+ * and palette keep their previous values, but passing palette: undefined
+ * explicitly clears the palette. Scope, mode, and sticky offset reset.
+ * Editing flags keep their previous values and apply after the debounce.
+ */
 export interface Config
   extends Omit<PackageConfig, "mode">,
     Partial<Record<keyof typeof committedFlags, boolean>> {
   mode?: RenderMode;
-  /** On a completed edit, reports the action and label, never diagram text. */
+  /**
+   * Emits a single trackEvent for each completed edit, not each keystroke,
+   * hover, or drag frame. The payload is { label, action, category: "sequence" },
+   * never diagram text. This callback resets if omitted on a committed render.
+   */
   onEventEmit?: (name: string, data: unknown) => void;
   /** Opt in to the writing gate (ADR 0009). */
   enableWritingAnimation?: boolean;
@@ -176,7 +186,7 @@ export default class ZenUml {
       this.pendingRenders.push({ resolve, reject });
     });
 
-    // ADR 0009: the gate sees calls before the debounce merges them.
+    // ADR 0009: the gate must see every input before the debounce merges calls.
     const raw = this._code || "";
     const gate = this.writingGate;
     let gated =
@@ -194,7 +204,7 @@ export default class ZenUml {
       ? () => this.writingStep("frame", config, revision)
       : () => this.commitFrame(config, revision, raw);
     if (this.initialRender) {
-      // Mermaid hosts need a committed first frame without the debounce.
+      // Debouncing the first frame left the Mermaid Live Editor blank.
       this.initialRender = false;
       run();
     } else {

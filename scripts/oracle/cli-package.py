@@ -15,7 +15,7 @@ md=str(p/"cases.md")
 missing=str(p/"missing.zenuml")
 out=p/"out"
 values=[
- ([],None),(["--help"],None),(["--version"],None),
+ ([],None),(["--help"],None),(["--version"],None),(["-i"],None),(["--input"],None),
  (["--check","-i",ok],None),(["--check","-i",bad],None),
  (["--check","--json","-i",ok,"-i",bad,"-i",missing],None),
  (["--check","-i",bad,"-i",missing],None),

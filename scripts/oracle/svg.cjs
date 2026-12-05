@@ -17,6 +17,7 @@ const extras = {
   assignmentRtl: "A B C\nA->C.first(){ a = A.open() { new B() } }",
   nestedCreation: "A\nA.outer(){A.inner(){b=new B(){ b->A: hi\n}}}",
 };
+const serializedGeometry = (result) => JSON.stringify(result?.geometry);
 const themes = ["theme-default", "theme-dark", "theme-clean-light"];
 
 async function capture(browser, port, arm, cases) {
@@ -70,7 +71,7 @@ async function captureNoDom() {
     for (const [name, code] of Object.entries(cases)) {
       const a = baseline.renderToSvg(code);
       const b = candidate.renderToSvg(code);
-      if (!isDeepStrictEqual(a, b))
+      if (!isDeepStrictEqual(a, b) || serializedGeometry(a) !== serializedGeometry(b))
         differences.push({ format, name, baseline: a, candidate: b });
       if (name === "creation") {
         exports[format] = {
@@ -106,9 +107,11 @@ async function captureNoDom() {
     const output = {};
     for (const [key, value] of Object.entries(baseline)) {
       const other = candidate[key];
-      if (!isDeepStrictEqual(value, other)) {
+      const geometryOrder = serializedGeometry(value) !== serializedGeometry(other);
+      if (!isDeepStrictEqual(value, other) || geometryOrder) {
         differences.push({
           key,
+          geometryOrder,
           fields: [
             ...new Set([...Object.keys(value), ...Object.keys(other ?? {})]),
           ].filter(

@@ -184,6 +184,8 @@ class Walk {
     const { origin, place, active, depth } = scope;
     const scene = statementScene(stat);
     const depthAt = (participant: string) => active.get(participant) || 0;
+    // Do not invent a Loop for a recovery artifact such as a stray icon.
+    // The HTML renderer also omits these unrecognized statements (#367).
     if (scene.kind === "empty") return 0;
     const debts = this.debts;
     while (debts.length <= depth) debts.push(debt());
@@ -300,6 +302,7 @@ class Walk {
         break;
       }
       case "return": {
+        // A comment above a non-self return takes a separate row (#721).
         const source =
           context.asyncMessage?.()?.From?.() || context.From?.() || _STARTER_;
         info.height =
@@ -324,6 +327,8 @@ class Walk {
   private close(block: Debt) {
     while (this.debts.length && this.debts.pop() !== block);
     const { owner, total, direct } = block;
+    // Child debt grows the parent activation. Only direct returns after the
+    // first extend it because the positioning engine budgets the first one.
     const inner = total - direct + Math.max(direct - RETURN_HEIGHT, 0);
     owner!.inner = Math.max(inner, 0);
     if (owner!.kind === "sync") {

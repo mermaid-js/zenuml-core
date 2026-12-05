@@ -12,6 +12,7 @@ export function useMessageSelection(
   edit: MessageEdit,
   allowReorder = true,
   canSetRange = edit.inlineLabel.every((value) => value != null),
+  requireSelection = false,
 ) {
   const [start, end] = edit.inlineLabel;
   const ref = useRef<HTMLDivElement>(null);
@@ -21,7 +22,10 @@ export function useMessageSelection(
   const enabled = useAtomValue(enableMessageReorderAtom);
   const canSelect = useCan("select");
   const isSelected =
-    selected?.start === start && selected?.end === end && !!selected;
+    // A creation without a label range historically matches an empty selection.
+    selected?.start === start &&
+    selected?.end === end &&
+    (!requireSelection || !!selected);
   const canReorder = useCanReorderMessage(isSelected);
 
   return {

@@ -15,7 +15,7 @@ const sections = {
   cli: [["build:cli"], [["python3", "cli-package.py"], ["python3", "watch-package.py"]]],
   lsp: [["build:lsp"], [[node, "lsp.cjs"]]],
   "lsp-speed": [["build:lsp"], [[node, "lsp-speed.cjs"]]],
-  browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "menu-package.cjs"], [node, "dsl-commands.cjs"], [node, "playwright-suite.mjs"]]],
+  browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "dom-serialization.cjs"], [node, "menu-package.cjs"], [node, "dsl-commands.cjs"], [node, "playwright-suite.mjs"]]],
   site: [["build:lib"], [[node, "site.cjs"]]],
   "render-speed": [["build:lib", "build:parser"], [[node, "render-speed.cjs"]]],
   size: [["build:lib", "build:parser", "build:lsp:worker"], [[node, "worker-bench.cjs"]]],
@@ -99,7 +99,7 @@ async function cacheBaseline() {
 
 const evidenceNames = {
   parser: ["parser"], svg: ["svg"], cli: ["cli", "watch"], lsp: ["lsp"], "lsp-speed": ["lsp-speed"],
-  browser: ["editor", "menu", "dsl-commands", "playwright"], site: ["site"], size: ["size"], "render-speed": ["render-speed"],
+  browser: ["editor", "dom-serialization", "menu", "dsl-commands", "playwright"], site: ["site"], size: ["size"], "render-speed": ["render-speed"],
 };
 
 function evidenceFor(section) {
@@ -154,9 +154,9 @@ console.log("| Section | Result | Details |\n| --- | --- | --- |");
 const coverage = {
   parser: "372 inputs, ESM + CJS",
   svg: "158 cases × 3 themes, complete render result",
-  cli: "24 invocations + DSL/Markdown watch",
-  lsp: "99 documents, including 87 lexical boundaries, on both transports",
-  browser: "6 editor flows, 4 menu actions, 16 DSL command scenarios + Playwright",
+  cli: "26 invocations + DSL/Markdown watch",
+  lsp: "99 documents and incremental/navigation requests on both transports",
+  browser: "6 editor flows, 4 menu actions, 16 DSL commands, serialized HTML + Playwright",
   site: "deployed page flows, exact CSS and declaration hashes",
   "lsp-speed": "stdio edit diagnostics and hover after an edit burst, paired bootstrap +10% gate",
   "render-speed": "paired wall and CPU median, grouped-bootstrap 95% interval above +10%, with p95 reported",

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFile, stat } from "node:fs/promises";
-import { PNG } from "pngjs";
+import { stat } from "node:fs/promises";
 
 const WIDE_DIAGRAM = `@Actor Researcher
 @Actor Educator
@@ -13,21 +12,6 @@ Researcher -> Educator.requestContent() {
   Plain -> Researcher: done
 }`;
 
-async function footerMaskWidth(snapshot: string) {
-  const { data } = PNG.sync.read(await readFile(snapshot));
-  // The bottommost magenta run is Playwright's existing footer stats mask.
-  const masked = (pixel: number) => data.readUInt32BE(pixel * 4) === 0xff00ffff;
-  let end = data.length / 4 - 1;
-  while (end >= 0 && !masked(end)) end--;
-  expect(
-    end,
-    "footer stats mask in the committed screenshot",
-  ).toBeGreaterThanOrEqual(0);
-  let start = end;
-  while (start > 0 && masked(start - 1)) start--;
-  return end - start + 1;
-}
-
 const openMenu = (page: Page) =>
   page.getByRole("button", { name: "More tools" }).click();
 
@@ -38,11 +22,16 @@ test("toolbar shows the build version and commit", async ({ page }) => {
   await expect(label).toHaveText(/^\d+\.\d+\.\d+(-[\w.]+)?( · [0-9a-f]{7,})?$/);
   const hash = ((await label.textContent()) ?? "").split(" · ")[1];
   if (hash) {
-    await expect(label).toHaveAttribute("href", `https://github.com/mermaid-js/zenuml-core/commit/${hash}`);
+    await expect(label).toHaveAttribute(
+      "href",
+      `https://github.com/mermaid-js/zenuml-core/commit/${hash}`,
+    );
   }
 });
 
-test("workbench keeps rendering and saved controls in the redesigned shell", async ({ page }) => {
+test("workbench keeps rendering and saved controls in the redesigned shell", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.getByRole("article", { name: "Preview" })).toBeVisible();
@@ -54,7 +43,9 @@ test("workbench keeps rendering and saved controls in the redesigned shell", asy
   const editorBox = await editor.boundingBox();
   const previewBox = await preview.boundingBox();
   expect(editorBox?.width).toBeGreaterThan(450);
-  expect(previewBox?.x).toBeGreaterThan((editorBox?.x ?? 0) + (editorBox?.width ?? 0));
+  expect(previewBox?.x).toBeGreaterThan(
+    (editorBox?.x ?? 0) + (editorBox?.width ?? 0),
+  );
 
   await page.getByRole("button", { name: "DOM", exact: true }).click();
   await expect(page.locator("pre.zenuml")).toContainText("Hello Bob!");
@@ -71,29 +62,30 @@ test("workbench keeps rendering and saved controls in the redesigned shell", asy
     });
   await expect(stats).toHaveText(/^· \d+ × \d+ · \d+\.\d ms$/);
   expect(await stats.textContent()).toContain(`· ${dimensions} · `);
-  // The volatile duration must not change the mask's historical footprint.
-  // Read the platform's committed mask without changing any visible pixels.
-  const screenshot = "workbench-desktop-dom.png";
-  const maskWidth = await footerMaskWidth(
-    test.info().snapshotPath(screenshot, { kind: "screenshot" }),
-  );
-  await page.addStyleTag({
-    content: `
-      #build-label { visibility: hidden; }
-      #svg-stats { flex: 0 0 ${maskWidth}px; }
-    `,
+  await expect(stats).toHaveCSS("flex-basis", "auto");
+  const statBox = (await stats.boundingBox())!;
+  const zoomBox = (await page.locator("#zoom-toggle").boundingBox())!;
+  expect(zoomBox.x).toBeGreaterThan(statBox.x + statBox.width);
+
+  // Stabilize just the timer text, leaving the real footer layout in place.
+  await stats.evaluate((element) => {
+    element.textContent = element.textContent!.replace(
+      /\d+\.\d ms$/,
+      "10.0 ms",
+    );
   });
-  const statBox = await stats.boundingBox();
-  const zoomBox = await page.locator("#zoom-toggle").boundingBox();
-  expect(statBox?.width).toBe(maskWidth);
-  expect(zoomBox?.x).toBeGreaterThan((statBox?.x ?? 0) + maskWidth);
-  await expect(page).toHaveScreenshot(screenshot, {
+  await page.addStyleTag({ content: "#build-label { visibility: hidden; }" });
+  await expect(page).toHaveScreenshot("workbench-desktop-dom.png", {
     animations: "disabled",
     mask: [page.locator("#svg-stats"), page.locator(".CodeMirror-cursor")],
   });
-  await expect(page.getByRole("button", { name: "DOM", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "DOM", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await openMenu(page);
-  const participantSwitch = page.getByRole("switch", { name: "Insert participant" });
+  const participantSwitch = page.getByRole("switch", {
+    name: "Insert participant",
+  });
   await expect(participantSwitch).toHaveAttribute("aria-checked", "true");
   await participantSwitch.click();
   await expect(participantSwitch).toHaveAttribute("aria-checked", "false");
@@ -103,13 +95,17 @@ test("workbench keeps rendering and saved controls in the redesigned shell", asy
   await expect(participantSwitch).toHaveAttribute("aria-checked", "false");
 });
 
-test("editing refreshes SVG and DOM previews and PNG export downloads", async ({ page }) => {
+test("editing refreshes SVG and DOM previews and PNG export downloads", async ({
+  page,
+}) => {
   await page.goto("/");
   await expect(page.locator("#svg-container > svg")).toBeVisible();
   await page.locator(".CodeMirror").click();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.insertText("Alice -> Bob: Updated preview");
-  await expect(page.locator("#svg-container > svg")).toContainText("Updated preview");
+  await expect(page.locator("#svg-container > svg")).toContainText(
+    "Updated preview",
+  );
   await page.getByRole("button", { name: "DOM", exact: true }).click();
   await expect(page.locator("pre.zenuml")).toContainText("Updated preview");
   const downloadPromise = page.waitForEvent("download");
@@ -120,26 +116,41 @@ test("editing refreshes SVG and DOM previews and PNG export downloads", async ({
   expect((await stat((await download.path())!)).size).toBeGreaterThan(100);
 });
 
-test("narrow workbench stacks panels without horizontal overflow", async ({ page }) => {
+test("narrow workbench stacks panels without horizontal overflow", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 760, height: 1320 });
   await page.goto("/");
   const editorBox = await page.locator(".editor-panel").boundingBox();
   const previewBox = await page.locator(".preview-panel").boundingBox();
-  expect(previewBox?.y).toBeGreaterThan((editorBox?.y ?? 0) + (editorBox?.height ?? 0));
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(760);
+  expect(previewBox?.y).toBeGreaterThan(
+    (editorBox?.y ?? 0) + (editorBox?.height ?? 0),
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(760);
   await expect(page.locator("#svg-container > svg")).toBeVisible();
-  await page.screenshot({ path: "test-results/workbench-narrow-svg.png", fullPage: true });
+  await page.screenshot({
+    path: "test-results/workbench-narrow-svg.png",
+    fullPage: true,
+  });
 });
 
-test("small viewport and resized desktop preview keep controls in bounds", async ({ page }) => {
+test("small viewport and resized desktop preview keep controls in bounds", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript(() => localStorage.setItem("zenuml-workbench-editor-width", "800"));
+  await page.addInitScript(() =>
+    localStorage.setItem("zenuml-workbench-editor-width", "800"),
+  );
   await page.goto("/");
   await expect(page.locator("#svg-container > svg")).toBeVisible();
   await openMenu(page);
   const outOfBounds = () =>
     page.evaluate(() => {
-      const menu = document.querySelector("#overflow-menu")!.getBoundingClientRect();
+      const menu = document
+        .querySelector("#overflow-menu")!
+        .getBoundingClientRect();
       return (
         menu.left < 0 ||
         menu.right > innerWidth ||
@@ -153,22 +164,33 @@ test("small viewport and resized desktop preview keep controls in bounds", async
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator("#svg-container > svg")).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
   expect(await outOfBounds()).toBe(false);
-  await page.screenshot({ path: "test-results/workbench-phone-svg.png", fullPage: true });
+  await page.screenshot({
+    path: "test-results/workbench-phone-svg.png",
+    fullPage: true,
+  });
 });
 
 test.describe("narrow panel (420×900)", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 420, height: 900 });
-    await page.addInitScript((code) => localStorage.setItem("zenuml-cm-code", code), WIDE_DIAGRAM);
+    await page.addInitScript(
+      (code) => localStorage.setItem("zenuml-cm-code", code),
+      WIDE_DIAGRAM,
+    );
     await page.goto("/");
     await expect(page.locator("#svg-container > svg")).toBeVisible();
   });
 
-  test("gives the height to the editor and the preview, with no page scroll", async ({ page }) => {
+  test("gives the height to the editor and the preview, with no page scroll", async ({
+    page,
+  }) => {
     const heights = await page.evaluate(() => {
-      const height = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().height;
+      const height = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect().height;
       return {
         toolbar: height(".toolbar"),
         divider: height("#editor-resizer"),
@@ -178,11 +200,20 @@ test.describe("narrow panel (420×900)", () => {
         page: document.documentElement.scrollHeight,
       };
     });
-    expect(heights).toEqual({ toolbar: 36, divider: 6, status: 22, editor: 224, preview: 612, page: 900 });
+    expect(heights).toEqual({
+      toolbar: 36,
+      divider: 6,
+      status: 22,
+      editor: 224,
+      preview: 612,
+      page: 900,
+    });
     await page.screenshot({ path: "test-results/workbench-panel-svg.png" });
   });
 
-  test("fits a wide diagram to the panel width and can switch to actual size", async ({ page }) => {
+  test("fits a wide diagram to the panel width and can switch to actual size", async ({
+    page,
+  }) => {
     const svg = page.locator("#svg-container > svg");
     const zoom = page.getByRole("button", { name: /^Zoom/ });
     await expect(zoom).toHaveText(/^Fit \d+%$/);
@@ -193,21 +224,29 @@ test.describe("narrow panel (420×900)", () => {
     await zoom.click();
     await expect(zoom).toHaveText("100%");
     expect((await svg.boundingBox())!.width).toBeGreaterThan(420);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(420);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(420);
 
     await page.reload();
     await expect(zoom).toHaveText("100%");
   });
 
-  test("fits the DOM view too, and scales around the exported element", async ({ page }) => {
+  test("fits the DOM view too, and scales around the exported element", async ({
+    page,
+  }) => {
     await page.getByRole("button", { name: "DOM", exact: true }).click();
     const frame = page.locator(".frame");
     await expect(frame).toBeVisible();
     // The DOM diagram rendered while hidden, so it grows once it measures its participants.
     await expect
-      .poll(() => frame.evaluate((element) => (element as HTMLElement).offsetWidth))
+      .poll(() =>
+        frame.evaluate((element) => (element as HTMLElement).offsetWidth),
+      )
       .toBeGreaterThan(420);
-    await expect(page.getByRole("button", { name: /^Zoom/ })).toHaveText(/^Fit \d+%$/);
+    await expect(page.getByRole("button", { name: /^Zoom/ })).toHaveText(
+      /^Fit \d+%$/,
+    );
     await expect
       .poll(async () => {
         const box = (await frame.boundingBox())!;
@@ -217,26 +256,39 @@ test.describe("narrow panel (420×900)", () => {
 
     // PNG export clones pre.zenuml with its computed style, so it must carry no transform.
     expect(
-      await page.locator("pre.zenuml").evaluate((element) => getComputedStyle(element).transform),
+      await page
+        .locator("pre.zenuml")
+        .evaluate((element) => getComputedStyle(element).transform),
     ).toBe("none");
   });
 
-  test("dragging a new message in the scaled DOM view lands on the right participants", async ({ page }) => {
+  test("dragging a new message in the scaled DOM view lands on the right participants", async ({
+    page,
+  }) => {
     await page.getByRole("button", { name: "DOM", exact: true }).click();
     const frame = page.locator(".frame");
     await expect
-      .poll(() => frame.evaluate((element) => (element as HTMLElement).offsetWidth))
+      .poll(() =>
+        frame.evaluate((element) => (element as HTMLElement).offsetWidth),
+      )
       .toBeGreaterThan(420);
 
-    const source = (await page.locator('[data-participant-id="Researcher"]').boundingBox())!;
-    const target = (await page.locator('[data-participant-id="Store"]').boundingBox())!;
+    const source = (await page
+      .locator('[data-participant-id="Researcher"]')
+      .boundingBox())!;
+    const target = (await page
+      .locator('[data-participant-id="Store"]')
+      .boundingBox())!;
     const gap = (await page.getByTestId("message-gap-hover-0").boundingBox())!;
     const y = gap.y + gap.height / 2;
     await page.mouse.move(source.x + source.width / 2, y);
     const handle = page.getByTestId("message-create-handle-0-Researcher");
     await expect(handle).toBeVisible();
     const handleBox = (await handle.boundingBox())!;
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
     await page.mouse.move(target.x + target.width / 2, y, { steps: 8 });
     await page.mouse.up();
@@ -246,9 +298,14 @@ test.describe("narrow panel (420×900)", () => {
       .toMatch(/Researcher\s*(->|\.)\s*Store|Researcher->Store/);
   });
 
-  test("the divider resizes the editor height and the height persists", async ({ page }) => {
+  test("the divider resizes the editor height and the height persists", async ({
+    page,
+  }) => {
     const divider = (await page.locator("#editor-resizer").boundingBox())!;
-    await expect(page.locator("#editor-resizer")).toHaveAttribute("aria-orientation", "horizontal");
+    await expect(page.locator("#editor-resizer")).toHaveAttribute(
+      "aria-orientation",
+      "horizontal",
+    );
     await page.mouse.move(divider.x + 200, divider.y + 3);
     await page.mouse.down();
     await page.mouse.move(divider.x + 200, divider.y + 103, { steps: 4 });
@@ -258,12 +315,22 @@ test.describe("narrow panel (420×900)", () => {
 
     await page.reload();
     await expect(page.locator("#svg-container > svg")).toBeVisible();
-    expect((await page.locator(".editor-panel").boundingBox())!.height).toBeCloseTo(resized.height, 0);
+    expect(
+      (await page.locator(".editor-panel").boundingBox())!.height,
+    ).toBeCloseTo(resized.height, 0);
   });
 
-  test("the overflow menu holds the moved tools and stays open while toggling", async ({ page }) => {
+  test("the overflow menu holds the moved tools and stays open while toggling", async ({
+    page,
+  }) => {
     await openMenu(page);
-    for (const name of ["Basic sample", "Advanced sample", "Clear editor", "Export PNG", "Text width"]) {
+    for (const name of [
+      "Basic sample",
+      "Advanced sample",
+      "Clear editor",
+      "Export PNG",
+      "Text width",
+    ]) {
       await expect(page.getByRole("button", { name })).toBeVisible();
     }
     for (const name of ["Compare Cases", "SVG Only"]) {
@@ -279,13 +346,20 @@ test.describe("narrow panel (420×900)", () => {
 
     await openMenu(page);
     await page.getByRole("button", { name: "Basic sample" }).click();
-    await expect(page.getByRole("button", { name: "Basic sample" })).toBeHidden();
-    await expect(page.locator("#svg-container > svg")).toContainText("Hello Bob!");
+    await expect(
+      page.getByRole("button", { name: "Basic sample" }),
+    ).toBeHidden();
+    await expect(page.locator("#svg-container > svg")).toContainText(
+      "Hello Bob!",
+    );
   });
 
   test("the saved state stays a dot until saving fails", async ({ page }) => {
     const saved = page.locator(".saved-state");
-    await expect(saved).toHaveAttribute("aria-label", "Saved locally in this browser");
+    await expect(saved).toHaveAttribute(
+      "aria-label",
+      "Saved locally in this browser",
+    );
     await expect(saved).toHaveText("");
 
     await page.evaluate(() => {
@@ -296,6 +370,9 @@ test.describe("narrow panel (420×900)", () => {
     await page.locator(".CodeMirror").click();
     await page.keyboard.insertText("A -> B: c\n");
     await expect(saved).toHaveText("Not saved");
-    await expect(saved).toHaveAttribute("aria-label", "Could not save in this browser");
+    await expect(saved).toHaveAttribute(
+      "aria-label",
+      "Could not save in this browser",
+    );
   });
 });

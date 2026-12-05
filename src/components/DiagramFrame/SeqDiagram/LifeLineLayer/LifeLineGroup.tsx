@@ -81,6 +81,7 @@ export const LifeLineGroup = (props: {
     });
     if (!measured) return;
     const containerRect = el.getBoundingClientRect();
+    // Match the native SVG: the shared group margin excludes the half-stroke.
     const outlineLeft =
       measured.left - containerRect.left - GROUP_MARGIN - GROUP_SW2;
     const outlineRight =

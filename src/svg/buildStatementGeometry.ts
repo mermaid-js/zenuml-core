@@ -173,8 +173,8 @@ export function buildMessages(
       out.occurrences.push({
         x: toX - SIDE,
         y,
-        height,
         width: OCCURRENCE_WIDTH,
+        height,
         participantName: info.to,
       });
       const label = info.isSelf ? undefined : info.assignment?.assignee;
