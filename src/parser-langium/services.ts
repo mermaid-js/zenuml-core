@@ -10,7 +10,7 @@
  *                   Without safeMode, Chevrotain's first-char optimization
  *                   silently DROPS the custom-pattern unicode tokens
  *                   (ID/DIGIT_LEADING_NAME/...), exactly as documented in
- *                   src/parser-langium/lexer/index.ts for Stage 1.
+ *                   test/unit/parity/lexer-parity-langium.spec.ts for Stage 1.
  *  - ValueConverter → identity. The default converter rewrites INT to number,
  *                   strips `^` from ID, etc. — Stage 2 wants the RAW source
  *                   text in the AST, matching ANTLR token text.
