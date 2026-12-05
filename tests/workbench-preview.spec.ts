@@ -47,10 +47,12 @@ test("workbench keeps rendering and saved controls in the redesigned shell", asy
   // the rest of the toolbar is compared as it is. The reload below drops this.
   const stats = page.locator("#svg-stats");
   await expect(stats).toBeVisible();
-  const dimensions = await page.locator("#svg-container > svg").evaluate((svg) => {
-    const { width, height } = (svg as SVGSVGElement).viewBox.baseVal;
-    return `${width} × ${height}`;
-  });
+  const dimensions = await page
+    .locator("#svg-container > svg")
+    .evaluate((svg) => {
+      const { width, height } = (svg as SVGSVGElement).viewBox.baseVal;
+      return `${width} × ${height}`;
+    });
   await expect(stats).toHaveText(/^· \d+ × \d+ · \d+\.\d ms$/);
   expect(await stats.textContent()).toContain(`· ${dimensions} · `);
   // Keep the historical 99px mask footprint. Under concurrent load the number
