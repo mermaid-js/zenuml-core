@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gate, gateLine, locateEdit } from "./gate";
+import { gate, gateLine, locateEdit } from "./WritingGate";
 
 // Ported from the spike (ADR 0009, branch claude/animation-improvement-spike-a9009f
 // at 7de6c3be): measure/gate-block-head.test.mjs and measure/gate-open-quote.test.mjs.
