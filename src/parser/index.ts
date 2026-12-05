@@ -118,9 +118,11 @@ function byPosition(a: ErrorDetail, b: ErrorDetail) {
 // SLL prediction is an order of magnitude faster than full LL and, when it
 // succeeds, is guaranteed to produce the same parse tree. BailErrorStrategy
 // aborts on the first syntax error. Returns null for invalid input.
-function parseWithSll(tokens: Ctx) {
-  readDotColonAsArrow(tokens);
-  readInAsName(tokens);
+function parseWithSll(tokens: Ctx, normalized = false) {
+  if (!normalized) {
+    readDotColonAsArrow(tokens);
+    readInAsName(tokens);
+  }
   tokens.seek(0);
   const parser: Ctx = new sequenceParser(tokens);
   parser.removeErrorListeners();
@@ -159,6 +161,12 @@ function parseSkippingStrayTokens(tokens: Ctx) {
     ...repairIncompleteCalls(tokens),
     ...repairLooseTokens(tokens),
   ];
+  // The same repaired token stream can take the renderer's fast prediction
+  // path. Keep full-context prediction and the recovery strategy for failures.
+  if (strayErrors.length === 0) {
+    const tree = parseWithSll(tokens, true);
+    if (tree) return { tree, errors: [] };
+  }
   for (let pass = 1; ; pass++) {
     tokens.seek(0);
     const parser: Ctx = keepBlocksWithOwners(
