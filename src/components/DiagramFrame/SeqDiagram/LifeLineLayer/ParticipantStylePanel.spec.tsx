@@ -603,8 +603,8 @@ describe("ParticipantStylePanel drafts", () => {
   it("resyncs label and stereotype after the same declaration changes", () => {
     const { store, view } = setup();
     act(() => store.set(codeAtom, "<<svc>> A as Alpha\nA->C: Ping"));
-    const label = view.getByLabelText<HTMLInputElement>("Display as");
-    const stereotype = view.getByLabelText<HTMLInputElement>("Stereotype");
+    const label = view.getByLabelText("Display as") as HTMLInputElement;
+    const stereotype = view.getByLabelText("Stereotype") as HTMLInputElement;
     type(label, "stale label");
     type(stereotype, "stale stereotype");
     act(() => store.set(codeAtom, "<<api>> A as Actual\nA->C: Ping"));
@@ -624,7 +624,7 @@ describe("ParticipantStylePanel drafts", () => {
 
   it("reflects a successful style apply in the declaration and the field", () => {
     const { store, view } = setup();
-    const label = view.getByLabelText<HTMLInputElement>("Display as");
+    const label = view.getByLabelText("Display as") as HTMLInputElement;
     type(label, " NewName ", "Enter");
     expect(store.get(codeAtom)).toContain("A as NewName");
     expect(label.value).toBe("NewName");
@@ -633,7 +633,7 @@ describe("ParticipantStylePanel drafts", () => {
 
   it("surfaces a rejected style apply without saving or losing focus", () => {
     const { store, view } = setup();
-    const label = view.getByLabelText<HTMLInputElement>("Display as");
+    const label = view.getByLabelText("Display as") as HTMLInputElement;
     label.focus();
     type(label, 'Bad"Label', "Enter");
     expect(view.getByRole("alert").textContent).toContain(
@@ -665,10 +665,10 @@ describe("ParticipantStylePanel drafts", () => {
       act(() => store.set(codeAtom, code));
       type(view.getByLabelText(field), "discarded", "Escape");
       act(() => store.set(selectedAtom, ["A"]));
-      expect(view.getByLabelText<HTMLInputElement>("Name").value).toBe("A");
-      expect(view.getByLabelText<HTMLInputElement>("Stereotype").value).toBe(
-        "svc",
-      );
+      expect((view.getByLabelText("Name") as HTMLInputElement).value).toBe("A");
+      expect(
+        (view.getByLabelText("Stereotype") as HTMLInputElement).value,
+      ).toBe("svc");
       expect(store.get(codeAtom)).toBe(code);
     },
   );
