@@ -121,8 +121,7 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   // left margin. Keep their full badge inside the exported frame.
   const badge = (right: number, number?: string) =>
     number ? right - messageNumberWidth(number) : 0;
-  const numberLeft = Math.min(
-    0,
+  const numberLeft = [
     ...[...g.messages, ...g.creations.map((c) => c.message)].map((m) =>
       badge(Math.min(m.fromX, m.toX) + 1 - 4, m.number),
     ),
@@ -130,7 +129,7 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
     ...g.returns.map((r) =>
       r.isSelf ? 0 : badge(Math.min(r.fromX, r.toX) - 4, r.number),
     ),
-  );
+  ].reduce((min, x) => Math.min(min, x), 0);
   contentLeftMargin += Math.max(0, padding - contentLeftMargin - numberLeft);
   const viewWidth =
     g.width + contentLeftMargin + padding + g.frameBorderRight + 1;
