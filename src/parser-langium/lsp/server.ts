@@ -47,6 +47,20 @@ function offsets(node: Ctx): [number, number] {
   return [first.start, Math.max(first.start, (last?.stop ?? -1) + 1)];
 }
 
+// Editors built against the Langium server read every `\r` and every `\n` as a
+// line break, so a CRLF line counts twice in the ranges the server sends.
+function positionAt(text: string, offset: number) {
+  const before = text.slice(0, offset);
+  const lineStart = Math.max(
+    before.lastIndexOf("\n"),
+    before.lastIndexOf("\r"),
+  );
+  return {
+    character: offset - lineStart - 1,
+    line: before.split(/\r|\n/).length - 1,
+  };
+}
+
 interface DocumentSymbol {
   kind: 8;
   name: string;
@@ -56,10 +70,11 @@ interface DocumentSymbol {
 }
 
 function analyse(doc: TextDocument) {
-  const { rootContext, errorDetails } = parse(doc.getText());
+  const text = doc.getText();
+  const { rootContext, errorDetails } = parse(text);
   const range = (node: Ctx): Range => {
     const [from, to] = offsets(node);
-    return { start: doc.positionAt(from), end: doc.positionAt(to) };
+    return { start: positionAt(text, from), end: positionAt(text, to) };
   };
   const named: { ctx: Ctx; name: Ctx; symbol: DocumentSymbol }[] = [];
   const folds: Range[] = [];
@@ -192,7 +207,6 @@ export function startServer(connection: Connection) {
     });
   });
   connection.onCompletion(({ textDocument }) => ({
-    isIncomplete: true,
     items: participantNames(analysis(textDocument.uri)?.named ?? []).map(
       (name) => ({
         label: name,
@@ -201,6 +215,7 @@ export function startServer(connection: Connection) {
         sortText: `0_${name}`,
       }),
     ),
+    isIncomplete: true,
   }));
   connection.onHover(({ textDocument, position }) => {
     const found = nameAt(textDocument.uri, position);
