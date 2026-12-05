@@ -93,6 +93,8 @@ const STATES: Record<
   },
   // ADR 0009: the diagram draws gated text, so its token offsets do not match
   // the document. Nothing may write code; collapse only changes the view.
+  // ADR 0009: the rendered text's token offsets may not match the document.
+  // Collapse is safe because it changes the view without writing source.
   writingHeld: { allows: ["collapse"] },
 };
 

@@ -117,6 +117,7 @@ function paletteFor(theme: SvgTheme): SvgPalette {
 }
 
 const DEFAULT_PALETTE = paletteFor("theme-default");
+// ADR 0004: clean-dark and darcula are aliases of the same dark theme.
 const DARK_PALETTE = paletteFor("theme-dark");
 
 export const THEME_PALETTES: Record<SvgTheme, SvgPalette> = {
