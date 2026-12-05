@@ -13,10 +13,13 @@ import {
 import * as publicParser from "../../parser/public";
 
 const realParse = publicParser.parse;
+// The module mock lasts for the rest of the `bun test` process, so it throws
+// only for this exact text, which no other spec uses.
+const THROWS = "A->B: parse-failure.spec sentinel";
 mock.module("../../parser/public", () => ({
   ...publicParser,
   parse: (text: string) => {
-    if (text.includes("THROW")) throw new Error("parse failed");
+    if (text === THROWS) throw new Error("parse failed");
     return realParse(text);
   },
 }));
@@ -78,7 +81,7 @@ describe("documents that once never parsed", () => {
 describe("a parse that throws", () => {
   test("fails the request that needed it and keeps the server running", async () => {
     const broken = "file:///broken.zenuml";
-    void open(broken, "A->B: THROW");
+    void open(broken, THROWS);
     const hover = client.sendRequest("textDocument/hover", {
       textDocument: { uri: broken },
       position: { line: 0, character: 0 },
