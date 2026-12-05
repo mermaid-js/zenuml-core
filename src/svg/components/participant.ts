@@ -1,5 +1,5 @@
 import { getEmojiUnicode } from "@/emoji/resolveEmoji";
-import type { ParticipantGeometry } from "../geometry";
+import type { ParticipantGeometry } from "../buildParticipantGeometry";
 import { getIcon } from "../icons";
 import { PARTICIPANT_EMOJI_WIDTH } from "../svgConstants";
 import { esc } from "./svgUtils";
@@ -112,15 +112,33 @@ function labelTextLengthAttr(p: ParticipantGeometry): string {
     : "";
 }
 
+/** Inset the painted rectangle so its stroke matches CSS border-box. */
+function participantBox(
+  p: ParticipantGeometry,
+  top: number,
+  fillStyle = "",
+): string {
+  const x = p.x - p.width / 2 + HALF_STROKE;
+  const y = top + HALF_STROKE;
+  return `<rect x="${x}" y="${y}" width="${p.width - STROKE_WIDTH}" height="${p.height - STROKE_WIDTH}" rx="${4 - HALF_STROKE}" class="participant-box"${fillStyle}/>`;
+}
+
+function participantIcon(
+  icon: NonNullable<ReturnType<typeof getIcon>>,
+  x: number,
+  y: number,
+  color?: string,
+): string {
+  const [, , vbW, vbH] = (icon.viewBox || "0 0 24 24").split(" ").map(Number);
+  const scale = ICON_SIZE / Math.max(vbW, vbH);
+  const iconAttrs = icon.attributes ? ` ${icon.attributes}` : "";
+  return `<g class="participant-icon" transform="translate(${x}, ${y}) scale(${scale})"${color ? ` style="color:${participantTextColor(normalizeHexColor(color))};"` : ""}${iconAttrs}>
+    ${icon.content}
+  </g>`;
+}
+
 export function renderParticipant(p: ParticipantGeometry): string {
   if (p.isStarter) return renderStarterParticipant(p);
-
-  // Keep the visible outer radius at 4px, matching the CSS border-radius.
-  const rx = 4 - HALF_STROKE;
-  const x = p.x - p.width / 2 + HALF_STROKE;
-  const rectY = p.y + HALF_STROKE;
-  const rectW = p.width - STROKE_WIDTH;
-  const rectH = p.height - STROKE_WIDTH;
 
   // Icon positioning (if present)
   const icon = getIcon(p.type);
@@ -139,13 +157,7 @@ export function renderParticipant(p: ParticipantGeometry): string {
       p.y +
       (p.height - ICON_SIZE) / 2 +
       (iconType === "boundary" ? BOUNDARY_ICON_VERTICAL_TWEAK : 0);
-    const [, , vbW, vbH] = (icon.viewBox || "0 0 24 24").split(" ").map(Number);
-    const scale = ICON_SIZE / Math.max(vbW, vbH);
-    const iconAttrs = icon.attributes ? ` ${icon.attributes}` : "";
-
-    iconSvg = `<g class="participant-icon" transform="translate(${iconX}, ${iconY}) scale(${scale})"${p.color ? ` style="color:${participantTextColor(normalizeHexColor(p.color))};"` : ""}${iconAttrs}>
-    ${icon.content}
-  </g>`;
+    iconSvg = participantIcon(icon, iconX, iconY, p.color);
   }
   if (p.emoji && emojiX != null) {
     emojiIconSvg = renderEmojiText(emojiX, labelY, p.emoji);
@@ -171,42 +183,11 @@ export function renderParticipant(p: ParticipantGeometry): string {
   const { fillStyle, textStyle } = colorAttrs(p.color);
 
   return `<g class="participant" data-participant="${esc(p.name)}">
-  <rect x="${x}" y="${rectY}" width="${rectW}" height="${rectH}" rx="${rx}" class="participant-box"${fillStyle}/>
+  ${participantBox(p, p.y, fillStyle)}
   ${iconSvg}
   ${emojiIconSvg}
   ${stereotypeSvg}
   <text x="${textX}" y="${labelY}" text-anchor="${textAnchor}" dominant-baseline="central" class="participant-label"${textLengthAttr}${textStyle}>${esc(p.label)}</text>
-</g>`;
-}
-
-export function renderParticipantBottom(
-  p: ParticipantGeometry,
-  bottomY: number,
-): string {
-  if (!p.showBottom || p.isStarter) return "";
-  const rx = 4 - HALF_STROKE;
-  const x = p.x - p.width / 2 + HALF_STROKE;
-  const rectY = bottomY + HALF_STROKE;
-  const rectW = p.width - STROKE_WIDTH;
-  const rectH = p.height - STROKE_WIDTH;
-  const textY = bottomY + p.height / 2 - 0.25;
-
-  const textLengthAttr = labelTextLengthAttr(p);
-  const { fillStyle, textStyle } = colorAttrs(p.color);
-
-  // The bottom box draws no type icon and no stereotype. It reserves the icon
-  // slot only when an emoji follows it, so a plain-icon label stays centred.
-  const { emojiX, textX, textAnchor } = layoutParticipantRow(p, {
-    withIcon: !!getIcon(p.type) && !!p.emoji,
-  });
-  const emojiSvg =
-    p.emoji && emojiX != null
-      ? `\n  ${renderEmojiText(emojiX, textY, p.emoji)}`
-      : "";
-
-  return `<g class="participant participant-bottom" data-participant="${esc(p.name)}">
-  <rect x="${x}" y="${rectY}" width="${rectW}" height="${rectH}" rx="${rx}" class="participant-box"${fillStyle}/>${emojiSvg}
-  <text x="${textX}" y="${textY}" text-anchor="${textAnchor}" dominant-baseline="central" class="participant-label"${textLengthAttr}${textStyle}>${esc(p.label)}</text>
 </g>`;
 }
 
@@ -216,24 +197,12 @@ function renderStarterParticipant(p: ParticipantGeometry): string {
     return "";
   }
 
-  const rx = 4 - HALF_STROKE;
-  const boxX = p.x - p.width / 2 + HALF_STROKE;
-  const rectY = p.y + HALF_STROKE;
-  const rectW = p.width - STROKE_WIDTH;
-  const rectH = p.height - STROKE_WIDTH;
-
   // HTML renderer places icon 2px left of box center due to CSS box-model padding.
   const iconX = p.x - ICON_SIZE / 2 - 2;
   const iconY = p.y + (p.height - ICON_SIZE) / 2;
-  const [, , vbW, vbH] = (icon.viewBox || "0 0 24 24").split(" ").map(Number);
-  const scale = ICON_SIZE / Math.max(vbW, vbH);
-  const iconAttrs = icon.attributes ? ` ${icon.attributes}` : "";
-
   return `<g class="participant participant-starter" data-participant="${esc(p.name)}">
-  <rect x="${boxX}" y="${rectY}" width="${rectW}" height="${rectH}" rx="${rx}" class="participant-box"/>
-  <g class="participant-icon" transform="translate(${iconX}, ${iconY}) scale(${scale})"${iconAttrs}>
-    ${icon.content}
-  </g>
+  ${participantBox(p, p.y)}
+  ${participantIcon(icon, iconX, iconY)}
 </g>`;
 }
 

@@ -10,8 +10,8 @@ describe("get closest ancestors", () => {
     "should return the closest ancestor for code %s",
     (code, fn, start, stop) => {
       const context = fn(code);
-      expect(context.ClosestAncestorStat().start.start).toBe(start);
-      expect(context.ClosestAncestorStat().stop.stop).toBe(stop);
+      expect(context.ClosestAncestorStat()!.start.start).toBe(start);
+      expect(context.ClosestAncestorStat()!.stop.stop).toBe(stop);
     },
   );
 });

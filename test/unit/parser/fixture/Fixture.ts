@@ -1,5 +1,6 @@
 import { TextType, WidthFunc } from "../../../../src/positioning/Coordinate";
 import { RootContext } from "../../../../src/parser/index";
+import type { Context } from "../../../../src/parser/semantics";
 
 export const MOCK_CREATE_MESSAGE_WIDTH = 100;
 
@@ -14,14 +15,17 @@ export class Fixture {
   }
 
   static firstChild(code: string) {
-    return Fixture.firstStatement(code)
-      .children[0].braceBlock()
+    return (
+      Fixture.firstStatement(code).children![0] as Context<"MessageContext">
+    )
+      .braceBlock()
       .block()
       .stat()[0];
   }
 
   static firstGrandChild(code: string) {
-    return Fixture.firstChild(code).children[0].Statements()[0];
+    const child = Fixture.firstChild(code).children![0];
+    return (child as Context<"MessageContext">).Statements()[0];
   }
 }
 

@@ -1,3 +1,4 @@
+import { describeMessageEdit } from "@/utils/messageEdit";
 import { Fixture } from "@/../test/unit/parser/fixture/Fixture";
 import {
   enableMessageReorderAtom,
@@ -11,9 +12,12 @@ import { createStore, Provider } from "jotai";
 import { SelfInvocation } from "./SelfInvocation";
 
 describe("SelfInvocation", () => {
+  const context = Fixture.firstStatement("ret = A->A.method2()").message();
   const selfInvocationWrapper = render(
     <SelfInvocation
-      context={Fixture.firstStatement("ret = A->A.method2()").message()}
+      context={context}
+      edit={describeMessageEdit("sync", context, "self")}
+      signature={context.SignatureText()}
       type="sync"
     />,
   );
@@ -41,10 +45,13 @@ describe("SelfInvocation interaction policy", () => {
     store.set(enableMessageReorderAtom, true);
     store.set(enableParticipantStyleEditingAtom, true);
     if (editorOpen) store.set(selectedAtom, ["A"]);
+    const context = Fixture.firstStatement("A->A.method2()").message();
     return render(
       <Provider store={store}>
         <SelfInvocation
-          context={Fixture.firstStatement("A->A.method2()").message()}
+          context={context}
+          edit={describeMessageEdit("sync", context, "self")}
+          signature={context.SignatureText()}
           type="sync"
         />
       </Provider>,

@@ -6,7 +6,6 @@
 import { RootContext } from "@/parser";
 import { DIAGRAM_HEADER_HEIGHT } from "@/positioning/Constants";
 import { Coordinates } from "@/positioning/Coordinates";
-import { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
 import { WidthProviderOnCanvas } from "@/positioning/WidthProviderFunc";
 import { buildGeometry } from "./buildGeometry";
 import { renderParticipant } from "./components/participant";
@@ -22,7 +21,7 @@ import { renderGroup } from "./components/group";
 import { esc } from "./components/svgUtils";
 import { messageNumberWidth } from "./components/numbering";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
-import type { DiagramGeometry } from "./geometry";
+import type { DiagramGeometry } from "./buildGeometry";
 import { buildThemeStyles, resolvePalette } from "./themes";
 import type { SvgPalette, SvgTheme } from "./themes";
 import { normaliseBackingColor, safeSvgPalette } from "@/surface";
@@ -87,13 +86,12 @@ export function renderToSvg(
 
   // 2. Layout (uses canvas provider — no DOM)
   const coordinates = new Coordinates(rootContext, WidthProviderOnCanvas);
-  const verticalCoordinates = new VerticalCoordinates(rootContext);
 
   // 3. Extract title (resolve emoji shortcodes)
   const titleContext = rootContext.title?.();
   const rawTitle =
-    titleContext && typeof (titleContext as any).content === "function"
-      ? (titleContext as any).content()
+    typeof titleContext?.content === "function"
+      ? titleContext.content()
       : undefined;
   const title = rawTitle ? resolveEmojiInText(rawTitle) : undefined;
 
@@ -101,7 +99,6 @@ export function renderToSvg(
   const geometry = buildGeometry({
     rootContext,
     coordinates,
-    verticalCoordinates,
     title,
     measureText: WidthProviderOnCanvas,
     enableNumbering: options?.enableNumbering,
@@ -122,108 +119,42 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   let contentLeftMargin = 1 + padding + g.frameBorderLeft;
   // Deep sequence references can be wider than their source participant's
   // left margin. Keep their full badge inside the exported frame.
-  let numberLeft = 0;
-  for (const message of [
-    ...g.messages,
-    ...g.creations.map((creation) => creation.message),
-  ]) {
-    if (!message.number) continue;
-    numberLeft = Math.min(
-      numberLeft,
-      Math.min(message.fromX, message.toX) +
-        1 -
-        4 -
-        messageNumberWidth(message.number),
-    );
-  }
-  for (const call of g.selfCalls) {
-    if (call.number)
-      numberLeft = Math.min(
-        numberLeft,
-        call.x - 3 - messageNumberWidth(call.number),
-      );
-  }
-  for (const returned of g.returns) {
-    if (returned.number && !returned.isSelf)
-      numberLeft = Math.min(
-        numberLeft,
-        Math.min(returned.fromX, returned.toX) -
-          4 -
-          messageNumberWidth(returned.number),
-      );
-  }
+  const badge = (right: number, number?: string) =>
+    number ? right - messageNumberWidth(number) : 0;
+  const numberLeft = [
+    ...[...g.messages, ...g.creations.map((c) => c.message)].map((m) =>
+      badge(Math.min(m.fromX, m.toX) + 1 - 4, m.number),
+    ),
+    ...g.selfCalls.map((call) => badge(call.x - 3, call.number)),
+    ...g.returns.map((r) =>
+      r.isSelf ? 0 : badge(Math.min(r.fromX, r.toX) - 4, r.number),
+    ),
+  ].reduce((min, x) => Math.min(min, x), 0);
   contentLeftMargin += Math.max(0, padding - contentLeftMargin - numberLeft);
   const viewWidth =
     g.width + contentLeftMargin + padding + g.frameBorderRight + 1;
   const viewHeight = g.height + padding * 2 + headerH - 1; // -1 to match HTML CSS border-box visual height
 
-  const parts: string[] = [];
-
-  // Groups (behind everything, dashed outline containers)
-  for (const grp of g.groups) {
-    parts.push(renderGroup(grp));
-  }
-
-  // Lifelines (behind everything except groups)
-  for (const l of g.lifelines) {
-    parts.push(renderLifeline(l));
-  }
-
-  // Participants — split into non-creation (painted before occurrences) and
-  // creation (painted after occurrences so the participant box covers the bar)
-  const creationNames = new Set(g.creations.map((c) => c.participant.name));
-  for (const p of g.participants) {
-    if (!creationNames.has(p.name)) {
-      parts.push(renderParticipant(p));
-    }
-  }
-
-  // Occurrences (activation boxes on lifelines — before messages so arrows paint on top)
-  for (const o of g.occurrences) {
-    parts.push(renderOccurrence(o));
-  }
-
-  // Creation participants (painted after occurrences so they appear on top of bars)
-  for (const p of g.participants) {
-    if (creationNames.has(p.name)) {
-      parts.push(renderParticipant(p));
-    }
-  }
-
-  // Messages
-  for (const m of g.messages) {
-    parts.push(renderMessage(m));
-  }
-
-  // Self-calls
-  for (const s of g.selfCalls) {
-    parts.push(renderSelfCall(s));
-  }
-
-  // Creation arrows (dashed line to newly created participant)
-  for (const c of g.creations) {
-    parts.push(renderCreation(c));
-  }
-
-  // Returns (dashed lines)
-  for (const r of g.returns) {
-    parts.push(renderReturn(r));
-  }
-
-  // Fragments (on top of occurrences, below dividers/comments)
-  for (const f of g.fragments) {
-    parts.push(renderFragment(f));
-  }
-
-  // Dividers (full-width lines with labels)
-  for (const d of g.dividers) {
-    parts.push(renderDivider(d));
-  }
-
-  // Comments (inline text above statements)
-  for (const c of g.comments) {
-    parts.push(renderComment(c));
-  }
+  // Paint order: groups and lifelines at the back; created participants
+  // after occurrences so their box covers the bar; fragments, dividers and
+  // comments on top.
+  const created = new Set(g.creations.map((c) => c.participant.name));
+  const parts = [
+    ...g.groups.map(renderGroup),
+    ...g.lifelines.map(renderLifeline),
+    ...g.participants
+      .filter((p) => !created.has(p.name))
+      .map(renderParticipant),
+    ...g.occurrences.map(renderOccurrence),
+    ...g.participants.filter((p) => created.has(p.name)).map(renderParticipant),
+    ...g.messages.map(renderMessage),
+    ...g.selfCalls.map(renderSelfCall),
+    ...g.creations.map(renderCreation),
+    ...g.returns.map(renderReturn),
+    ...g.fragments.map(renderFragment),
+    ...g.dividers.map(renderDivider),
+    ...g.comments.map(renderComment),
+  ];
 
   // Frame: border as two nested rects (matches CSS border-box rendering)
   const r = FRAME_BORDER_RADIUS;
@@ -243,9 +174,10 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   const defs = `<defs>\n  <style>${buildThemeStyles(resolveSvgPalette(options))}</style>\n</defs>`;
   const frame = `${frameSvg}\n${headerLineSvg}\n${titleSvg}`;
   const content = `<g transform="translate(${contentLeftMargin}, ${headerLineY})">\n${parts.join("\n")}\n</g>`;
-  const backing = options?.backingColor !== undefined
-    ? `<rect class="export-backing" x="0" y="0" width="${viewWidth}" height="${viewHeight}" style="fill: ${normaliseBackingColor(options.backingColor)} !important"/>`
-    : "";
+  const backing =
+    options?.backingColor !== undefined
+      ? `<rect class="export-backing" x="0" y="0" width="${viewWidth}" height="${viewHeight}" style="fill: ${normaliseBackingColor(options.backingColor)} !important"/>`
+      : "";
   const background =
     surface.backgroundColor !== "transparent"
       ? `<rect class="canvas-background" x="0" y="0" width="${viewWidth}" height="${viewHeight}" fill="${surface.backgroundColor}"/>`

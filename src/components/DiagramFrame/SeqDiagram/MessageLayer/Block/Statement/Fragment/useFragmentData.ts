@@ -1,7 +1,6 @@
+import type { Coordinates } from "@/positioning/Coordinates";
+import { contextFrame } from "@/positioning/ContextFrame";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
-import FrameBuilder from "@/parser/FrameBuilder";
-import FrameBorder from "@/positioning/FrameBorder";
-import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import {
   coordinatesAtom,
   enableNumberingAtom,
@@ -23,50 +22,34 @@ import { createStore, useAtomValue, useStore } from "jotai";
 
 type Store = ReturnType<typeof createStore>;
 
-const getLeftParticipant = (store: Store, context: any) => {
-  const allParticipants = store.get(coordinatesAtom).orderedParticipantNames();
-  const localParticipants = getLocalParticipantNames(context);
-  return allParticipants.find((p) => localParticipants.includes(p));
-};
-
-const getBorder = (store: Store, context: any) => {
-  const allParticipants = store.get(coordinatesAtom).orderedParticipantNames();
-  const frameBuilder = new FrameBuilder(allParticipants);
-  const frame = frameBuilder.getFrame(context);
-  return FrameBorder(frame);
-};
-
-export const getOffsetX = (store: Store, context: any, origin: string) => {
-  const coordinates = store.get(coordinatesAtom);
-  const leftParticipant = getLeftParticipant(store, context) || "";
-  const halfLeftParticipant = coordinates.half(leftParticipant);
-
-  // If leftParticipant and origin are the same, no additional offset needed
-  if (leftParticipant === origin || !origin) {
-    return getBorder(store, context).left + halfLeftParticipant;
-  }
-
-  // Calculate the depth/layers for the origin participant to account for occurrence bar offset
-  const originLayers = depthOnParticipant(context, origin);
-
-  // Create anchors for both participants to calculate accurate distance
-  const anchor2Origin = new Anchor2(
+function offsetFromOrigin(
+  coordinates: Coordinates,
+  context: any,
+  origin: string,
+  frame: ReturnType<typeof contextFrame>,
+) {
+  const padding = frame.border.left + frame.halfLeft;
+  if (!origin || origin === frame.left) return padding;
+  const anchor = new Anchor2(
     centerOf(coordinates, origin),
-    originLayers,
+    depthOnParticipant(context, origin),
   );
-  const anchor2LeftParticipant = new Anchor2(
-    centerOf(coordinates, leftParticipant),
-    0,
-  );
-
-  // Calculate the offset from the left participant to the origin, accounting for occurrence bar layers
-  const distanceWithLayers =
-    anchor2LeftParticipant.centerToCenter(anchor2Origin);
-
   return (
-    distanceWithLayers + getBorder(store, context).left + halfLeftParticipant
+    new Anchor2(centerOf(coordinates, frame.left), 0).centerToCenter(anchor) +
+    padding
   );
-};
+}
+
+export function getOffsetX(store: Store, context: any, origin: string) {
+  const coordinates = store.get(coordinatesAtom);
+  return offsetFromOrigin(
+    coordinates,
+    context,
+    origin,
+    contextFrame(context, coordinates),
+  );
+}
+
 export const useFragmentData = (
   context: any,
   origin: string,
@@ -110,24 +93,14 @@ export const useFragmentData = (
     setCollapsed(false);
   }, [identityKey]);
 
-  const allParticipants = coordinates.orderedParticipantNames();
-  const localParticipants = getLocalParticipantNames(context);
-  const leftParticipant =
-    allParticipants.find((p) => localParticipants.includes(p)) || "";
-
-  const frameBuilder = new FrameBuilder(allParticipants);
-  const frame = frameBuilder.getFrame(context);
-  const border = FrameBorder(frame);
-
-  // Calculate offset using the updated function that accounts for occurrence bar layers
-  const offsetX = getOffsetX(store, context, origin);
-  const halfLeftParticipant = coordinates.half(leftParticipant);
-  const paddingLeft = getBorder(store, context).left + halfLeftParticipant;
+  const frame = contextFrame(context, coordinates);
+  const offsetX = offsetFromOrigin(coordinates, context, origin, frame);
+  const paddingLeft = frame.border.left + frame.halfLeft;
 
   const fragmentStyle = {
     // +1px for the border of the fragment
     transform: "translateX(" + (offsetX + 1) * -1 + "px)",
-    width: TotalWidth(context, coordinates) + "px",
+    width: TotalWidth(context, coordinates, frame) + "px",
     minWidth: headerMinWidth + "px",
   };
 
@@ -137,8 +110,8 @@ export const useFragmentData = (
     offsetX,
     paddingLeft,
     fragmentStyle,
-    border,
-    halfLeftParticipant,
-    leftParticipant,
+    border: frame.border,
+    halfLeftParticipant: frame.halfLeft,
+    leftParticipant: frame.left,
   };
 };

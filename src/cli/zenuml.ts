@@ -1,30 +1,15 @@
 #!/usr/bin/env bun
-/**
- * ZenUML CLI — renders ZenUML DSL text to SVG or PNG.
- *
- * Usage:
- *   zenuml -i diagram.zenuml              # writes diagram.svg
- *   zenuml -i diagram.zenuml -o out.svg   # writes out.svg
- *   zenuml -i diagram.zenuml -o out.png   # writes out.png (auto-detects format)
- *   zenuml -i diagram.zenuml -e png       # writes diagram.png
- *   zenuml -i - -o -                      # stdin → stdout
- *   cat diagram.zenuml | zenuml -i - -o - # pipe mode
- *   zenuml --check -i diagram.zenuml      # validate syntax (exit 0 = valid)
- *   zenuml --parse -i diagram.zenuml      # output AST as JSON
- */
 import { setCanvasContext } from "@/positioning/WidthProviderFunc";
 import {
   IBM_PLEX_SANS_400_WOFF2_BASE64,
   IBM_PLEX_SANS_FAMILY,
 } from "@/svg/fonts/ibmPlexSans";
-import Parser from "@/parser/index";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseArgs, loadConfigFile } from "./args";
+import { fail, parseArgs, loadConfigFile } from "./args";
 import { serializeParseTree } from "./astSerializer";
-import { checkOne } from "./check";
-import type { FileCheckResult } from "./check";
-import { expandInputs, isDirectory, readCode } from "./inputs";
+import { checkOne, parseInput, printErrors } from "./check";
+import { expandInputs, isDirectory } from "./inputs";
 import { extractZenumlBlocks } from "./markdown";
 import { closeBrowser } from "./png";
 import { renderMarkdownFile, renderOneFile } from "./render";
@@ -35,14 +20,7 @@ export { extractZenumlBlocks, startWatchMode };
 export type { ZenumlBlock } from "./markdown";
 export type { WatchHandle } from "./watch";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 function readVersion(): string {
-  // Walk up from this file to find package.json at the project root.
-  // In development the file lives at src/cli/zenuml.ts, so ../../package.json.
-  // We use import.meta.dir which Bun resolves at runtime.
   const pkgPath = resolve(import.meta.dir, "../../package.json");
   try {
     const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
@@ -108,276 +86,145 @@ To use an existing Chrome/Chromium binary:
   process.stdout.write(help);
 }
 
-// ---------------------------------------------------------------------------
-// Main
-// ---------------------------------------------------------------------------
+const markdown = /\.(?:md|markdown)$/i;
+
+async function inspect(
+  args: ReturnType<typeof parseArgs>,
+  inputs: string[],
+): Promise<never> {
+  if (!args.check) {
+    if (inputs.length > 1) fail("--parse supports only a single input file.");
+    const result = await parseInput(inputs[0]);
+    if (result.kind === "read-failed") fail(result.message);
+    if (result.errors.length) {
+      printErrors(result.errors);
+      process.exit(1);
+    }
+    process.stdout.write(
+      JSON.stringify(serializeParseTree(result.tree), null, 2) + "\n",
+    );
+    process.exit(0);
+  }
+
+  const results: Awaited<ReturnType<typeof checkOne>>[] = [];
+  for (const input of inputs) results.push(await checkOne(input));
+  if (args.json) process.stdout.write(JSON.stringify(results, null, 2) + "\n");
+  else
+    for (const { file, errors } of results) {
+      if (!errors.length) continue;
+      if (inputs.length > 1) process.stderr.write(file + ":\n");
+      printErrors(errors, inputs.length > 1 ? "  " : "");
+    }
+  process.exit(results.some((r) => !r.pass) ? 1 : 0);
+}
+
+async function renderBatch(
+  inputs: string[],
+  render: (input: string) => Promise<void>,
+  progress: boolean,
+  markdownMode: boolean,
+) {
+  let errors = 0;
+  for (const input of inputs) {
+    if (progress && !markdownMode) {
+      process.stderr.write(
+        `Rendering ${input === "-" ? "<stdin>" : input}...\n`,
+      );
+    }
+    try {
+      await render(input);
+    } catch (error) {
+      errors++;
+      const prefix = markdownMode ? "Error: " : `Error: ${input}: `;
+      process.stderr.write(prefix + (error as Error).message + "\n");
+    }
+  }
+  if (progress && inputs.length > 1) {
+    process.stderr.write(
+      `Rendered ${inputs.length - errors} files (${errors} errors)\n`,
+    );
+  }
+  if (errors || markdownMode) process.exit(errors ? 1 : 0);
+}
 
 async function main(): Promise<void> {
-  // Inject @napi-rs/canvas context for accurate text measurement in renderToSvg.
-  // Without this, WidthProviderOnCanvas falls back to character estimates which
-  // produces incorrect layout (wrong participant spacing and message positioning).
+  // The measured font must be registered before creating the canvas context.
   if (!globalThis.OffscreenCanvas && typeof document === "undefined") {
     try {
       const { createCanvas, GlobalFonts } = await import("@napi-rs/canvas");
-      // Register before creating the context: a context resolves its fonts
-      // when it is created, so a later registration is not picked up.
       GlobalFonts.register(
         Buffer.from(IBM_PLEX_SANS_400_WOFF2_BASE64, "base64"),
         IBM_PLEX_SANS_FAMILY,
       );
       setCanvasContext(createCanvas(1, 1).getContext("2d") as any);
     } catch {
-      // If @napi-rs/canvas is unavailable, fall back to character estimates
+      // Canvas is optional. The SVG renderer falls back to character estimates.
     }
   }
 
-  // Skip the first two entries (bun executable + script path).
-  const rawArgs = process.argv.slice(2);
-  const args = parseArgs(rawArgs);
-
-  // --help
+  const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     printHelp();
     process.exit(0);
   }
-
-  // --version
   if (args.version) {
     process.stdout.write(readVersion() + "\n");
     process.exit(0);
   }
+  if (!args.inputs.length) fail("-i/--input is required. Use -h for help.");
 
-  // Require input
-  if (args.inputs.length === 0) {
-    process.stderr.write("Error: -i/--input is required. Use -h for help.\n");
-    process.exit(1);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Glob expansion
-  // ---------------------------------------------------------------------------
-  let expandedInputs: string[];
+  let inputs: string[];
   try {
-    expandedInputs = expandInputs(args.inputs);
-  } catch (err: any) {
-    process.stderr.write(`Error: ${err.message}\n`);
-    process.exit(1);
+    inputs = expandInputs(args.inputs);
+  } catch (error) {
+    fail((error as Error).message);
   }
-
-  // ---------------------------------------------------------------------------
-  // --watch incompatibility checks
-  // ---------------------------------------------------------------------------
   if (args.watch) {
-    if (args.check) {
-      process.stderr.write("Error: --watch is incompatible with --check.\n");
-      process.exit(1);
-    }
-    if (args.parse) {
-      process.stderr.write("Error: --watch is incompatible with --parse.\n");
-      process.exit(1);
-    }
-    if (expandedInputs.includes("-")) {
-      process.stderr.write(
-        "Error: --watch is incompatible with stdin input.\n",
-      );
-      process.exit(1);
-    }
+    const conflict = args.check
+      ? "--check"
+      : args.parse
+        ? "--parse"
+        : inputs.includes("-")
+          ? "stdin input"
+          : "";
+    if (conflict) fail(`--watch is incompatible with ${conflict}.`);
   }
+  if (args.check || args.parse) return inspect(args, inputs);
 
-  // ---------------------------------------------------------------------------
-  // --check mode: validate syntax without rendering
-  // ---------------------------------------------------------------------------
-  if (args.check) {
-    const results: FileCheckResult[] = [];
-    for (const input of expandedInputs) {
-      results.push(await checkOne(input));
-    }
-
-    if (args.json) {
-      // Machine-readable JSON output to stdout
-      process.stdout.write(JSON.stringify(results, null, 2) + "\n");
-    } else {
-      // Human-readable output to stderr
-      for (const r of results) {
-        if (!r.pass) {
-          if (expandedInputs.length > 1) {
-            process.stderr.write(`${r.file}:\n`);
-          }
-          for (const e of r.errors) {
-            const prefix = expandedInputs.length > 1 ? "  " : "";
-            process.stderr.write(
-              `${prefix}line ${e.line}, col ${e.column}: ${e.msg}\n`,
-            );
-          }
-        }
-      }
-    }
-
-    const anyFailed = results.some((r) => !r.pass);
-    process.exit(anyFailed ? 1 : 0);
-  }
-
-  // ---------------------------------------------------------------------------
-  // --parse mode: output AST as JSON (single input only)
-  // ---------------------------------------------------------------------------
-  if (args.parse) {
-    if (expandedInputs.length > 1) {
-      process.stderr.write(
-        "Error: --parse supports only a single input file.\n",
-      );
-      process.exit(1);
-    }
-    const input = expandedInputs[0];
-    let code: string;
-    try {
-      code = await readCode(input);
-    } catch (err: any) {
-      process.stderr.write(`Error: ${err.message}\n`);
-      process.exit(1);
-    }
-
-    // Clear accumulated errors before parsing
-    Parser.ErrorDetails.length = 0;
-
-    const tree = Parser.RootContext(code);
-
-    if (Parser.ErrorDetails.length > 0) {
-      for (const e of Parser.ErrorDetails) {
-        process.stderr.write(`line ${e.line}, col ${e.column}: ${e.msg}\n`);
-      }
-      process.exit(1);
-    }
-
-    const ast = serializeParseTree(tree);
-    process.stdout.write(JSON.stringify(ast, null, 2) + "\n");
-    process.exit(0);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Config file merging: config file < CLI flags
-  // ---------------------------------------------------------------------------
-  let configScale: number | undefined;
-  let configTheme: string | undefined;
-  let configOutputFormat: string | undefined;
-
-  if (args.configFile) {
-    const cfg = loadConfigFile(args.configFile);
-    if (typeof cfg.scale === "number") configScale = cfg.scale;
-    if (typeof cfg.theme === "string") configTheme = cfg.theme;
-    if (typeof cfg.outputFormat === "string")
-      configOutputFormat = cfg.outputFormat;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Validate: -o as single file + multiple inputs → error
-  // ---------------------------------------------------------------------------
-  const multipleInputs = expandedInputs.length > 1;
+  const cfg = args.configFile ? loadConfigFile(args.configFile) : {};
   if (
-    multipleInputs &&
+    inputs.length > 1 &&
     args.output &&
     args.output !== "-" &&
     !isDirectory(resolve(args.output))
   ) {
-    // -o is a file path (not a directory) with multiple inputs
-    process.stderr.write(
-      "Error: -o must be a directory when multiple input files are provided.\n",
-    );
-    process.exit(1);
+    fail("-o must be a directory when multiple input files are provided.");
   }
-
   const config: RenderConfig = {
-    configScale,
-    configTheme,
-    configOutputFormat,
-    multipleInputs,
+    configScale: typeof cfg.scale === "number" ? cfg.scale : undefined,
+    configTheme: typeof cfg.theme === "string" ? cfg.theme : undefined,
+    configOutputFormat:
+      typeof cfg.outputFormat === "string" ? cfg.outputFormat : undefined,
   };
-
-  // Markdown mode is explicit with --md or inferred from the input extension.
-  const isMdMode =
-    args.md ||
-    expandedInputs.some((f) => f !== "-" && /\.(?:md|markdown)$/i.test(f));
-  if (isMdMode && multipleInputs) {
-    process.stderr.write(
-      "Error: --md mode supports only a single input file.\n",
-    );
-    process.exit(1);
+  const markdownMode =
+    !!args.md || inputs.some((input) => input !== "-" && markdown.test(input));
+  if (markdownMode && inputs.length > 1)
+    fail("--md mode supports only a single input file.");
+  const [first] = inputs;
+  if (args.md && first !== "-" && !markdown.test(first)) {
+    fail(`--md flag requires a .md or .markdown input file, got: ${first}`);
   }
 
-  const inputArg = expandedInputs[0];
-  if (args.md && inputArg !== "-" && !/\.(?:md|markdown)$/i.test(inputArg)) {
-    process.stderr.write(
-      `Error: --md flag requires a .md or .markdown input file, got: ${inputArg}\n`,
-    );
-    process.exit(1);
-  }
-
-  // ---------------------------------------------------------------------------
-  // --watch mode
-  // ---------------------------------------------------------------------------
-  if (args.watch) {
-    const renderForWatch = (input: string) =>
-      isMdMode
-        ? renderMarkdownFile(input, args, config)
-        : renderOneFile(input, args, config);
-    const watchHandle = await startWatchMode(expandedInputs, renderForWatch);
-
-    process.on("SIGINT", () => {
-      watchHandle.shutdown();
-      process.exit(0);
-    });
-
-    // Keep the process alive (watch mode runs indefinitely)
-    await new Promise<void>(() => {});
-    return;
-  }
-
-  if (isMdMode) {
-    try {
-      await renderMarkdownFile(inputArg, args, config);
-      process.exit(0);
-    } catch (err: any) {
-      process.stderr.write(`Error: ${err.message}\n`);
-      process.exit(1);
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Render mode — iterate all expanded inputs
-  // ---------------------------------------------------------------------------
-  let rendered = 0;
-  let errors = 0;
-
-  for (const inputArg of expandedInputs) {
-    // Progress reporting
-    if (!args.quiet) {
-      const displayName = inputArg === "-" ? "<stdin>" : inputArg;
-      process.stderr.write(`Rendering ${displayName}...\n`);
-    }
-
-    try {
-      await renderOneFile(inputArg, args, {
-        configScale,
-        configTheme,
-        configOutputFormat,
-        multipleInputs,
-      });
-      rendered++;
-    } catch (err: any) {
-      errors++;
-      process.stderr.write(`Error: ${inputArg}: ${err.message}\n`);
-    }
-  }
-
-  // Summary line
-  if (!args.quiet && expandedInputs.length > 1) {
-    process.stderr.write(`Rendered ${rendered} files (${errors} errors)\n`);
-  }
-
-  if (errors > 0) {
-    process.exit(1);
-  }
+  const render = (input: string) =>
+    (markdownMode ? renderMarkdownFile : renderOneFile)(input, args, config);
+  if (!args.watch)
+    return renderBatch(inputs, render, !args.quiet, markdownMode);
+  const { shutdown } = await startWatchMode(inputs, render);
+  process.on("SIGINT", () => {
+    shutdown();
+    process.exit(0);
+  });
+  await new Promise<void>(() => {});
 }
 
-if (import.meta.main) {
-  main().finally(() => closeBrowser());
-}
+if (import.meta.main) main().finally(closeBrowser);

@@ -1,17 +1,15 @@
+import { useRequestInlineEdit } from "@/store/interaction/useCan";
 import { useCommitCode } from "@/store/useCommitCode";
-import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import { cn } from "@/utils";
 import { usePopoverPresence } from "@/components/common/usePopoverPresence";
 import {
   codeAtom,
   coordinatesAtom,
+  beginMessageDragAtom,
   createMessageDragAtom,
   diagramElementAtom,
   enableDividerInsertionAtom,
-  pendingEditableRangeAtom,
-  rootContextAtom,
-  selectedAtom,
-  selectedMessageAtom,
+  insertableParticipantsAtom,
 } from "@/store/Store";
 import { centerOf } from "./Block/Statement/utils";
 import { useCan, useTextEditing } from "@/store/interaction/useCan";
@@ -28,20 +26,25 @@ import {
   FIRST_GAP_CLEARANCE,
   gapHandlesShownAtom,
 } from "./gapHandleAtoms";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 const GAP_HEIGHT_EMPTY = 48;
 const HANDLE_SIZE = 12;
 const HOVER_ZONE_HEIGHT = 16;
 const GAP_OFFSET_UP = 5;
 const TOOLTIP_DELAY = 350;
+
+/** A dark tooltip above a point, clamped 90 px inside its container. */
+export const tooltipClass =
+  "absolute -translate-x-1/2 -translate-y-full rounded-zu-sm bg-gray-900 px-2 py-1 text-[11px] leading-4 text-white shadow-zu-sm pointer-events-none";
+export const tooltipStyle = {
+  width: "max-content",
+  maxWidth: "min(180px, calc(100% - 16px))",
+  whiteSpace: "normal",
+  overflowWrap: "anywhere",
+} as const;
+export const clampTip = (x: number, width: number) =>
+  Math.max(90, Math.min(x, width - 90));
 
 export const GapHandleZone = (props: {
   insertIndex: number;
@@ -51,33 +54,25 @@ export const GapHandleZone = (props: {
   isFirstRootGap?: boolean;
 }) => {
   const dividerInsertionEnabled = useAtomValue(enableDividerInsertionAtom);
-  // Mode and text editing are part of the policy; the embedder flags above
-  // stay here because createMessage spans two of them.
+  // Mode and text editing are part of the policy; the embedder flags stay
+  // here because createMessage spans two of them.
   const canCreate = useCan("createMessage");
   // The handle and its tooltip are hover affordances: only idle shows them.
   const canHover = useCan("hoverAffordance");
   // While a label editor is active the zone steps out of its way: the zone
   // overlaps the rows next to the gap.
   const textEditing = useTextEditing();
-  const rootContext = useAtomValue(rootContextAtom);
   const coordinates = useAtomValue(coordinatesAtom);
   const diagramElement = useAtomValue(diagramElementAtom);
   const dragState = useAtomValue(createMessageDragAtom);
-  const setCreateDrag = useSetAtom(createMessageDragAtom);
-  const setSelectedMessage = useSetAtom(selectedMessageAtom);
-  const setSelectedParticipants = useSetAtom(selectedAtom);
-
+  const beginDrag = useSetAtom(beginMessageDragAtom);
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
-  const setPendingEditableRange = useSetAtom(pendingEditableRangeAtom);
+  const requestInlineEdit = useRequestInlineEdit();
 
   const [hovered, setHovered] = useState(false);
-  const [activeParticipant, setActiveParticipant] = useState<string | null>(
-    null,
-  );
-  const [tooltipParticipant, setTooltipParticipant] = useState<string | null>(
-    null,
-  );
+  const [active, setActive] = useState<string | null>(null);
+  const [tooltip, setTooltip] = useState<string | null>(null);
   // The insert menu's open state is the diagram's interaction state (ADR
   // 0002, P2): at most one gap menu is open, and while it is, the policy
   // blocks every other affordance. The menu's own item is not gated.
@@ -91,27 +86,28 @@ export const GapHandleZone = (props: {
     [exitMenu, menuId],
   );
   const [menuX, setMenuX] = useState(0);
-  const activeParticipantRef = useRef<string | null>(null);
+  const activeRef = useRef<string | null>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
   const menuItemRef = useRef<HTMLButtonElement>(null);
-  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const tooltipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const tooltipTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const clearTimers = () => {
+    clearTimeout(hideTimer.current);
+    clearTimeout(tooltipTimer.current);
+  };
+  const hide = () => {
+    setHovered(false);
+    activeRef.current = null;
+    setActive(null);
+  };
 
-  useEffect(() => {
-    return () => {
-      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-      if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
-    };
-  }, []);
+  useEffect(() => clearTimers, []);
 
   useEffect(() => {
     if (canCreate) return;
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
-    setHovered(false);
-    setActiveParticipant(null);
-    activeParticipantRef.current = null;
-    setTooltipParticipant(null);
+    clearTimers();
+    hide();
+    setTooltip(null);
   }, [canCreate]);
 
   // Close this gap's menu when the zone unmounts.
@@ -123,10 +119,7 @@ export const GapHandleZone = (props: {
     if (menuOpen) menuItemRef.current?.focus();
   }, [menuOpen]);
 
-  const participants = useMemo(
-    () => OrderedParticipants(rootContext).filter((p) => p.name !== _STARTER_),
-    [rootContext],
-  );
+  const participants = useAtomValue(insertableParticipantsAtom);
   const configuredMessageCreation = useAtomValue(configuredMessageCreationAtom);
   const gapHandlesShown = useAtomValue(gapHandlesShownAtom);
   const canCreateMessage = canCreate && configuredMessageCreation;
@@ -136,13 +129,8 @@ export const GapHandleZone = (props: {
   const canUseMenuItem = menuOpen && dividerInsertionEnabled;
   // P2: the menu stays mounted for its 120 ms exit animation.
   const menuPresence = usePopoverPresence(canUseMenuItem);
-  // Gate B (ADR 0002, P3): a press on the zone creates a message or opens
-  // the divider menu. While this zone's menu is open the zone is the menu's
-  // active surface, so a press inside it does not close the menu.
-  const zoneCapProps = {
-    "data-cap": "createMessage",
-    "data-interaction-surface": menuOpen ? "gapMenu" : undefined,
-  };
+
+  if (!gapHandlesShown) return null;
 
   const updateNearest = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!canCreateMessage || !canHover) return;
@@ -151,246 +139,200 @@ export const GapHandleZone = (props: {
       event.clientX,
       event.clientY,
     );
-    const nearest = participants.reduce<string | null>((best, participant) => {
-      if (!best) return participant.name;
-      return Math.abs(x - centerOf(coordinates, participant.name)) <
-        Math.abs(x - centerOf(coordinates, best))
-        ? participant.name
-        : best;
-    }, null);
-    if (nearest === activeParticipantRef.current) return;
-    activeParticipantRef.current = nearest;
-    setActiveParticipant(nearest);
-    setTooltipParticipant(null);
-    if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
-    if (nearest) {
-      tooltipTimerRef.current = setTimeout(
-        () => setTooltipParticipant(nearest),
+    const distance = (name: string) =>
+      Math.abs(x - centerOf(coordinates, name));
+    const nearest = participants.reduce<string | null>(
+      (best, { name }) =>
+        !best || distance(name) < distance(best) ? name : best,
+      null,
+    );
+    if (nearest === activeRef.current) return;
+    activeRef.current = nearest;
+    setActive(nearest);
+    setTooltip(null);
+    clearTimeout(tooltipTimer.current);
+    if (nearest)
+      tooltipTimer.current = setTimeout(
+        () => setTooltip(nearest),
         TOOLTIP_DELAY,
       );
-    }
   };
-
-  const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (hideTimerRef.current) {
-      clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = null;
-    }
-    if (canCreate && canHover) {
-      setHovered(true);
-      updateNearest(event);
-    }
-  };
-
-  const handlePointerLeave = useCallback(() => {
-    if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
-    setTooltipParticipant(null);
-    if (dragState) {
-      setHovered(false);
-      activeParticipantRef.current = null;
-      setActiveParticipant(null);
-    } else {
-      hideTimerRef.current = setTimeout(() => {
-        setHovered(false);
-        activeParticipantRef.current = null;
-        setActiveParticipant(null);
-        hideTimerRef.current = null;
-      }, 80);
-    }
-  }, [dragState]);
-
-  const paddingLeft = centerOf(coordinates, props.origin) + 1;
-
-  const insertDivider = useCallback(
-    (event: React.MouseEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!canUseMenuItem) return;
-      const result = insertDividerInDsl({
-        code,
-        blockContext: props.blockContext,
-        insertIndex: props.insertIndex,
-      });
-      commitCode(result.code, { action: "divider_inserted" });
-      setPendingEditableRange({
-        start: result.labelPosition[0],
-        end: result.labelPosition[1],
-        token: Date.now(),
-      });
-    },
-    [
-      code,
-      canUseMenuItem,
-      props.blockContext,
-      props.insertIndex,
-      commitCode,
-      setPendingEditableRange,
-    ],
-  );
-
-  if (!gapHandlesShown) {
-    return null;
-  }
-
-  const startDrag = (participantName: string, event: React.PointerEvent) => {
-    if (event.button !== 0 || !canCreateMessage) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!diagramElement) return;
-
-    const buttonEl = event.currentTarget as HTMLElement;
-    const { centerX: sourceX, centerY: sourceY } = rectToLocal(
-      diagramElement,
-      buttonEl.getBoundingClientRect(),
-    );
-
-    setSelectedMessage(null);
-    setSelectedParticipants([]);
-    setCreateDrag({
-      source: participantName,
-      sourceX,
-      sourceY,
-      pointerX: sourceX,
-      pointerY: sourceY,
-      hoverTarget: null,
-      insertIndex: props.insertIndex,
-      blockContext: props.blockContext,
-    });
-  };
-
-  const showHandle =
-    hovered && activeParticipant && canCreateMessage && canHover;
-  const tooltipX = activeParticipant
-    ? Math.max(
-        90,
-        Math.min(
-          centerOf(coordinates, activeParticipant),
-          (zoneRef.current?.offsetWidth ?? 300) - 90,
-        ),
-      )
-    : 0;
 
   const openMenu = (clientX: number, currentTarget: HTMLDivElement) => {
-    if (!canInsertDivider) return;
     const { x } = clientToLocal(currentTarget, clientX, 0);
     setMenuX(Math.max(0, Math.min(x, currentTarget.offsetWidth - 140)));
     enterMenu({ kind: "gapMenu", id: menuId });
   };
 
-  const handleContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (!canInsertDivider) return;
-    event.preventDefault();
-    event.stopPropagation();
-    openMenu(event.clientX, event.currentTarget);
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (menuOpen && event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      closeMenu();
-      zoneRef.current?.focus();
-    } else if (
-      canInsertDivider &&
-      (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))
-    ) {
-      event.preventDefault();
-      event.stopPropagation();
-      openMenu(
-        event.currentTarget.getBoundingClientRect().left + 20,
-        event.currentTarget,
-      );
-    }
-  };
-
+  const showHandle = hovered && active && canCreateMessage && canHover;
   // P4: the 12 px circle is painted; before: on the handle stretches the
   // pointer target to 24 x 24. It is a descendant of the hover zone, so the
   // zone stays hovered while the pointer is on it.
-  function renderHandles() {
-    return (
-      <>
-        {showHandle && (
+  const handles = (
+    <>
+      {showHandle && (
+        <button
+          type="button"
+          className="zu-press zu-press-offset absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full before:absolute before:-inset-[7px] before:content-[''] border border-slate-500 bg-white text-slate-700 flex items-center justify-center cursor-crosshair hover:border-slate-700 hover:shadow-zu-sm focus-visible:outline-none focus-visible:shadow-zu-focus"
+          style={{
+            width: HANDLE_SIZE,
+            height: HANDLE_SIZE,
+            left: `${centerOf(coordinates, active)}px`,
+            zIndex: 50,
+            pointerEvents: "auto",
+          }}
+          data-testid={`message-create-handle-${props.insertIndex}-${active}`}
+          aria-label={`Drag to create a message from ${active}`}
+          onPointerDown={(event) => {
+            if (event.button !== 0 || !canCreateMessage) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!diagramElement) return;
+            const { centerX, centerY } = rectToLocal(
+              diagramElement,
+              event.currentTarget.getBoundingClientRect(),
+            );
+            beginDrag({
+              source: active,
+              sourceX: centerX,
+              sourceY: centerY,
+              insertIndex: props.insertIndex,
+              blockContext: props.blockContext,
+            });
+          }}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        >
+          <svg
+            width="8"
+            height="8"
+            viewBox="0 0 10 10"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M2 5H8 M5 2V8"
+              stroke="currentColor"
+              strokeWidth="1"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+        </button>
+      )}
+      {showHandle && tooltip === active && (
+        <div
+          className={cn("zu-fade-enter", tooltipClass)}
+          style={{
+            left: `${clampTip(
+              centerOf(coordinates, active),
+              zoneRef.current?.offsetWidth ?? 300,
+            )}px`,
+            top: props.isFirstRootGap ? -46 : -8,
+            zIndex: 60,
+            ...tooltipStyle,
+          }}
+          data-testid={`message-create-tooltip-${props.insertIndex}`}
+        >
+          Drag from {active} to a participant
+        </div>
+      )}
+      {menuPresence.mounted && (
+        <div
+          ref={menuPresence.ref}
+          role="menu"
+          data-testid={`gap-insert-menu-${props.insertIndex}`}
+          className={cn(
+            "absolute top-full mt-1 min-w-[140px] rounded-zu-lg border border-slate-200 bg-white p-1 shadow-zu-pop",
+            menuPresence.className,
+          )}
+          style={{ left: menuX, zIndex: 60, pointerEvents: "auto" }}
+        >
           <button
+            ref={menuItemRef}
             type="button"
-            className="zu-press zu-press-offset absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full before:absolute before:-inset-[7px] before:content-[''] border border-slate-500 bg-white text-slate-700 flex items-center justify-center cursor-crosshair hover:border-slate-700 hover:shadow-zu-sm focus-visible:outline-none focus-visible:shadow-zu-focus"
-            style={{
-              width: HANDLE_SIZE,
-              height: HANDLE_SIZE,
-              left: `${centerOf(coordinates, activeParticipant)}px`,
-              zIndex: 50,
-              pointerEvents: "auto",
-            }}
-            data-testid={`message-create-handle-${props.insertIndex}-${activeParticipant}`}
-            aria-label={`Drag to create a message from ${activeParticipant}`}
-            onPointerDown={(event) => startDrag(activeParticipant, event)}
+            role="menuitem"
+            data-testid={`divider-insert-${props.insertIndex}`}
+            className="zu-press block w-full rounded-zu-md px-2 py-1 text-left text-xs text-slate-800 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none focus:shadow-zu-focus"
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
+              if (canUseMenuItem) {
+                const result = insertDividerInDsl({
+                  code,
+                  blockContext: props.blockContext,
+                  insertIndex: props.insertIndex,
+                });
+                commitCode(result.code, { action: "divider_inserted" });
+                requestInlineEdit(...result.labelPosition);
+              }
+              closeMenu();
             }}
           >
-            <svg
-              width="8"
-              height="8"
-              viewBox="0 0 10 10"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M2 5H8 M5 2V8"
-                stroke="currentColor"
-                strokeWidth="1"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </svg>
+            Insert divider
           </button>
-        )}
-        {showHandle && tooltipParticipant === activeParticipant && (
-          <div
-            className="zu-fade-enter absolute -translate-x-1/2 -translate-y-full rounded-zu-sm bg-gray-900 px-2 py-1 text-[11px] leading-4 text-white shadow-zu-sm pointer-events-none"
-            style={{
-              left: `${tooltipX}px`,
-              top: props.isFirstRootGap ? -46 : -8,
-              zIndex: 60,
-              width: "max-content",
-              maxWidth: "min(180px, calc(100% - 16px))",
-              whiteSpace: "normal",
-              overflowWrap: "anywhere",
-            }}
-            data-testid={`message-create-tooltip-${props.insertIndex}`}
-          >
-            Drag from {activeParticipant} to a participant
-          </div>
-        )}
-        {menuPresence.mounted && (
-          <div
-            ref={menuPresence.ref}
-            role="menu"
-            data-testid={`gap-insert-menu-${props.insertIndex}`}
-            className={cn(
-              "absolute top-full mt-1 min-w-[140px] rounded-zu-lg border border-slate-200 bg-white p-1 shadow-zu-pop",
-              menuPresence.className,
-            )}
-            style={{ left: menuX, zIndex: 60, pointerEvents: "auto" }}
-          >
-            <button
-              ref={menuItemRef}
-              type="button"
-              role="menuitem"
-              data-testid={`divider-insert-${props.insertIndex}`}
-              className="zu-press block w-full rounded-zu-md px-2 py-1 text-left text-xs text-slate-800 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none focus:shadow-zu-focus"
-              onClick={(event) => {
-                insertDivider(event);
-                closeMenu();
-              }}
-            >
-              Insert divider
-            </button>
-          </div>
-        )}
-      </>
-    );
-  }
+        </div>
+      )}
+    </>
+  );
+
+  const paddingLeft = centerOf(coordinates, props.origin) + 1;
+  // ADR 0002: the zone remains the menu's active surface while it is open.
+  const hoverZoneProps = {
+    ref: zoneRef,
+    "data-cap": "createMessage",
+    "data-interaction-surface": menuOpen ? "gapMenu" : undefined,
+    ...(!props.isEmpty && { className: "absolute left-0 right-0" }),
+    onPointerEnter: (event: React.PointerEvent<HTMLDivElement>) => {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = undefined;
+      if (canCreate && canHover) {
+        setHovered(true);
+        updateNearest(event);
+      }
+    },
+    onPointerMove: updateNearest,
+    onPointerLeave: () => {
+      clearTimeout(tooltipTimer.current);
+      setTooltip(null);
+      if (dragState) hide();
+      else hideTimer.current = setTimeout(hide, 80);
+    },
+    onContextMenu: (event: React.MouseEvent<HTMLDivElement>) => {
+      if (!canInsertDivider) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openMenu(event.clientX, event.currentTarget);
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (menuOpen && event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu();
+        zoneRef.current?.focus();
+      } else if (
+        canInsertDivider &&
+        (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        openMenu(
+          event.currentTarget.getBoundingClientRect().left + 20,
+          event.currentTarget,
+        );
+      }
+    },
+    tabIndex: canInsertDivider || menuOpen ? 0 : undefined,
+    "aria-label":
+      canInsertDivider || menuOpen ? "Insertion options" : undefined,
+  };
+  const zoneWidth = {
+    marginLeft: `-${paddingLeft}px`,
+    width: `calc(100% + ${paddingLeft}px)`,
+  };
+  const gapId = `message-gap-${props.insertIndex}`;
 
   if (props.isEmpty) {
     return (
@@ -398,24 +340,13 @@ export const GapHandleZone = (props: {
         className="relative flex items-center"
         style={{
           height: GAP_HEIGHT_EMPTY,
-          marginLeft: `-${paddingLeft}px`,
-          width: `calc(100% + ${paddingLeft}px)`,
+          ...zoneWidth,
           pointerEvents: textEditing ? "none" : undefined,
         }}
-        data-testid={`message-gap-${props.insertIndex}`}
-        ref={zoneRef}
-        {...zoneCapProps}
-        onPointerEnter={handlePointerEnter}
-        onPointerMove={updateNearest}
-        onPointerLeave={handlePointerLeave}
-        onContextMenu={handleContextMenu}
-        onKeyDown={handleKeyDown}
-        tabIndex={canInsertDivider || menuOpen ? 0 : undefined}
-        aria-label={
-          canInsertDivider || menuOpen ? "Insertion options" : undefined
-        }
+        data-testid={gapId}
+        {...hoverZoneProps}
       >
-        {renderHandles()}
+        {handles}
       </div>
     );
   }
@@ -428,19 +359,16 @@ export const GapHandleZone = (props: {
         // This clearance ends at the headers; the hover strip below it uses the
         // first statement's existing top margin.
         height: props.isFirstRootGap ? FIRST_GAP_CLEARANCE : 0,
-        marginLeft: `-${paddingLeft}px`,
-        width: `calc(100% + ${paddingLeft}px)`,
+        ...zoneWidth,
         pointerEvents: "none",
       }}
-      data-testid={`message-gap-${props.insertIndex}`}
+      data-testid={gapId}
     >
       {/* Hover zone tall enough to fully contain the handle buttons (no overflow),
          so pointerLeave never fires when moving between the zone and a button. */}
       <div
         data-testid={`message-gap-hover-${props.insertIndex}`}
-        ref={zoneRef}
-        {...zoneCapProps}
-        className="absolute left-0 right-0"
+        {...hoverZoneProps}
         style={{
           top: props.isFirstRootGap
             ? FIRST_GAP_CLEARANCE
@@ -448,17 +376,8 @@ export const GapHandleZone = (props: {
           height: HOVER_ZONE_HEIGHT,
           pointerEvents: textEditing ? "none" : "auto",
         }}
-        onPointerEnter={handlePointerEnter}
-        onPointerMove={updateNearest}
-        onPointerLeave={handlePointerLeave}
-        onContextMenu={handleContextMenu}
-        onKeyDown={handleKeyDown}
-        tabIndex={canInsertDivider || menuOpen ? 0 : undefined}
-        aria-label={
-          canInsertDivider || menuOpen ? "Insertion options" : undefined
-        }
       >
-        {renderHandles()}
+        {handles}
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { describeMessageEdit } from "@/utils/messageEdit";
 import { cn } from "@/utils";
 import { Message } from "../Message/Message";
 import { Occurrence } from "../Interaction/Occurrence/Occurrence";
@@ -10,7 +11,7 @@ import CommentClass from "@/components/Comment/Comment";
 import { useAtomValue } from "jotai";
 import { cursorAtom, onElementClickAtom } from "@/store/Store";
 import { Comment } from "../Comment/Comment";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useArrow } from "../useArrow";
 import { syncMessageNormalizer } from "@/utils/messageNormalizers";
 import { CreationMessageLabel } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/CreationMessageLabel";
@@ -23,16 +24,13 @@ export const Creation = (props: {
   number?: string;
   className?: string;
 }) => {
-  const messageContainerRef = useRef<HTMLDivElement>(null);
   const cursor = useAtomValue(cursorAtom);
   const onElementClick = useAtomValue(onElementClickAtom);
   const [participantWidth, setParticipantWidth] = useState(0);
   const creation = props.context?.creation();
   const target = creation?.Owner();
   const isCurrent = creation?.isCurrent(cursor);
-  const signature = creation?.creationBody()?.parameters();
-  const [start, stop] = [signature?.start?.start, signature?.stop?.stop];
-
+  const edit = describeMessageEdit("creation", creation);
 
   // The creator is the statement's own origin, not the enclosing block's
   // `origin` prop: a fragment hands its left-most participant to its block,
@@ -88,7 +86,6 @@ export const Creation = (props: {
     >
       {props.comment && <Comment commentObj={props.commentObj} />}
       <div
-        ref={messageContainerRef}
         data-type="creation"
         className={cn(
           "message-container pointer-events-none flex items-center h-10 relative",
@@ -101,8 +98,7 @@ export const Creation = (props: {
             "invocation transform -translate-y-[calc(50%-1px)] pointer-events-auto",
             messageClassNames,
           )}
-          context={creation}
-          selectionRange={[start, stop]}
+          edit={edit}
           rtl={rightToLeft}
           type="creation"
           number={props.number}
@@ -111,7 +107,7 @@ export const Creation = (props: {
         >
           <CreationMessageLabel
             labelText={creation?.ParametersText()}
-            labelPosition={[start, stop]}
+            labelPosition={edit.inlineLabel}
             normalizeText={syncMessageNormalizer}
           />
         </Message>

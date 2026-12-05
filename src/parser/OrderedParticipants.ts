@@ -2,13 +2,16 @@ import ToCollector from "@/parser/ToCollector";
 import { AllMessages } from "@/parser/MessageCollector";
 import { _STARTER_, blankParticipant } from "@/parser/Participants";
 import type { IParticipantModel } from "@/parser/IParticipantModel";
+import type { RuleContext } from "@/parser/semantics";
 
 export { _STARTER_ };
 
 // Pure function of the (immutable) parse tree; consumers only read the models.
 const orderedParticipantsCache = new WeakMap<object, IParticipantModel[]>();
 
-export function OrderedParticipants(rootContext: any): IParticipantModel[] {
+export function OrderedParticipants(
+  rootContext: RuleContext | null | undefined,
+): IParticipantModel[] {
   if (!rootContext) return [];
   const cached = orderedParticipantsCache.get(rootContext);
   if (cached) return cached;

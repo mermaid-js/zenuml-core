@@ -1,5 +1,5 @@
 import { default as sequenceLexer } from "../generated-parser/sequenceLexer";
-import { isEmptyPlan, planHeaderRecovery } from "./headerRecovery";
+import { planHeaderRecovery } from "./headerRecovery";
 
 // Applies the plan from ./headerRecovery to the ANTLR token list: see that file
 // for the reason. The parser and its grammar stay as they are.
@@ -8,6 +8,7 @@ import { isEmptyPlan, planHeaderRecovery } from "./headerRecovery";
 // src/parser/index.ts treats them the same way.
 type Token = any;
 
+// Extended below with its protected lexer fields, which the JS types omit.
 const lexerClass = sequenceLexer as any;
 const EOF = -1;
 
@@ -56,62 +57,23 @@ class RecoveringLexer extends lexerClass {
         null,
       );
     }
-    if (isEmptyPlan(plan)) return tokens;
-
-    const merges = new Map(
-      plan.merges.map(({ first, last }) => [
-        positions[first],
-        { token: this.mergedToken(visible[first], visible[last]), last },
-      ]),
-    );
-    const insertions = new Map(
-      [...plan.insertions].map(([index, kinds]) => [
-        positions[index],
-        kinds.map((kind) => this.emptyTokenAfter(kind, visible[index])),
-      ]),
-    );
-
-    const retypes = new Map(
-      [...plan.retypes].map(([index, kind]) => [
-        positions[index],
-        this.retypedToken(visible[index], kind),
-      ]),
-    );
-
-    const recovered: Token[] = [];
-    for (let position = 0; position < tokens.length; position++) {
-      const merge = merges.get(position);
-      recovered.push(
-        merge ? merge.token : (retypes.get(position) ?? tokens[position]),
-      );
-      if (merge) position = positions[merge.last];
-      recovered.push(...(insertions.get(position) ?? []));
-    }
-    return recovered;
-  }
-
-  private mergedToken(first: Token, last: Token): Token {
-    return this._factory.create(
-      first.source,
-      lexerClass.ID,
-      this._input.getText(first.start, last.stop),
-      0,
-      first.start,
-      last.stop,
-      first.line,
-      first.column,
+    return plan.apply(
+      tokens,
+      (index) => positions[index],
+      (token, kind) => this.emptyTokenAfter(kind, token),
+      (token, kind, last) => this.rewrite(token, kind, last),
     );
   }
 
-  // Same text and source range, another kind (ADR 0007: `return` as `@return`).
-  private retypedToken(token: Token, kind: string): Token {
+  // Retype without changing source spelling; a merge reads the whole range.
+  private rewrite(token: Token, kind?: string, last?: Token): Token {
     return this._factory.create(
       token.source,
-      lexerClass[kind],
-      token.text,
+      last ? lexerClass.ID : lexerClass[kind!],
+      last ? this._input.getText(token.start, last.stop) : token.text,
       token.channel,
       token.start,
-      token.stop,
+      last ? last.stop : token.stop,
       token.line,
       token.column,
     );

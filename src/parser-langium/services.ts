@@ -10,7 +10,7 @@
  *                   Without safeMode, Chevrotain's first-char optimization
  *                   silently DROPS the custom-pattern unicode tokens
  *                   (ID/DIGIT_LEADING_NAME/...), exactly as documented in
- *                   src/parser-langium/lexer/index.ts for Stage 1.
+ *                   test/unit/parity/lexer-parity-langium.spec.ts for Stage 1.
  *  - ValueConverter → identity. The default converter rewrites INT to number,
  *                   strips `^` from ID, etc. — Stage 2 wants the RAW source
  *                   text in the AST, matching ANTLR token text.
@@ -44,7 +44,7 @@ import type {
   TokenizeOptions,
   ValueType,
 } from "langium";
-import { isEmptyPlan, planHeaderRecovery } from "../parser/headerRecovery";
+import { planHeaderRecovery } from "../parser/headerRecovery";
 import {
   ZenUmlGeneratedModule,
   ZenUmlGeneratedSharedModule,
@@ -99,7 +99,7 @@ class ZenLexer extends DefaultLexer {
       })),
       { kind: "EOF", line: 0 },
     ]);
-    if (isEmptyPlan(plan)) return result;
+    if (plan.empty) return result;
 
     const errors = plan.errors.map(({ at, expected }) => {
       const offending = tokens[at];
@@ -112,54 +112,37 @@ class ZenLexer extends DefaultLexer {
       };
     });
 
-    const merges = new Map(plan.merges.map((m) => [m.first, m.last]));
-    const recovered: IToken[] = [];
-    for (let index = 0; index < tokens.length; index++) {
-      const last = merges.get(index);
-      const retype = plan.retypes.get(index);
-      if (last === undefined && retype) {
-        recovered.push(this.retypedToken(retype, tokens[index]));
-      } else if (last === undefined) {
-        recovered.push(tokens[index]);
-      } else {
-        recovered.push(this.mergedToken(text, tokens[index], tokens[last]));
-        index = last;
-      }
-      for (const kind of plan.insertions.get(index) ?? []) {
-        recovered.push(this.emptyTokenAfter(kind, tokens[index]));
-      }
-    }
     return {
       ...result,
-      tokens: recovered,
+      tokens: plan.apply(
+        tokens,
+        (index) => index,
+        (token, kind) => this.emptyTokenAfter(kind, token),
+        (token, kind, last) => this.rewrite(text, token, kind, last),
+      ),
       errors: [...result.errors, ...errors],
     };
   }
 
-  private mergedToken(text: string, first: IToken, last: IToken): IToken {
+  // Retype without changing source spelling; a merge reads the whole range.
+  private rewrite(
+    text: string,
+    token: IToken,
+    kind?: string,
+    last?: IToken,
+  ): IToken {
+    const end = last ?? token;
     return createTokenInstance(
-      (this.definition as Record<string, TokenType>).ID,
-      text.slice(first.startOffset, (last.endOffset ?? 0) + 1),
-      first.startOffset,
-      last.endOffset ?? 0,
-      first.startLine ?? 0,
-      last.endLine ?? 0,
-      first.startColumn ?? 0,
-      last.endColumn ?? 0,
-    );
-  }
-
-  // Same text and source range, another kind (ADR 0007: `return` as `@return`).
-  private retypedToken(kind: string, token: IToken): IToken {
-    return createTokenInstance(
-      (this.definition as Record<string, TokenType>)[kind],
-      token.image,
+      (this.definition as Record<string, TokenType>)[last ? "ID" : kind!],
+      last
+        ? text.slice(token.startOffset, (end.endOffset ?? 0) + 1)
+        : token.image,
       token.startOffset,
-      token.endOffset ?? 0,
+      end.endOffset ?? 0,
       token.startLine ?? 0,
-      token.endLine ?? 0,
+      end.endLine ?? 0,
       token.startColumn ?? 0,
-      token.endColumn ?? 0,
+      end.endColumn ?? 0,
     );
   }
 

@@ -1,3 +1,4 @@
+import type { SourceSpan } from "@/utils/messageEdit";
 import { modeAtom } from "@/store/Store";
 import { cn } from "@/utils";
 import { useAtomValue } from "jotai";
@@ -9,7 +10,7 @@ import {
 
 export interface CreationMessageLabelProps {
   labelText: string;
-  labelPosition: [number, number];
+  labelPosition: SourceSpan;
   normalizeText?: (text: string) => string;
   className?: string;
 }

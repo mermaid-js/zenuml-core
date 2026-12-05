@@ -49,6 +49,38 @@ export function topLevelFrame(frames: Frame[]): Frame | null {
   return { type: TOP_LEVEL_FRAGMENTS, left: "", right: "", children: frames };
 }
 
+/** Collect nested frames from either parser's enter/exit walk. */
+export class FrameStack {
+  private readonly roots: Frame[] = [];
+  private readonly parents: Frame[] = [];
+  private readonly reverseOrder: string[];
+
+  constructor(private readonly order: readonly string[]) {
+    this.reverseOrder = order.slice().reverse();
+  }
+
+  enter(type: string, participants: readonly string[]): void {
+    const includes = (name: string) => participants.includes(name);
+    const frame: Frame = {
+      type,
+      left: this.order.find(includes) ?? "",
+      right: this.reverseOrder.find(includes) ?? "",
+      children: [],
+    };
+    const parent = this.parents[this.parents.length - 1];
+    (parent?.children ?? this.roots).push(frame);
+    this.parents.push(frame);
+  }
+
+  exit(): void {
+    this.parents.pop();
+  }
+
+  frame(): Frame | null {
+    return topLevelFrame(this.roots);
+  }
+}
+
 export default function FrameBorder(frame: Frame | null): {
   left: number;
   right: number;
