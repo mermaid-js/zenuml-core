@@ -206,9 +206,10 @@ export default class ZenUml {
 
   /**
    * @internal ADR 0009, Decision 4: turns writing-time motion on for this
-   * diagram. Not a `Config` option and not a supported API. `"gated"` plays
-   * only while `enableWritingAnimation` is on; `"raw"` plays on every raw
-   * frame, without the gate.
+   * diagram. Not a `Config` option and not a supported API: only the
+   * prototype and trial pages call it, until gates G5 and G6 pass. `"gated"`
+   * plays only while `enableWritingAnimation` is on; `"raw"` plays on every
+   * raw frame, without the gate (the trial's arm B).
    */
   _setWritingMotion(motion: WritingMotion) {
     this.store.set(writingMotionAtom, motion);
