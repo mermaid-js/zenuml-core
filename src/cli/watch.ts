@@ -1,99 +1,50 @@
-/** Watch mode: re-render inputs when they change. */
-import { watch as fsWatch } from "node:fs";
-
-/** Return a timestamp string in [HH:MM:SS] format using local time. */
-function watchTimestamp(): string {
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, "0");
-  const mm = String(now.getMinutes()).padStart(2, "0");
-  const ss = String(now.getSeconds()).padStart(2, "0");
-  return `[${hh}:${mm}:${ss}]`;
-}
+import { watch } from "node:fs";
 
 export interface WatchHandle {
   shutdown: () => void;
 }
 
-/**
- * Start watch mode.
- *
- * @param inputs      Resolved file paths to watch and render.
- * @param renderFn    Called with a file path to re-render it. Must return a Promise.
- * @param watchFn     Factory for a watcher. Defaults to node:fs.watch. Must return { close() }.
- * @param log         Log function for render messages. Defaults to process.stderr.write.
- * @param delayMs     Debounce delay in milliseconds. Defaults to 100.
- * @param renderMdFn  Optional alternative render function for .md files. When provided,
- *                    .md inputs are rendered with this function instead of renderFn.
- */
 export async function startWatchMode(
   inputs: string[],
-  renderFn: (path: string) => Promise<void>,
-  watchFn?: (path: string, handler: () => void) => { close(): void },
-  log?: (msg: string) => void,
-  delayMs?: number,
-  renderMdFn?: (path: string) => Promise<void>,
+  render: (path: string) => Promise<void>,
+  watchFile: (path: string, handler: () => void) => { close(): void } = watch,
+  log = (msg: string) => {
+    process.stderr.write(msg + "\n");
+  },
+  delay = 100,
+  renderMarkdown = render,
 ): Promise<WatchHandle> {
-  const logFn = log ?? ((msg: string) => process.stderr.write(msg + "\n"));
-  const delay = delayMs ?? 100;
-
-  // Default watcher using node:fs.watch
-  const watchFactory =
-    watchFn ??
-    ((path: string, handler: () => void) => {
-      const watcher = fsWatch(path, () => handler());
-      return { close: () => watcher.close() };
-    });
-
-  // Pick which render function to use for a given file
-  function pickRender(p: string): (path: string) => Promise<void> {
-    if (renderMdFn && /\.(?:md|markdown)$/i.test(p)) {
-      return renderMdFn;
-    }
-    return renderFn;
-  }
-
-  async function renderAndLog(input: string): Promise<void> {
-    const ts = watchTimestamp();
+  async function run(input: string) {
+    const time = "[" + new Date().toTimeString().slice(0, 8) + "]";
     try {
-      await pickRender(input)(input);
-      logFn(`${ts} Rendered ${input} -> done`);
-    } catch (err: any) {
-      logFn(`${ts} Error: ${input}: ${err.message}`);
+      await (/\.(?:md|markdown)$/i.test(input) ? renderMarkdown : render)(
+        input,
+      );
+      log(`${time} Rendered ${input} -> done`);
+    } catch (error) {
+      log(`${time} Error: ${input}: ${(error as Error).message}`);
     }
   }
 
-  // Initial renders remain ordered; subsequent watch callbacks are per-file.
-  for (const input of inputs) await renderAndLog(input);
-
-  // Set up per-file debounced watchers
-  const handles: Array<{ close(): void }> = [];
+  for (const input of inputs) await run(input);
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
-
-  for (const input of inputs) {
-    const handle = watchFactory(input, () => {
-      // Debounce: clear any pending timer for this file
-      const existing = timers.get(input);
-      if (existing !== undefined) clearTimeout(existing);
-      const t = setTimeout(() => {
-        timers.delete(input);
-        void renderAndLog(input);
-      }, delay);
-      timers.set(input, t);
-    });
-    handles.push(handle);
-  }
-
-  function shutdown(): void {
-    // Cancel pending debounce timers
-    for (const t of timers.values()) {
-      clearTimeout(t);
-    }
-    timers.clear();
-    // Close all watchers
-    for (const h of handles) {
-      h.close();
-    }
-  }
-
-  return { shutdown };
+  const watchers = inputs.map((input) =>
+    watchFile(input, () => {
+      clearTimeout(timers.get(input));
+      timers.set(
+        input,
+        setTimeout(() => {
+          timers.delete(input);
+          void run(input);
+        }, delay),
+      );
+    }),
+  );
+  return {
+    shutdown() {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+      for (const watcher of watchers) watcher.close();
+    },
+  };
 }

@@ -1,5 +1,3 @@
-/** Converts an ANTLR parse tree to a JSON-safe plain object for `--parse`. */
-
 interface AstNode {
   type: string;
   ruleName?: string;
@@ -7,40 +5,16 @@ interface AstNode {
   children?: AstNode[];
 }
 
-/** Get rule names from the parser embedded in a context node. */
-function getRuleNames(ctx: any): string[] | undefined {
-  return ctx?.parser?.ruleNames;
-}
-
+/** Convert an ANTLR parse tree to the JSON AST used by the CLI. */
 export function serializeParseTree(node: any): AstNode {
   if (!node) return { type: "null" };
+  if (node.symbol !== undefined)
+    return { type: "terminal", text: node.getText() };
 
-  // Terminal node (leaf token)
-  if (node.symbol !== undefined) {
-    return {
-      type: "terminal",
-      text: node.getText(),
-    };
-  }
-
-  // ANTLR parser rule context node
-  const ruleNames = getRuleNames(node);
-  const ruleName =
-    ruleNames && node.ruleIndex !== undefined
-      ? ruleNames[node.ruleIndex]
-      : undefined;
-
-  const result: AstNode = {
-    type: "rule",
-  };
-  if (ruleName) {
-    result.ruleName = ruleName;
-  }
-
-  const children = node.children;
-  if (children && children.length > 0) {
-    result.children = children.map((child: any) => serializeParseTree(child));
-  }
-
+  const result: AstNode = { type: "rule" };
+  const ruleName = node.parser?.ruleNames?.[node.ruleIndex];
+  if (ruleName) result.ruleName = ruleName;
+  if (node.children?.length)
+    result.children = node.children.map(serializeParseTree);
   return result;
 }
