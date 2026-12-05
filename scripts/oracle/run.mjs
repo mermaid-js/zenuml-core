@@ -12,6 +12,7 @@ const node = process.execPath;
 const sections = {
   parser: [["build:parser"], [[node, "parser-compare.mjs"]]],
   svg: [["build:lib"], [[node, "svg.cjs"]]],
+  "svg-generated": [["build:lib"], [[node, "svg-generated.cjs"]]],
   cli: [["build:cli"], [["python3", "cli-package.py"], ["python3", "watch-package.py"]]],
   lsp: [["build:lsp"], [[node, "lsp.cjs"]]],
   browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "dom-serialization.cjs"], [node, "menu-package.cjs"], [node, "dsl-commands.cjs"], [node, "playwright-suite.mjs"]]],
@@ -25,7 +26,7 @@ let output;
 for (let i = 2; i < process.argv.length; i++) {
   const key = process.argv[i];
   if (key === "--help") {
-    console.log("bun run oracle [--only parser,svg,cli,lsp,browser,site,size,render-speed] [--output /path/report.json]");
+    console.log("bun run oracle [--only parser,svg,svg-generated,cli,lsp,browser,site,size,render-speed] [--output /path/report.json]");
     process.exit(0);
   }
   const value = process.argv[++i];
@@ -97,7 +98,7 @@ async function cacheBaseline() {
 }
 
 const evidenceNames = {
-  parser: ["parser"], svg: ["svg"], cli: ["cli", "watch"], lsp: ["lsp"],
+  parser: ["parser"], svg: ["svg"], "svg-generated": ["svg-generated"], cli: ["cli", "watch"], lsp: ["lsp"],
   browser: ["editor", "dom-serialization", "menu", "dsl-commands", "playwright"], site: ["site"], size: ["size"], "render-speed": ["render-speed"],
 };
 
@@ -151,7 +152,8 @@ writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
 console.log("| Section | Result | Details |\n| --- | --- | --- |");
 const coverage = {
   parser: "372 inputs, ESM + CJS",
-  svg: "158 cases × 3 themes, complete render result",
+  svg: "159 cases × 3 themes, complete render result",
+  "svg-generated": "seeded generated documents (ORACLE_SVG_GENERATED, default 1,000), SVG and serialized geometry",
   cli: "26 invocations + DSL/Markdown watch",
   lsp: "99 documents, including 87 lexical boundaries, on both transports",
   browser: "6 editor flows, 4 menu actions, 16 DSL commands, serialized HTML + Playwright",
