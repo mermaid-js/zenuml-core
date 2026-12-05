@@ -1,4 +1,5 @@
 const { rules } = require("./src/assets/themeTokens.js");
+const legacyRules = require("./src/assets/legacyThemeRules.js");
 const { skinFor } = require("./src/assets/themeRoles.js");
 
 // Chrome utilities publish stable class names through the scoped stylesheet.
@@ -174,5 +175,5 @@ module.exports = {
   corePlugins: {
     preflight: false,
   },
-  plugins: [({ addBase }) => addBase(rules)],
+  plugins: [({ addBase }) => addBase({ ...rules, ...legacyRules })],
 };

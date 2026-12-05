@@ -170,11 +170,16 @@ function cssVarsBySelector(
 }
 
 const VARS = cssVarsBySelector(TAILWIND_CSS);
-for (const [selector, declarations] of Object.entries(
-  require("../assets/themeTokens.js").rules,
-)) {
-  for (const name of selector.split(", "))
-    Object.assign((VARS[name] ??= {}), declarations);
+for (const plugin of tailwindConfig.plugins) {
+  plugin({
+    addBase(rules: Record<string, Record<string, string>>) {
+      for (const [selector, declarations] of Object.entries(rules)) {
+        for (const name of selector.split(", ")) {
+          Object.assign((VARS[name] ??= {}), declarations);
+        }
+      }
+    },
+  });
 }
 
 /** Custom properties in force under `.theme-x`: the theme's own over `:root`. */

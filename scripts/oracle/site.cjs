@@ -167,12 +167,34 @@ async function capture(browser, origin) {
   assert.equal(result.embed.render.action, "cmd_ok");
   assert.equal(result.embed.action, "cmd_png");
   result.packageCss = await verifyPage(browser, origin, "/harness.html", async page => {
-    const styles = await page.evaluate(async () => {
+    const { styles, themes } = await page.evaluate(async () => {
       await import("/__library/zenuml.esm.mjs");
-      return [...document.head.querySelectorAll("style")].map(style => style.textContent).join("\n");
+      const styles = [...document.head.querySelectorAll("style")].map(style => style.textContent).join("\n");
+      const selectors = [...new Set(styles.match(/\.theme-[a-z-]+/g))].sort();
+      const themes = Object.fromEntries(selectors.map(selector => {
+        const host = document.createElement("div");
+        host.className = "zenuml " + selector.slice(1);
+        host.innerHTML = '<div class="bg-skin-frame border-skin-frame"><div class="fragment"><span class="header text-skin-fragment-header">Header</span></div></div>';
+        document.body.append(host);
+        const style = getComputedStyle(host);
+        const vars = Object.fromEntries([...style]
+          .filter(prop => prop.startsWith("--color-") || prop.startsWith("--opacity-"))
+          .sort()
+          .map(prop => [prop, style.getPropertyValue(prop)]));
+        const frameStyle = getComputedStyle(host.firstElementChild);
+        const colors = {
+          frame: frameStyle.backgroundColor,
+          frameBorder: frameStyle.borderTopColor,
+          header: getComputedStyle(host.querySelector(".header")).color,
+        };
+        host.remove();
+        return [selector, { vars, colors }];
+      }));
+      return { styles, themes };
     });
     assert(styles.length > 1_000);
-    return { bytes: Buffer.byteLength(styles), sha256: hash(styles) };
+    assert(Object.keys(themes).length >= 16);
+    return { bytes: Buffer.byteLength(styles), sha256: hash(styles), themes };
   });
   return result;
 }
