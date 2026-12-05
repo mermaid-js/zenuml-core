@@ -8,17 +8,37 @@ const { summarize } = require("./render-statistics.cjs");
 const document = (n) => Array.from({ length: n }, (_, i) =>
   `P${i % 50}->P${(i + 1) % 50}.m${i}(a, b) {\n  P${(i + 1) % 50}->P${i % 50}: r${i}\n}`
 ).join("\n");
+const nested = (lines) => {
+  const text = document(lines / 3);
+  const [head, ...body] = text.split("\n");
+  const middle = Math.floor(body.length / 2 / 3) * 3 + 1;
+  const broken = [head, ...body.slice(0, middle), "  if(a ==)", ...body.slice(middle)].join("\n");
+  return [
+    [String(lines), text, false],
+    [lines + "-unclosed-call", text + "\nA->B.m(", true],
+    [lines + "-stray-brace", text + "\n}", true],
+    [lines + "-broken-condition", broken, true],
+  ].map(([name, text, invalid]) => ({
+    name, text, invalid, position: { line: 1, character: 0 }, edit: " ", burst: "x",
+  }));
+};
+const argumentCase = {
+  position: { line: 0, character: 7 }, edit: " ", burst: "x",
+};
 const workloads = [
-  ...[150, 750, 3000, 15000].map((lines) => ({
-    name: String(lines), text: document(lines / 3),
-    position: { line: 1, character: 0 }, edit: " ", burst: "x",
-  })),
-  { name: "200-arguments", text: "A->B.m(" + Array(200).fill("x").join(",") + ")",
-    position: { line: 0, character: 7 }, edit: " ", burst: "x" },
+  ...[150, 750, 3000, 15000].flatMap(nested),
+  { ...argumentCase, name: "200-arguments", text: "A->B.m(" + Array(200).fill("x").join(",") + ")" },
+  { ...argumentCase, name: "200-arguments-unclosed", text: "A->B.m(" + "x,".repeat(200) + "x", invalid: true },
 ];
 const pairs = Number(process.env.ORACLE_LSP_PAIRS ?? 12);
 assert(pairs >= 6 && pairs % 2 === 0, "Use an even number of at least six timing pairs");
-const cases = workloads.filter((c) => !process.env.ORACLE_LSP_CASE || c.name === process.env.ORACLE_LSP_CASE);
+const selected = process.env.ORACLE_LSP_CASE?.split(",");
+const cases = workloads.filter((c) => !selected || selected.includes(c.name));
+const checkDiagnostics = (arm, workload, diagnostics, step) => {
+  const errors = diagnostics.filter(item => item.severity === 1).length;
+  assert.equal(errors > 0, Boolean(workload.invalid),
+    arm + " has unexpected diagnostic status for " + workload.name + " " + step);
+};
 assert(cases.length);
 const criterion = "FAIL if the paired median's grouped bootstrap 95% interval is wholly above +10%; p95 is descriptive.";
 
@@ -95,13 +115,13 @@ async function open(arm, workload) {
       const initial = c.wait(uri);
       c.send({ method: "textDocument/didOpen",
         params: { textDocument: { uri, text: workload.text, languageId: "zenuml", version } } });
-      assert.equal((await initial).length, 0, arm + " rejected the valid input");
+      checkDiagnostics(arm, workload, await initial, "after open");
       const change = (text) => c.send({ method: "textDocument/didChange",
         params: { textDocument: { uri, version: ++version }, contentChanges: [{ range, text }] } });
       const diagnostic = c.wait(uri);
       const start = performance.now();
       change(workload.edit);
-      assert.equal((await diagnostic).length, 0, arm + " rejected the valid edit");
+      checkDiagnostics(arm, workload, await diagnostic, "after edit");
       const edit = performance.now() - start;
       for (let i = 0; i < 10; i++) {
         change(workload.burst);
@@ -142,7 +162,7 @@ async function open(arm, workload) {
     result.push({ case: workload.name, edit, hoverAfterBurst, samples });
     const delta = (timing) => timing.ci95.map((n) => n.toFixed(1)).join(", ");
     console.log(`${workload.name}: edit [${delta(edit)}]%, hover [${delta(hoverAfterBurst)}]%`);
+    save("lsp-speed", { transport: "stdio", pairs, criterion, startLoad, result });
   }
-  save("lsp-speed", { transport: "stdio", pairs, criterion, startLoad, result });
   assert(!result.some(({ edit, hoverAfterBurst }) => edit.fail || hoverAfterBurst.fail), criterion);
 })().catch((error) => { console.error(error); process.exitCode = 1; });
