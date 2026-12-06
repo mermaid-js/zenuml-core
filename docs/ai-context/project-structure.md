@@ -93,7 +93,7 @@ zenuml-core/
 ## Test Layout
 
 ```
-bun run test          → Vitest: src/**/*.spec.ts + test/unit/**/*.spec.ts
+bun run test          → src, test/unit, apps, cli, experiments: **/*.spec.ts
 bun pw                → Playwright: tests/**/*.spec.ts
 ```
 
