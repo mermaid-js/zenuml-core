@@ -81,11 +81,16 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install chromium
       - name: Lint
-        run: bunx eslint src
+        run: bunx eslint src experiments
       - name: Chrome token gates (ADR 0003)
         run: bun run check:tokens
       - name: Run tests
         run: bun run test
+      - name: Run experiment and demo tests
+        # experiments/ holds trial and demo code that is not part of the core
+        # library. Its specs run here rather than in `bun run test`, so the
+        # published package.json stays the same.
+        run: bun test ./experiments
       - name: Build LSP server (side-car, ensure it compiles)
         run: bun run build:lsp
 
