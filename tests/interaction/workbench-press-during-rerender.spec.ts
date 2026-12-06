@@ -15,24 +15,14 @@ const setCode = (page: Page, code: string) =>
   );
 const panel = (page: Page) => page.getByTestId("participant-style-panel");
 
-// `known` marks a press that is lost today, recorded as an expected failure.
 // The same cases, driven through the library API, are in
-// participant-click-after-edit.spec.ts with the reasons.
-for (const [title, next, known] of [
-  [
-    "editor moves C into a group",
-    "A\nB\ngroup G { C }\nA->C: Ping",
-    "moving the pressed participant into a group loses the click",
-  ],
-  [
-    "editor reorders participants",
-    "C\nB\nA\nA->C: Ping",
-    "a reorder during the press loses the click (also before this change)",
-  ],
-  ["editor restyles C", "A\nB\nC #93c5fd\nA->C: Ping", ""],
+// participant-click-after-edit.spec.ts.
+for (const [title, next] of [
+  ["editor moves C into a group", "A\nB\ngroup G { C }\nA->C: Ping"],
+  ["editor reorders participants", "C\nB\nA\nA->C: Ping"],
+  ["editor restyles C", "A\nB\nC #93c5fd\nA->C: Ping"],
 ] as const) {
   test(`Workbench, press C while the ${title}`, async ({ page }) => {
-    test.fail(!!known, `Known behaviour: ${known}`);
     await page.goto("/");
     await page.waitForFunction(() => document.querySelector(".CodeMirror"));
     await page.getByRole("button", { name: "DOM", exact: true }).click();

@@ -224,14 +224,10 @@ test.describe("a click right after a participant edit selects its target", () =>
   });
 
   // The host editor replaces the code between the press and the release.
-  // `known` marks a press that is lost today. These are recorded as expected
-  // failures, so a change that makes them pass is reported and the entry
-  // can be removed.
   const replaced: {
     title: string;
     dsl: string;
     next: string;
-    known?: string;
   }[] = [
     {
       title: "the replacement undeclares the pressed participant",
@@ -247,10 +243,8 @@ test.describe("a click right after a participant edit selects its target", () =>
       title: "the replacement reorders the participants",
       dsl: "A\nB\nC\nA->C: Ping",
       next: "C\nB\nA\nA->C: Ping",
-      // Lost before this change too, with the press-following code in
-      // place: the participants move under the pointer, so the release
-      // lands on another participant.
-      known: "a reorder during the press loses the click",
+      // The participants move under the pointer, so the release lands on
+      // another participant.
     },
     {
       title: "the replacement restyles the pressed participant",
@@ -261,19 +255,15 @@ test.describe("a click right after a participant edit selects its target", () =>
       title: "the replacement moves the pressed participant into a group",
       dsl: "A\nC\nA->C: Ping",
       next: "A\ngroup G { C }\nA->C: Ping",
-      // Accepted: moving C into a group gives its node a new parent
-      // (LifeLineGroup), so React mounts a new node between the press and
-      // the release and the browser fires no click. The press-following code
-      // that this change removes from ParticipantStylePanel used to select C
-      // on the release here.
-      known: "moving the pressed participant into a group loses the click",
+      // Moving C into a group gives its node a new parent (LifeLineGroup),
+      // so React mounts a new node between the press and the release and the
+      // browser fires no click on it.
     },
   ];
   for (const c of replaced) {
     test(`host replaces the code during the click: ${c.title}`, async ({
       page,
     }) => {
-      test.fail(!!c.known, `Known behaviour: ${c.known}`);
       await load(page, c.dsl);
       await select(page, "A");
       await click(page, "C", () => hostRender(page, c.next));
@@ -320,6 +310,36 @@ test.describe("a click after a draft that moves the target selects it", () => {
         );
         expect(await lastCode(page)).toContain(name);
       });
+
+  test("a press dragged off an unmoved participant selects nothing", async ({
+    page,
+  }) => {
+    await load(page, "A->C: x");
+    await select(page, "A");
+    const box = (await participant(page, "C").boundingBox())!;
+    await page.mouse.move(box.x + 3, box.y + box.height - 3);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width + 40, box.y + box.height + 60);
+    await page.mouse.up();
+    await expect(panel(page)).toHaveAttribute(
+      "aria-label",
+      "Edit participant A",
+    );
+  });
+
+  test("a plain click on the second box of a participant selects it", async ({
+    page,
+  }) => {
+    await load(page, "group G { C }\nA\nC\nA->C: x");
+    await select(page, "A");
+    const second = page.locator('.participant[data-participant-id="C"]').nth(1);
+    const box = (await second.boundingBox())!;
+    await page.mouse.click(box.x + 3, box.y + box.height - 3);
+    await expect(panel(page)).toHaveAttribute(
+      "aria-label",
+      "Edit participant C",
+    );
+  });
 
   test("a long name pushes a declared participant away", async ({ page }) => {
     await load(page, "A\nC\nA->C: x");

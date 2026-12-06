@@ -242,6 +242,54 @@ export const ParticipantStylePanel = () => {
     return () => observer.disconnect();
   }, [nameRowEl]);
 
+  // A press on a participant can commit a focused draft, and the host can
+  // replace the code during a press. The re-render can move the pressed
+  // participant away from the pointer (a longer name widens its neighbour) or
+  // give it a new node, and the browser then fires no click on it. On the
+  // release, select the participant the press started on in those two cases.
+  // A release on the unmoved node, or away from it, is left to the browser.
+  const latest = useRef({ selected, diagramElement });
+  latest.current = { selected, diagramElement };
+  useEffect(() => {
+    if (!isOpen) return;
+    let pending: AbortController | undefined;
+    const onDown = ({ target, button }: PointerEvent) => {
+      pending?.abort();
+      const pressed =
+        target instanceof Element && target.closest("[data-participant-id]");
+      const id = pressed && pressed.getAttribute("data-participant-id");
+      if (button || !id || !latest.current.diagramElement?.contains(pressed))
+        return;
+      const before = pressed.getBoundingClientRect();
+      const done = (pending = new AbortController());
+      const options = { capture: true, signal: done.signal };
+      const onUp = (up: PointerEvent) => {
+        done.abort();
+        const { selected, diagramElement } = latest.current;
+        const node = pressed.isConnected
+          ? pressed
+          : diagramElement?.querySelector(
+              `[data-participant-id="${CSS.escape(id)}"]`,
+            );
+        const after = node?.getBoundingClientRect();
+        const moved = after && (after.x !== before.x || after.y !== before.y);
+        const missed = !(
+          up.target instanceof Node && node?.contains(up.target)
+        );
+        if (
+          node &&
+          selected[0] !== id &&
+          (!pressed.isConnected || (missed && moved))
+        )
+          setSelected([id]);
+      };
+      document.addEventListener("pointerup", onUp, options);
+      document.addEventListener("pointercancel", () => done.abort(), options);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [isOpen, setSelected]);
+
   if (!isOpen || !participantName || !anchor) {
     return null;
   }
