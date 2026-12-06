@@ -83,6 +83,16 @@ describe("renderToSvg", () => {
     expect(result.svg).toContain("<svg");
   });
 
+  it("draws an empty diagram as the HTML view's 22px frame without a starter", () => {
+    // The HTML view lays out no participant for an empty diagram, so its frame
+    // is only the 1px borders and 10px paddings (22 x 131 in Chromium).
+    const result = renderToSvg("");
+    expect(result.width).toBe(22);
+    expect(result.height).toBe(131);
+    expect(result.geometry?.participants).toEqual([]);
+    expect(result.geometry?.lifelines).toEqual([]);
+  });
+
   it("renders participants for a simple message", () => {
     const result = renderToSvg("A -> B: hello");
     expect(result.svg).toContain('data-participant="A"');

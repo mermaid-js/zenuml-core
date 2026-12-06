@@ -100,6 +100,7 @@ export function renderToSvg(
     title,
     measureText: WidthProviderOnCanvas,
     enableNumbering: options?.enableNumbering,
+    blank: !code.trim(),
   });
 
   // 5. Render to SVG
