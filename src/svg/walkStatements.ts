@@ -14,6 +14,7 @@ import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import { type FragmentView } from "@/parser/fragmentOf";
 import { lexComment } from "@/parser/commentMarkdown";
 import Comment from "@/components/Comment/Comment";
+import { richCommentLines } from "./components/comment";
 import { isContext } from "@/parser/semantics";
 import type {
   BlockNode,
@@ -107,11 +108,19 @@ const debt = (owner?: StatementInfo): Debt => ({
   shift: 0,
 });
 
-export const commentHeight = (node: any) => {
+/** One line per source line: the HTML view still places created participants so. */
+const legacyCommentHeight = (node: any) => {
   const text: string | undefined = node?.getComment?.();
   if (!text?.trim() || !lexComment(new Comment(text).text ?? "").length)
     return 0;
   return text.trim().split("\n").length * COMMENT_LINE_HEIGHT;
+};
+
+/** One line per rendered line; a rich Markdown comment can differ from its source. */
+export const commentHeight = (node: any) => {
+  const legacy = legacyCommentHeight(node);
+  const rich = legacy && richCommentLines(new Comment(node.getComment()).text);
+  return rich ? rich.length * COMMENT_LINE_HEIGHT : legacy;
 };
 
 // The final return in a block nested in an occurrence has a collapsing CSS margin.
@@ -225,6 +234,7 @@ class Walk {
       return (info.height = this.fragment(info, stat, scene.fragment, scope));
     const { kind, context } = scene;
     const note = commentHeight(context);
+    const legacyNote = legacyCommentHeight(context);
     const from = (info.from =
       kind === "divider"
         ? ""
@@ -273,8 +283,9 @@ class Walk {
         if (creation && (owner || place))
           this.creationTops.set(
             owner || place,
-            top + note - 8 - this.legacyExcess,
+            top + legacyNote - 8 - this.legacyExcess,
           );
+        this.legacyExcess += note - legacyNote;
         Object.assign(info, {
           statNode: stat,
           assignment,
@@ -310,6 +321,7 @@ class Walk {
         break;
       }
       case "async": {
+        this.legacyExcess += note - legacyNote;
         const source =
           context.From?.() ||
           context.ProvidedFrom?.() ||
@@ -323,6 +335,7 @@ class Walk {
         break;
       }
       case "return": {
+        this.legacyExcess += note - legacyNote;
         // A comment above a non-self return takes a separate row (#721).
         const source =
           context.asyncMessage?.()?.From?.() || context.From?.() || _STARTER_;
@@ -375,6 +388,7 @@ class Walk {
       senderOccurrenceDepth: scope.active.get(origin) || 0,
     });
     const note = commentHeight(context);
+    this.legacyExcess += note - legacyCommentHeight(context);
     if (kind === "ref") {
       this.legacyExcess += REF_HEIGHT - LEGACY_REF_HEIGHT;
       return note + REF_HEIGHT;

@@ -32,6 +32,7 @@ import {
 } from "./walkStatements";
 import type { ParticipantGeometry } from "./buildParticipantGeometry";
 import { cssToSvgStyle, PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
+import { richCommentLines } from "./components/comment";
 
 type Style = Record<string, string> | undefined;
 
@@ -143,7 +144,8 @@ export function buildMessages(
     const style = comment ? cssToSvgStyle(comment.messageStyle) : undefined;
     // One COMMENT_LINE_HEIGHT line box per comment line, above the statement.
     const noteHeight = comment?.text
-      ? (info.comment?.trim().split("\n").length || 0) * COMMENT_LINE_HEIGHT
+      ? (richCommentLines(comment.text)?.length ??
+          (info.comment?.trim().split("\n").length || 0)) * COMMENT_LINE_HEIGHT
       : 0;
     // The comment sits on the sender lifeline, inside its occurrence bar when
     // there is one; HTML wraps backtick text in <code> with 2px padding.
