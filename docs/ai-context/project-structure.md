@@ -87,8 +87,8 @@ zenuml-core/
 | Entry | File | Purpose |
 |---|---|---|
 | npm package | `src/core.tsx` | `ZenUml` class, `defineCustomElement()` |
-| Dev server | `src/main.tsx`, `src/main.ts` | Development playground; both build their config with `demoConfig()` in `src/config.ts` (via `src/demo-init.ts`) |
-| Demo site | `index.html` | Vite site root |
+| CLI | `cli/src/zenuml.ts` | `zenuml` command, built to `dist/cli/zenuml.mjs` |
+| Site pages | `apps/workbench/index.html`, `apps/renderer/renderer.html`, `apps/embed/embed.html` | Served and built as `/index.html`, `/renderer.html`, `/embed.html`; they build their config with `demoConfig()` in `apps/shared/config.ts` (via `apps/shared/demo-init.ts`) |
 
 ## Test Layout
 

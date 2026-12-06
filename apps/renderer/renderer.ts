@@ -1,6 +1,6 @@
-import type ZenUml from "./core";
-import { waitUntil } from "./utils";
-import { extractCodeFromURL, processURLCodeParameter } from "./utils/urlParams";
+import type ZenUml from "@/core";
+import { waitUntil } from "@/utils";
+import { extractCodeFromURL, processURLCodeParameter } from "./urlParams";
 
 const host = window as Window & { zenUml?: ZenUml };
 const sample = `title ZenUML Web Renderer

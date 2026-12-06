@@ -6,7 +6,7 @@ import { alias } from "./vite.shared";
 export default defineConfig({
   build: {
     target: "esnext",
-    ssr: resolve(__dirname, "src/cli/zenuml.ts"),
+    ssr: resolve(__dirname, "cli/src/zenuml.ts"),
     outDir: "dist/cli",
     emptyOutDir: true,
     copyPublicDir: false,

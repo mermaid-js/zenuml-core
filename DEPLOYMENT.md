@@ -46,7 +46,7 @@ bun run worker:deploy
 
 ## Project Structure
 
-- `index.html`, `embed.html`, `renderer.html`: site entry points (see `vite.config.ts`)
+- `apps/workbench/index.html`, `apps/embed/embed.html`, `apps/renderer/renderer.html`: site pages, published as `index.html`, `embed.html` and `renderer.html` (see `pages` in `vite.config.ts`)
 - `dist/`: build output directory (created by `bun run build:site`)
 - `wrangler.toml`: Cloudflare Workers configuration (production + staging envs)
 

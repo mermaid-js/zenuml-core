@@ -212,12 +212,15 @@ const chrome = (tokens, prefix, aliases = {}) =>
 
 module.exports = {
   important: ".zenuml",
-  content: ["./src/**/*.{js,jsx,ts,tsx}", "./index.html"],
+  content: ["./src/**/*.{js,jsx,ts,tsx}"],
   // Do not treat the TypeScript negation `!fragment` as a class name.
   blocklist: ["!fragment"],
   safelist: [
     // Keep the published utility after its last in-tree use moved.
     "shrink",
+    // Generated only because the Workbench page, once scanned, has the word
+    // "resize"; listed so the published CSS keeps it. No library code uses it.
+    "resize",
     // add classes from tailwind.css
     "theme-default",
     "theme-mermaid",
