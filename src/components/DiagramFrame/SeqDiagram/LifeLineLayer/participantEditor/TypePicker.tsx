@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AsyncIcon } from "../../../Tutorial/AsyncIcon";
 import { listIconKeys } from "../../../Tutorial/LazyIcons";
 import { ARCHETYPES } from "./palette";
+import { PickerNone } from "./SplitSlot";
 
 const MAX_SEARCH_RESULTS = 8;
 
@@ -38,7 +39,7 @@ export const ArchetypeGlyph = ({ typeKey }: { typeKey: string }) => {
 export type TypePickerProps = {
   participantName: string;
   currentType: string | null;
-  onPick: (key: string) => void;
+  onPick: (key: string | null) => void;
   onClose: () => void;
 };
 
@@ -84,6 +85,11 @@ export const TypePicker = ({
       className="w-[220px] box-border p-2.5 rounded-zu-panel bg-white border border-gray-200 shadow-zu-pop flex flex-col gap-2"
       onPointerLeave={() => setPreview(null)}
     >
+      <PickerNone
+        label="No icon"
+        pressed={!currentType}
+        onPick={() => onPick(null)}
+      />
       <div className="flex gap-[3px]">
         {ARCHETYPES.map(({ key, label }) => {
           const isActive = key.toLowerCase() === current;

@@ -184,8 +184,9 @@ export const ParticipantStylePanel = () => {
     });
   }, [anchor, openPicker]);
 
-  // A newly opened picker takes focus: its first pressed item, else its
-  // first control.
+  // A newly opened picker takes focus: its pressed item, else its first
+  // control after the none item. The none item is pressed on an empty slot,
+  // but focus still starts on the first real choice.
   const focusedPickerRef = useRef<Picker | null>(null);
   useEffect(() => {
     if (!openPicker || !pickerPos) {
@@ -196,8 +197,9 @@ export const ParticipantStylePanel = () => {
     focusedPickerRef.current = openPicker;
     const root = pickerRef.current;
     (
-      root?.querySelector<HTMLElement>('button[aria-pressed="true"]') ??
-      root?.querySelector<HTMLElement>("button")
+      root?.querySelector<HTMLElement>(
+        'button[aria-pressed="true"]:not([data-picker-none])',
+      ) ?? root?.querySelector<HTMLElement>("button:not([data-picker-none])")
     )?.focus();
   }, [openPicker, pickerPos]);
 
@@ -480,7 +482,6 @@ export const ParticipantStylePanel = () => {
       kind: "icon",
       value: currentType,
       label: typeName ? `Set icon (${typeName})` : "Set icon",
-      clear: "Remove type",
       style: {
         left: anchor.left + ICON_SLOT.dx,
         top: anchor.top + ICON_SLOT.dy,
@@ -502,8 +503,7 @@ export const ParticipantStylePanel = () => {
       kind: "color",
       value: currentColor,
       label: `Set color (${colorName ?? "none"})`,
-      clear: "Remove colour",
-      // The clear half grows into the participant, not away from it.
+      // The slot is right-aligned to its anchor point.
       style: {
         left: anchor.right + COLOR_SLOT.dx + COLOR_SLOT.size,
         top: anchor.top + COLOR_SLOT.dy,
@@ -607,9 +607,13 @@ export const ParticipantStylePanel = () => {
             </button>
           )}
 
-          {slots.map(({ picker, kind, value, label, clear, style, glyph }) => {
-            const select = (value: string | null) =>
-              pick(picker, { [picker]: value });
+          {slots.map(({ picker, kind, value, label, style, glyph }) => {
+            // Clearing an empty slot only closes its picker: writing `null`
+            // would declare an implicit participant.
+            const select = (next: string | null) =>
+              next === null && !value
+                ? closePicker(picker)
+                : pick(picker, { [picker]: next });
             const onClose = () => closePicker(picker);
             return (
               <div
@@ -627,7 +631,6 @@ export const ParticipantStylePanel = () => {
                   kind={kind}
                   filled={!!value}
                   label={label}
-                  clearLabel={clear}
                   expanded={openPicker === picker}
                   onOpen={() =>
                     setOpenPicker((open) => (open === picker ? null : picker))
