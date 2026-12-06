@@ -226,3 +226,32 @@ describe("return, divider and comment geometry", () => {
     expect(geometry.returns.length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("sync self-call height", () => {
+  // Chromium measurements of the HTML view (content coordinates): a sync
+  // self-call statement is 53px tall and its occurrence starts 29px below it.
+  it.each([
+    ["nested", "A.m() {\n method()\n B.after()\n}", 104, 133, 188.5],
+    ["top level", "A->A.m()\nB.after()", 72, 101, 156.5],
+  ])(
+    "places a %s self-call's occurrence and the next message like the HTML view",
+    (_, code, top, occurrenceY, afterY) => {
+      const geometry = renderToSvg(code).geometry!;
+      const occurrence = geometry.occurrences.find(
+        (o) => o.participantName === "A" && o.y > top,
+      )!;
+      expect(occurrence.y).toBe(occurrenceY);
+      expect(occurrence.height).toBe(24);
+      expect(geometry.messages.find((m) => m.label === "after()")!.y).toBe(
+        afterY,
+      );
+    },
+  );
+
+  it("keeps the HTML view's created participant top after a self-call", () => {
+    // The HTML view places created participants from the walk's legacy
+    // heights; a self-call must not move them.
+    const code = "A->A.m()\nnew B()";
+    expect(layoutOf(RootContext(code)!).creationTops.get("B")).toBe(132);
+  });
+});

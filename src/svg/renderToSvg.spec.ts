@@ -714,3 +714,30 @@ A->A:m
     expect(iconTransforms?.length).toBe(2);
   });
 });
+
+describe("assignment labels", () => {
+  const parse = (svg: string) => {
+    const container = document.createElement("div");
+    container.innerHTML = svg.replace(/<defs>[\s\S]*?<\/defs>/, "");
+    return container;
+  };
+
+  it("writes a self-call's assignment before its signature", () => {
+    // HTML: <span class="assignee px-1">ret0</span><span>=</span> inner
+    const svg = renderToSvg("A B C\nA->B.method() {\n  ret0 = B.inner\n}").svg;
+    const label = parse(svg).querySelector(".self-call .message-label")!;
+    expect(label.textContent).toBe("ret0=inner");
+    expect(label.querySelector(".message-assignee")?.textContent).toBe("ret0");
+    expect(label.querySelector(".message-signature")?.textContent).toBe(
+      "inner",
+    );
+  });
+
+  it("writes a typed assignment's return as assignee : type", () => {
+    const svg = renderToSvg("A B\nA->B.m() {\n Result ret = A.n()\n}").svg;
+    const labels = [...parse(svg).querySelectorAll(".return-label")].map(
+      (label) => label.textContent,
+    );
+    expect(labels).toContain("ret:Result");
+  });
+});

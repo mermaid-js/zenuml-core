@@ -23,7 +23,10 @@ import type {
 } from "@/parser/AntlrTypes";
 
 export const MESSAGE_HEIGHT = 16;
-export const SELF_MESSAGE_HEIGHT = 30;
+/** A sync self-call's label and arrow; its occurrence starts 1px lower. */
+export const SELF_MESSAGE_HEIGHT = 31;
+/** The self-call height the HTML view's created participants still assume. */
+const LEGACY_SELF_MESSAGE_HEIGHT = 30;
 export const ASYNC_SELF_MESSAGE_HEIGHT = 44;
 export const CREATION_MESSAGE_HEIGHT = 40;
 export const COMMENT_LINE_HEIGHT = 20;
@@ -143,8 +146,11 @@ class Walk {
   private readonly debts = [debt()];
   /** Highest numbered non-empty statement of the last block laid out. */
   private last = 0;
-  /** Height the refs laid out so far add over their legacy height. */
-  private refExcess = 0;
+  /**
+   * Height the refs and sync self-calls laid out so far add over the legacy
+   * heights with which the HTML view still places created participants.
+   */
+  private legacyExcess = 0;
   constructor(private readonly participants: string[]) {}
 
   private leftParticipant(node: RuleContext, origin: string) {
@@ -263,11 +269,11 @@ class Walk {
         const creation = kind === "creation";
         const self =
           !creation && (context.From?.() || _STARTER_) === (owner || _STARTER_);
-        // The HTML view places created participants without the ref excess.
+        // The HTML view places created participants without the excess.
         if (creation && (owner || place))
           this.creationTops.set(
             owner || place,
-            top + note - 8 - this.refExcess,
+            top + note - 8 - this.legacyExcess,
           );
         Object.assign(info, {
           statNode: stat,
@@ -282,6 +288,8 @@ class Walk {
             : self
               ? SELF_MESSAGE_HEIGHT
               : MESSAGE_HEIGHT);
+        if (self)
+          this.legacyExcess += SELF_MESSAGE_HEIGHT - LEGACY_SELF_MESSAGE_HEIGHT;
         if (block) {
           const blockDebt = debt(info);
           debts.push(blockDebt);
@@ -368,7 +376,7 @@ class Walk {
     });
     const note = commentHeight(context);
     if (kind === "ref") {
-      this.refExcess += REF_HEIGHT - LEGACY_REF_HEIGHT;
+      this.legacyExcess += REF_HEIGHT - LEGACY_REF_HEIGHT;
       return note + REF_HEIGHT;
     }
     const multi = kind === "alt" || kind === "tcf";

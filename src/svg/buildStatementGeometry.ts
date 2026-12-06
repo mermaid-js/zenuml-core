@@ -63,7 +63,18 @@ const reply = (
   isReverse: boolean,
   isSelf: boolean,
   number: string | undefined,
-) => ({ fromX, toX, y, label, isReverse, isSelf, number });
+  type?: string,
+) => ({
+  fromX,
+  toX,
+  y,
+  label,
+  isReverse,
+  isSelf,
+  number,
+  // Kept out of the serialized geometry unless the assignment is typed.
+  ...(type ? { type } : {}),
+});
 
 // Ordinary comments historically have no fragmentComment own key.
 const note = (
@@ -100,6 +111,7 @@ export function buildMessages(
       x: number;
       width: number;
       height: number;
+      assignee?: string;
     })[],
     occurrences: [] as {
       x: number;
@@ -190,6 +202,7 @@ export function buildMessages(
           reverse,
           false,
           info.number ? `${info.number}.${info.children + 1}` : undefined,
+          info.assignment?.type,
         ),
       );
       out.maxReturnBottom = Math.max(out.maxReturnBottom, returnY + 46);
@@ -231,6 +244,10 @@ export function buildMessages(
             arrowStyle: isAsync ? "open" : "solid",
             number: info.number,
             style,
+            // As the HTML view: `assignee:type =` before the signature.
+            ...(!isAsync && info.assignment
+              ? { assignee: info.assignment.getText() }
+              : {}),
           });
         } else {
           const arrowToX = isAsync
