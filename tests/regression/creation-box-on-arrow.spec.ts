@@ -32,6 +32,22 @@ const cases: Record<string, { dsl: string; created: string }> = {
     dsl: "A\nA.m(){A.n(){A.o()}}\nnew B",
     created: "B",
   },
+  "self-call before the creation": {
+    dsl: "A->A.m()\nnew B()",
+    created: "B",
+  },
+  "self return closing an occurrence before the creation": {
+    dsl: "A B\nA.m() {\n  self {\n    return C\n  }\n}\nA->B.after()\nnew D()",
+    created: "D",
+  },
+  "assigned creation with a block before the creation": {
+    dsl: "b = new B() {\n  B.inner()\n}\nA->C.after()\nnew D()",
+    created: "D",
+  },
+  "commented ref before the creation": {
+    dsl: "A B\n// note on ref\nref(A, B, Login)\nA->B: y\nnew D()",
+    created: "D",
+  },
   "rich Markdown comment on the creation": {
     dsl: "A\n// # Title\n// **bold** text\n// - one\n// - two\n// > quote\n// ```\n// code\n// ```\nnew B",
     created: "B",
