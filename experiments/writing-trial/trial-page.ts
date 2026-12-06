@@ -6,7 +6,7 @@
  * Each recording is POSTed to the collector Worker as soon as its task ends.
  */
 import ZenUml from "@/core";
-import { createSmartEditor, type SmartEditor } from "@/editor/smart";
+import { createSmartEditor, type SmartEditor } from "../smart-editor";
 import { readConfig } from "./trial-config";
 import {
   CLICK_LIMIT_MS,
