@@ -64,6 +64,28 @@ export function walkStatements(rootContext: RootContextNode): StatementInfo[] {
   return walkBlock(block, _STARTER_, new Map(), "", 0, null, 0);
 }
 
+const walkedOnce = new WeakMap<object, readonly StatementInfo[]>();
+
+/**
+ * {@link walkStatements}, computed once per parse tree. The DOM renderer asks
+ * for the list from every fragment of a diagram, so walking the tree each
+ * time made a render quadratic in the number of statements.
+ *
+ * The result is shared between callers and must not be changed. A parse tree
+ * is not changed after parsing, so the list stays valid for the tree's life.
+ */
+export function statementInfosOf(
+  rootContext: RootContextNode | null | undefined,
+): readonly StatementInfo[] {
+  if (!rootContext) return [];
+  let infos = walkedOnce.get(rootContext);
+  if (!infos) {
+    infos = walkStatements(rootContext);
+    walkedOnce.set(rootContext, infos);
+  }
+  return infos;
+}
+
 function normalizeLabel(label: string): string {
   return label.trim();
 }

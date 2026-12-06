@@ -149,4 +149,36 @@ opt {
     ]);
     expect(reusedBorders).toEqual(freshBorders);
   });
+
+  test("a frame is built once per context and participant order", () => {
+    const stat = RootContext("A B C\nif(x) { A->B.m\n if(y) { B->C.n } }")
+      .block()
+      .stat()[0];
+
+    const first = new FrameBuilder(["A", "B", "C"]).getFrame(stat);
+    expect(new FrameBuilder(["A", "B", "C"]).getFrame(stat)).toBe(first);
+    expect(first).toEqual({
+      type: "alt",
+      left: "A",
+      right: "C",
+      children: [{ type: "alt", left: "B", right: "C", children: [] }],
+    });
+
+    // Another order is another frame: left and right follow the order.
+    const reversed = new FrameBuilder(["C", "B", "A"]).getFrame(stat);
+    expect(reversed).not.toBe(first);
+    expect(reversed).toMatchObject({ left: "C", right: "A" });
+
+    // Shared between callers, so it cannot be changed.
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first!.children)).toBe(true);
+    expect(Object.isFrozen(first!.children![0])).toBe(true);
+  });
+
+  test("a context without fragments is remembered as having no frame", () => {
+    const stat = Fixture.firstStatement("A.m { B.n }");
+    const builder = new FrameBuilder(["A", "B"]);
+    expect(builder.getFrame(stat)).toBeNull();
+    expect(builder.getFrame(stat)).toBeNull();
+  });
 });

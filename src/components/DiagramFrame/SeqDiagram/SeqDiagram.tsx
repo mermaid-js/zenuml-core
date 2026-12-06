@@ -18,7 +18,7 @@ import {
   useMemo,
   useRef,
 } from "react";
-import { walkStatements } from "@/svg/walkStatements";
+import { statementInfosOf } from "@/svg/walkStatements";
 import { fragmentMinimumWidth } from "@/positioning/FragmentHeaderWidth";
 import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import { TotalWidth } from "./WidthOfContext";
@@ -74,7 +74,7 @@ export const SeqDiagram = (props: {
     //   [MessageLayer width] <- contextWidth
     //  [Frame width        ]
     // || <- frameBorderLeft extra width provided by container
-    const infos = walkStatements(rootContext!);
+    const infos = statementInfosOf(rootContext);
     const participants = coordinates.orderedParticipantNames();
     const builder = new FrameBuilder(participants);
     let contentWidth = contextWidth - frameBorderLeft;

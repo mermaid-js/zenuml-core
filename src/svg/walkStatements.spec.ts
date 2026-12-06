@@ -1,6 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import { RootContext } from "@/parser";
-import { walkStatements } from "./walkStatements";
+import { statementInfosOf, walkStatements } from "./walkStatements";
 
 function spuriousLoops(dsl: string): number {
   const root = RootContext(dsl) as any;
@@ -56,5 +56,36 @@ describe("walkStatements — fragment sections carry structured guards", () => {
       ["catch", "IO ex"],
       ["finally", undefined],
     ]);
+  });
+});
+
+describe("statementInfosOf", () => {
+  const code = `A.m() {
+  if(x) { B.n() } else { C.o() }
+  return r
+}
+B->C: async`;
+
+  it("returns what walkStatements returns", () => {
+    const root = RootContext(code) as any;
+    expect(statementInfosOf(root)).toEqual(walkStatements(root));
+    expect(statementInfosOf(root).length).toBe(6);
+  });
+
+  it("walks a parse tree once", () => {
+    const root = RootContext(code) as any;
+    expect(statementInfosOf(root)).toBe(statementInfosOf(root));
+  });
+
+  it("walks another parse tree again", () => {
+    const one = statementInfosOf(RootContext("A.m()") as any);
+    const other = statementInfosOf(RootContext("A.m()\nB.n()") as any);
+    expect(one.length).toBe(1);
+    expect(other.length).toBe(2);
+  });
+
+  it("has no statements for an empty document", () => {
+    expect(statementInfosOf(null)).toEqual([]);
+    expect(statementInfosOf(undefined)).toEqual([]);
   });
 });

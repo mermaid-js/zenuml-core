@@ -1,6 +1,5 @@
 import { OwnableMessage, OwnableMessageType } from "./OwnableMessage";
-import antlr4 from "antlr4";
-
+import { walkRules } from "./walkRules";
 import sequenceParserListener from "../generated-parser/sequenceParserListener";
 
 export class MessageCollector extends sequenceParserListener {
@@ -67,10 +66,8 @@ export function AllMessages(ctx: any) {
   if (!ctx) return [];
   const cached = allMessagesCache.get(ctx);
   if (cached) return cached;
-  const walker = antlr4.tree.ParseTreeWalker.DEFAULT;
-
   const listener = new MessageCollector();
-  walker.walk(listener, ctx);
+  walkRules(listener, ctx);
   const result = listener.result();
   allMessagesCache.set(ctx, result);
   return result;
