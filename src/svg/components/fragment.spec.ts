@@ -140,3 +140,32 @@ describe("SVG fragment section labels follow the guard keyword", () => {
     expect(last.querySelector(".fragment-condition")?.textContent).toBe("b c");
   });
 });
+
+describe("SVG ref box", () => {
+  // Chromium measurements of the HTML view for the same source: the ref box is
+  // 74px tall, its pentagon label holds the number and "Ref", and only the
+  // reference content is written, centred to the right of the label column.
+  const code = "A B\nA->B: before\nref(Login, A, B)\nB->A: after";
+
+  it("writes only the reference content as a centred body", () => {
+    const { svg, geometry } = renderToSvg(code);
+    expect(svg).not.toContain("ref(");
+    const ref = parse(geometry!.fragments[0]).querySelector(".fragment-ref")!;
+    expect(ref.textContent).not.toContain("ref(");
+    const body = ref.querySelector(".ref-body")!;
+    expect(body.textContent).toBe("Login");
+    expect(body.getAttribute("text-anchor")).toBe("middle");
+    expect(ref.querySelector(".ref-label")).not.toBeNull();
+    expect(ref.querySelector(".guard-row")).toBeNull();
+  });
+
+  it("is as tall as the HTML ref box and moves the next message down", () => {
+    const { geometry } = renderToSvg(code);
+    const [fragment] = geometry!.fragments;
+    expect(fragment.height).toBe(74);
+    const after = geometry!.messages.find((m) => m.label === "after")!;
+    // The HTML view starts the "after" statement 90px below the ref box's top;
+    // a message stroke sits 15.5px into its statement.
+    expect(after.y - fragment.y).toBe(105.5);
+  });
+});

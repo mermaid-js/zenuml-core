@@ -468,15 +468,24 @@ function fragmentGeometry(
         });
     }
   }
+  // A ref writes only its content, centred right of its label column.
+  const ref =
+    fragment.kind === "ref"
+      ? {
+          body: fragment.context.Content?.()?.getFormattedText?.() ?? "",
+          bodyLeft: frame.border.left + frame.halfLeft,
+        }
+      : undefined;
   return {
     kind: fragment.kind,
     headerLabel: fragment.heading,
-    label: fragment.label || "",
+    label: ref ? "" : fragment.label || "",
     guardKeyword:
       fragment.kind === "loop" ? fragment.sections[0]?.guardKeyword : undefined,
-    labelWidth: fragment.label
-      ? measureSvgFragmentLabelWidth(resolveEmojiInText(fragment.label))
-      : undefined,
+    labelWidth:
+      !ref && fragment.label
+        ? measureSvgFragmentLabelWidth(resolveEmojiInText(fragment.label))
+        : undefined,
     x: frame.x,
     y: top,
     width:
@@ -489,5 +498,6 @@ function fragmentGeometry(
     sections,
     number: info.number as string | undefined,
     depth: info.depth,
+    ...ref,
   };
 }

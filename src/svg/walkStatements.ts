@@ -33,6 +33,10 @@ export const FRAGMENT_HEADER_HEIGHT = 25;
 export const SECTION_SEPARATOR_HEIGHT = 9;
 const STATEMENT_MARGIN = 16; // .statement-container .my-4
 const FRAGMENT_PADDING_BOTTOM = 10;
+/** A ref box: 1px borders, py-4, the label's mt-3 and mb-2, a 20px line. */
+export const REF_HEIGHT = 74;
+/** The ref height the HTML view's created participants still assume. */
+const LEGACY_REF_HEIGHT = FRAGMENT_HEADER_HEIGHT + FRAGMENT_PADDING_BOTTOM;
 const RETURN_HEIGHT = 16;
 
 /** Guard row height of a visible alt or try/catch section. */
@@ -137,6 +141,8 @@ class Walk {
   private readonly debts = [debt()];
   /** Highest numbered non-empty statement of the last block laid out. */
   private last = 0;
+  /** Height the refs laid out so far add over their legacy height. */
+  private refExcess = 0;
   constructor(private readonly participants: string[]) {}
 
   private leftParticipant(node: RuleContext, origin: string) {
@@ -255,8 +261,12 @@ class Walk {
         const creation = kind === "creation";
         const self =
           !creation && (context.From?.() || _STARTER_) === (owner || _STARTER_);
+        // The HTML view places created participants without the ref excess.
         if (creation && (owner || place))
-          this.creationTops.set(owner || place, top + note - 8);
+          this.creationTops.set(
+            owner || place,
+            top + note - 8 - this.refExcess,
+          );
         Object.assign(info, {
           statNode: stat,
           assignment,
@@ -355,8 +365,10 @@ class Walk {
       senderOccurrenceDepth: scope.active.get(origin) || 0,
     });
     const note = commentHeight(context);
-    if (kind === "ref")
-      return note + FRAGMENT_HEADER_HEIGHT + FRAGMENT_PADDING_BOTTOM;
+    if (kind === "ref") {
+      this.refExcess += REF_HEIGHT - LEGACY_REF_HEIGHT;
+      return note + REF_HEIGHT;
+    }
     const multi = kind === "alt" || kind === "tcf";
     const inner = {
       ...scope,
