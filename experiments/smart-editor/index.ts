@@ -4,7 +4,8 @@
  * server running in a Web Worker (`src/parser-langium/lsp/worker.ts`), reached
  * through `@codemirror/lsp-client` over a small worker transport.
  *
- * Dev and demo only: nothing in the published library imports this module.
+ * Dev and demo only, so it lives in `experiments/`, outside `src/`: nothing in
+ * the published library imports it (test/unit/experimentsBoundary.spec.ts).
  */
 import {
   hoverTooltips,
@@ -59,7 +60,7 @@ export interface SmartEditor {
 
 function createLspWorker(): Worker {
   return new Worker(
-    new URL("../../parser-langium/lsp/worker.ts", import.meta.url),
+    new URL("../../src/parser-langium/lsp/worker.ts", import.meta.url),
     { type: "module" },
   );
 }

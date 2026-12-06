@@ -1,7 +1,7 @@
 import { EmptyFileSystem } from "langium";
 import { validationHelper } from "langium/test";
 import { describe, expect, test } from "bun:test";
-import { createZenUmlLspServices } from "../../parser-langium/lsp/zenuml-lsp-module";
+import { createZenUmlLspServices } from "@/parser-langium/lsp/zenuml-lsp-module";
 import { expandTemplate, SNIPPETS } from "./snippets";
 
 const validate = validationHelper<any>(
