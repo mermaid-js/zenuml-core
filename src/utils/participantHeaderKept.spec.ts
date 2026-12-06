@@ -129,3 +129,112 @@ describe("a participant declared inside a group", () => {
     ).toEqual({ code: "group G { A as Alice }\nB\nA->B: x" });
   });
 });
+
+// A participant can be declared more than once, for example inside a group and
+// again at the top level. The diagram takes each attribute from the first
+// declaration that has it, so an edit must change that declaration.
+describe("a participant declared both in a group and at the top level", () => {
+  const style = (code: string, updates: Record<string, string | null>) =>
+    setParticipantStyleChecked(code, RootContext(code), "A", updates);
+
+  it.each([
+    [
+      "removes a colour from the top-level declaration that holds it",
+      "group G { A }\nA #ff0000\nB\nA->B: x",
+      { color: null },
+      "group G { A }\nA\nB\nA->B: x",
+    ],
+    [
+      "removes a type from the top-level declaration that holds it",
+      "group G { A }\n@Database A\nB\nA->B: x",
+      { type: null },
+      "group G { A }\nA\nB\nA->B: x",
+    ],
+    [
+      "changes a colour on the declaration in the group that holds it",
+      "group G { A #ff0000 }\nA\nB\nA->B: x",
+      { color: "#93c5fd" },
+      "group G { A #93c5fd }\nA\nB\nA->B: x",
+    ],
+    [
+      "removes a display name from the declaration that holds it",
+      "group G { A }\nA as Alice\nB\nA->B: x",
+      { label: null },
+      "group G { A }\nA\nB\nA->B: x",
+    ],
+    [
+      "adds a new attribute to the top-level declaration, as before",
+      "group G { A }\nA\nB\nA->B: x",
+      { color: "#93c5fd" },
+      "group G { A }\nA #93c5fd\nB\nA->B: x",
+    ],
+  ])("%s", (_, code, updates, expected) => {
+    expect(style(code, updates)).toEqual({ code: expected });
+  });
+
+  it("is read with each attribute from the declaration that has it", () => {
+    const code = "group G { A }\n<<Svc>> A as Alice #ff0000\nB\nA->B: x";
+    expect(readParticipantDeclaration(RootContext(code), "A")).toMatchObject({
+      name: "A",
+      color: "#ff0000",
+      label: "Alice",
+      stereotype: "Svc",
+    });
+  });
+});
+
+// A new declaration goes on its own line and uses the line break of the line
+// it follows, so a CRLF document stays CRLF.
+describe("line endings", () => {
+  it.each([
+    [
+      "CRLF",
+      "B\r\nC\r\nA->B: x\r\nA->C: y",
+      "B\r\nC\r\nA #93c5fd\r\nA->B: x\r\nA->C: y",
+    ],
+    [
+      "CRLF after a group",
+      "group G { B }\r\nA->B: x\r\nA->C: y",
+      "group G { B }\r\nA #93c5fd\r\nC\r\nA->B: x\r\nA->C: y",
+    ],
+    [
+      "CRLF after a trailing comment",
+      "B // note\r\nA->B: x",
+      "B // note\r\nA #93c5fd\r\nA->B: x",
+    ],
+    [
+      "CRLF with an unclosed group",
+      "group G { B\r\nA->B: x",
+      "group G { B\r\n}\r\nA #93c5fd\r\nA->B: x",
+    ],
+    [
+      "mixed line endings",
+      "B\r\nC\nA->B: x\r\nA->C: y",
+      "B\r\nC\nA #93c5fd\nA->B: x\r\nA->C: y",
+    ],
+    [
+      "a lone carriage return",
+      "B\rC\rA->B: x\rA->C: y",
+      "B\rC\rA #93c5fd\rA->B: x\rA->C: y",
+    ],
+    [
+      "CRLF without a header",
+      "A->B: x\r\nA->C: y",
+      "A #93c5fd\r\nB\r\nC\r\nA->B: x\r\nA->C: y",
+    ],
+  ])("materializing keeps %s", (_, code, expected) => {
+    expect(materialize(code, "A", "#93c5fd")).toBe(expected);
+  });
+
+  it("inserting keeps CRLF", () => {
+    expect(insert("group G { B }\r\nA->B: x\r\nA->C: y", 2)).toBe(
+      "group G { B }\r\nA\r\nD\r\nC\r\nA->B: x\r\nA->C: y",
+    );
+    expect(insert("group G {\r\n  B\r\n  C\r\n}\r\nB->C: x", 1)).toBe(
+      "group G {\r\n  B\r\n  D\r\n  C\r\n}\r\nB->C: x",
+    );
+    expect(insert("group G { B }\r\nA->B: x", 0)).toBe(
+      "D\r\ngroup G { B }\r\nA\r\nA->B: x",
+    );
+  });
+});
