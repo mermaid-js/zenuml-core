@@ -1,5 +1,5 @@
 import ZenUml from "./core";
-import { demoConfig } from "./config";
+import { demoConfig } from "../apps/shared/config";
 
 // find the fist element with tag `pre` and class `zenuml`
 const elm = document.querySelector("pre.zenuml");

@@ -73,7 +73,7 @@ jobs:
       # Browser binary only, no `playwright install-deps`. That apt step cost
       # 46 s on every run (154 packages, 88 MB; run 38886329048, 2026-10-16)
       # and was added in #394 for CLI PNG snapshots that no longer exist:
-      # src/cli/zenuml.spec.ts now checks the PNG header bytes and the
+      # cli/src/zenuml.spec.ts now checks the PNG header bytes and the
       # scale-3 width ratio, and the CLI registers its own IBM Plex Sans for
       # @napi-rs/canvas measurement. Chromium's shared libraries are already
       # on the ubuntu-22.04 runner image.
@@ -81,7 +81,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install chromium
       - name: Lint
-        run: bunx eslint src experiments
+        run: bunx eslint src apps cli experiments
       - name: Chrome token gates (ADR 0003)
         run: bun run check:tokens
       - name: Run tests

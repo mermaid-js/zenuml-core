@@ -25,6 +25,22 @@ class CoreScopeTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIsNone(counter.module(path))
 
+    def test_site_pages_and_cli_are_outside_the_core(self):
+        for path in (
+            "index.html", "workbench.css", "src/workbench/buildLabel.ts",
+            "embed.html", "renderer.html", "src/renderer.ts",
+            "src/utils/urlParams.ts", "src/pako.d.ts", "src/main.ts",
+            "src/main.tsx", "src/demo-init.ts", "src/config.ts",
+            "src/cli/zenuml.ts", "apps/workbench/index.html",
+            "apps/shared/config.ts", "cli/src/zenuml.ts",
+            "src/writing/trial.ts", "experiments/writing-trial/trial.ts",
+        ):
+            with self.subTest(path=path):
+                self.assertIsNone(counter.module(path))
+        self.assertEqual(counter.module("src/parser-langium/lsp/main.ts"), "parser-langium")
+        self.assertEqual(counter.module("src/utils.ts"), "core and entry points")
+        self.assertEqual(counter.module("src/writing/motion.ts"), "writing")
+
     def test_physical_lines_are_partitioned(self):
         text = b'// why\nconst x = "/*"; // why\n\n/* explanation\n * detail\n */ const y = 0;\n'
         self.assertEqual(counter.line_breakdown("src/test.ts", text), (6, 2, 3, 1))

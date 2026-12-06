@@ -27,7 +27,7 @@
       href="/vendor/codemirror/material-darker.min.css"
     />
     <title>ZenUML Dev Workbench</title>
-    <link rel="stylesheet" href="/workbench.css" />
+    <link rel="stylesheet" href="/apps/workbench/workbench.css" />
     <script src="/vendor/tailwindcss/tailwindcss.js"></script>
   </head>
   <body data-workbench>
@@ -79,11 +79,11 @@
     </div>
 
     <script type="module">
-      import { waitUntil, debounce } from "./src/utils.ts";
+      import { waitUntil, debounce } from "/src/utils.ts";
       import { toPng } from "html-to-image";
-      import { renderToSvg } from "./src/svg/renderToSvg.ts";
-      import { ensureDiagramFontsLoaded } from "./src/svg/fonts/ensureDiagramFontsLoaded.ts";
-      import { ensureDiagramIconsLoaded } from "./src/svg/icons.ts";
+      import { renderToSvg } from "/src/svg/renderToSvg.ts";
+      import { ensureDiagramFontsLoaded } from "/src/svg/fonts/ensureDiagramFontsLoaded.ts";
+      import { ensureDiagramIconsLoaded } from "/src/svg/icons.ts";
       await ensureDiagramFontsLoaded();
 
       const editor = CodeMirror.fromTextArea(document.getElementById("text"), {
@@ -355,8 +355,8 @@ WebApp --> Customer: Order confirmation`,
       setViewMode(localStorage.getItem("zenuml-workbench-view") || "svg");
     </script>
     <script type="module">
-      import { VERSION } from "./src/version.ts";
-      import { buildLabel } from "./src/workbench/buildLabel.ts";
+      import { VERSION } from "/src/version.ts";
+      import { buildLabel } from "/apps/workbench/buildLabel.ts";
       const { text, href } = buildLabel({
         version: VERSION,
         gitHash: import.meta.env.VITE_APP_GIT_HASH || "",
@@ -379,6 +379,6 @@ WebApp --> Customer: Order confirmation`,
         location.search = params.toString();
       });
     </script>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/apps/shared/main.ts"></script>
   </body>
 </html>

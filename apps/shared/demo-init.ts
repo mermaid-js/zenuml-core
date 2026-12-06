@@ -1,4 +1,4 @@
-import ZenUml, { setDiagramFontUrl } from "./core";
+import ZenUml, { setDiagramFontUrl } from "@/core";
 import { demoConfig, type DemoConfigOptions } from "./config";
 
 // The demo site serves the theme-neon face from public/fonts/; library
