@@ -15,8 +15,9 @@ const snapshot = realpathSync(process.argv[2]);
 const graph = JSON.parse(readFileSync(process.argv[3]));
 const packed = new Set(JSON.parse(readFileSync(process.argv[4]))[0].files.map(file => file.path));
 const output = resolve(process.argv[5]);
-const counts = execFileSync("python3", ["scripts/count-core-product-loc.py", "--files", pin],
-  { encoding: "utf8" }).trimEnd().split("\n").map(line => line.split("\t")).filter(row => row.length === 3);
+// The counter as of the pin: the current one leaves the site pages and the CLI out.
+const counter = execFileSync("git", ["show", `${pin}:scripts/count-core-product-loc.py`]);
+const counts = execFileSync("python3", ["-", "--files", pin], { input: counter, encoding: "utf8" }).trimEnd().split("\n").map(line => line.split("\t")).filter(row => row.length === 3);
 if (counts.reduce((sum, row) => sum + Number(row[2]), 0) !== 28_052) throw new Error("Incorrect counted tree");
 const evidence = new Map(counts.map(([, file]) => [file, new Map()]));
 const bare = id => id.split("?")[0];
