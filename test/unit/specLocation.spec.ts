@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 
-// `bun run test` only scans `src`, `test/unit`, `apps`, `cli` and
-// `experiments`. A unit spec anywhere else never runs in CI, so fail when one
-// is added there.
+// `bun run test` only scans `src`, `test/unit`, `apps` and `cli`, and CI runs
+// `bun test ./experiments` as its own step. A unit spec anywhere else never
+// runs in CI, so fail when one is added there.
 const RUN_BY_BUN_TEST = [
   /^src\//,
   /^test\/unit\//,

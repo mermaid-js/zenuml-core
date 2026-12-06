@@ -8,7 +8,7 @@
 - `bun run dev` – Vite dev server on `http://localhost:14000`.
 - `bun run build` – library bundle via `vite.config.lib.ts`.
 - `bun run build:site` / `bun run build:gh-pages` – demo/docs build (standard vs GitHub Pages).
-- `bun run test` – Bun unit tests covering `src`, `test/unit`, `apps`, `cli` and `experiments`.
+- `bun run test` – Bun unit tests covering `src`, `test/unit`, `apps` and `cli`; CI runs `bun test ./experiments` as its own step.
 - `bun run pw`, `bun run pw:smoke`, `bun run pw:update` – Playwright full suite, smoke subset, snapshot refresh.
 - `bun run worker:dev` / `worker:deploy(:staging)` – build site then run or ship the Cloudflare Worker.
 - `bun run antlr:lexer && bun run antlr:parser` (plus `antlr:clear`) – regenerate parser artifacts after grammar edits.

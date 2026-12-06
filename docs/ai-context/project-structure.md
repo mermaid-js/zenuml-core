@@ -93,7 +93,7 @@ zenuml-core/
 ## Test Layout
 
 ```
-bun run test          → src, test/unit, apps, cli, experiments: **/*.spec.ts
+bun run test          → src, test/unit, apps, cli: **/*.spec.ts (CI runs experiments/ as its own step)
 bun pw                → Playwright: tests/**/*.spec.ts
 ```
 
