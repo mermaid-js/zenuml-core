@@ -344,16 +344,24 @@ export function buildMessages(
         );
         break;
       }
-      case "fragment":
+      case "fragment": {
+        const isRef = info.fragment!.kind === "ref";
         out.fragments.push(
-          fragmentGeometry(info, top, noteHeight, layout, coordinates),
+          fragmentGeometry(
+            info,
+            top,
+            isRef ? 0 : noteHeight,
+            layout,
+            coordinates,
+          ),
         );
-        // A fragment comment aligns with the fragment's left border.
+        // A fragment comment aligns with the fragment's left border; a ref's
+        // sits above the box (the HTML view's absolute -top-4).
         if (comment?.text)
           out.comments.push(
             note(
               out.fragments[out.fragments.length - 1].x + 1,
-              top + 1 + COMMENT_FONT_ASCENT,
+              top + 1 + (isRef ? -18 : 0) + COMMENT_FONT_ASCENT,
               comment.text,
               comment.commentStyle
                 ? cssToSvgStyle(comment.commentStyle)
@@ -362,6 +370,7 @@ export function buildMessages(
             ),
           );
         break;
+      }
       case "return": {
         const rawFromX = x(info.from);
         const rawToX = x(info.to);

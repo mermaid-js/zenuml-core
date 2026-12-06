@@ -405,11 +405,13 @@ class Walk {
       senderOccurrenceDepth: scope.active.get(origin) || 0,
     });
     const note = commentHeight(context);
-    this.legacyExcess += note - legacyCommentHeight(context);
+    const legacyNote = legacyCommentHeight(context);
     if (kind === "ref") {
-      this.legacyExcess += REF_HEIGHT - LEGACY_REF_HEIGHT;
-      return note + REF_HEIGHT;
+      // The HTML view draws a ref's comment absolutely, above the box.
+      this.legacyExcess += REF_HEIGHT - LEGACY_REF_HEIGHT - legacyNote;
+      return REF_HEIGHT;
     }
+    this.legacyExcess += note - legacyNote;
     const multi = kind === "alt" || kind === "tcf";
     const inner = {
       ...scope,

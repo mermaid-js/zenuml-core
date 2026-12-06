@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { renderFragment } from "./fragment";
 import type { FragmentGeometry } from "../buildStatementGeometry";
 import { renderToSvg } from "../renderToSvg";
+import { layoutOf } from "../walkStatements";
+import { RootContext } from "@/parser";
 import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 
 const fragment: FragmentGeometry = {
@@ -168,6 +170,26 @@ describe("SVG ref box", () => {
     // The HTML view starts the "after" statement 90px below the ref box's top;
     // a message stroke sits 15.5px into its statement.
     expect(after.y - fragment.y).toBe(105.5);
+  });
+
+  it("keeps a comment above the box, as the HTML view does", () => {
+    // Chromium: the HTML view draws the comment absolutely, 16px above the
+    // box, so the comment adds no height (frame 281px with or without it).
+    const plain = renderToSvg("A B\nref(A, B, Login)\nA->B: y");
+    const noted = renderToSvg("A B\n// note on ref\nref(A, B, Login)\nA->B: y");
+    const [box] = noted.geometry!.fragments;
+    expect(noted.height).toBe(plain.height);
+    expect(box.y).toBe(plain.geometry!.fragments[0].y);
+    expect(box.height).toBe(74);
+    const comment = noted.geometry!.comments[0];
+    // Chromium: its baseline sits 2px above the box.
+    expect(comment.y).toBeLessThanOrEqual(box.y);
+    expect(comment.y).toBeGreaterThan(box.y - 16);
+  });
+
+  it("keeps the HTML view's created participant top after a commented ref", () => {
+    const code = "A B\n// note on ref\nref(A, B, Login)\nA->B: y\nnew D()";
+    expect(layoutOf(RootContext(code)!).creationTops.get("D")).toBe(167);
   });
 
   it("widens the fragment and the canvas for long reference text", () => {

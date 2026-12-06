@@ -192,9 +192,9 @@ export function buildGeometry(input: BuildGeometryInput) {
         inner.guardKeyword,
         inner.sections,
       ),
-      // A ref's body: its left padding, the text, px-2 and the 1px borders.
+      // A ref's body: its left padding, the text and 4px (Chromium: 515px frame).
       inner.body
-        ? (inner.bodyLeft ?? 0) + measureTextWithFont(inner.body, "14px") + 10
+        ? (inner.bodyLeft ?? 0) + measureTextWithFont(inner.body, "14px") + 4
         : 0,
     );
     for (const outer of fragments) {
