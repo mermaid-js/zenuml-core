@@ -93,6 +93,16 @@ describe("renderToSvg", () => {
     expect(result.geometry?.lifelines).toEqual([]);
   });
 
+  it("draws a participant declared in a group and at top level twice, as the HTML view does", () => {
+    const { svg } = renderToSvg("group G { C }\nA\nC\nA->C: x");
+    expect(svg.match(/data-participant="C"/g)).toHaveLength(2);
+    expect(svg.match(/data-participant="A"/g)).toHaveLength(1);
+    expect(svg.match(/class="lifeline"/g)).toHaveLength(3);
+    // A repeated top-level declaration is still drawn once.
+    const plain = renderToSvg("A\nC\nC\nA->C: x").svg;
+    expect(plain.match(/data-participant="C"/g)).toHaveLength(1);
+  });
+
   it("renders participants for a simple message", () => {
     const result = renderToSvg("A -> B: hello");
     expect(result.svg).toContain('data-participant="A"');
