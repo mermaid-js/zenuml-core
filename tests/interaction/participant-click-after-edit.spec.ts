@@ -5,8 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 // participant under the pointer has to keep its DOM node through that
 // re-render, or the click that should select it is lost.
 
+// The first box: a participant in a group and at the top level has two.
 const participant = (page: Page, id: string) =>
-  page.locator(`.participant[data-participant-id="${id}"]`);
+  page.locator(`.participant[data-participant-id="${id}"]`).first();
 
 // The bottom-left corner: away from the label, which edits on a click.
 const corner = async (page: Page, id: string) => {
@@ -34,7 +35,10 @@ const select = async (page: Page, id: string) => {
 
 /** Press and release on a participant, with an optional step in between. */
 const click = async (page: Page, id: string, between?: () => Promise<void>) => {
-  await participant(page, id).hover({ position: await corner(page, id) });
+  await participant(page, id).hover({
+    position: await corner(page, id),
+    force: true,
+  });
   await page.mouse.down();
   await between?.();
   await page.mouse.up();
@@ -279,4 +283,87 @@ test.describe("a click right after a participant edit selects its target", () =>
       );
     });
   }
+});
+
+// Committing a long display name widens the edited participant and pushes the
+// participants to its right away from the pointer between the press and the
+// release. The press still selects the participant it started on. The shift
+// is measured with the default font; the names are from the review.
+test.describe("a click after a draft that moves the target selects it", () => {
+  const names = [
+    ["Alice", "no shift"],
+    ["Customer", "no shift"],
+    ["Order Service", "about 5 px"],
+    ["Payment Gateway", "about 34 px"],
+    ["Alice the very long display name here", "about 154 px"],
+  ];
+  const at = {
+    corner: (box: { height: number }) => ({ x: 3, y: box.height - 3 }),
+    centre: (box: { width: number; height: number }) => ({
+      x: box.width / 2,
+      y: box.height - 3,
+    }),
+  };
+  for (const [name, shift] of names)
+    for (const [where, position] of Object.entries(at))
+      test(`"${name}" (${shift}), press at the ${where}`, async ({ page }) => {
+        await load(page, "A->C: x");
+        await select(page, "A");
+        await draft(page, "Display as", name);
+        const box = (await participant(page, "C").boundingBox())!;
+        await participant(page, "C").hover({ position: position(box) });
+        await page.mouse.down();
+        await page.mouse.up();
+        await expect(panel(page)).toHaveAttribute(
+          "aria-label",
+          "Edit participant C",
+        );
+        expect(await lastCode(page)).toContain(name);
+      });
+
+  test("a long name pushes a declared participant away", async ({ page }) => {
+    await load(page, "A\nC\nA->C: x");
+    await select(page, "A");
+    await draft(page, "Display as", "Alice the very long display name here");
+    await click(page, "C");
+    await expect(panel(page)).toHaveAttribute(
+      "aria-label",
+      "Edit participant C",
+    );
+  });
+});
+
+// The host replaces the code during the press and the pressed participant
+// moves or gets a new node. Cases from the review.
+test.describe("a press survives a host change that moves its target", () => {
+  const cases = [
+    {
+      title: "the replacement takes the pressed participant out of a group",
+      dsl: "A\ngroup G { C }\nA->C: x",
+      next: "A\nC\nA->C: x",
+    },
+    {
+      title: "the replacement declares the pressed participant first",
+      dsl: "A->C: x",
+      draft: "Alice",
+      next: "C as Cee\nA->C: x",
+    },
+    {
+      title:
+        "the replacement drops the top-level declaration of a participant also in a group",
+      dsl: "group G { C }\nA\nC\nA->C: x",
+      next: "group G { C }\nA\nA->C: x",
+    },
+  ];
+  for (const c of cases)
+    test(c.title, async ({ page }) => {
+      await load(page, c.dsl);
+      await select(page, "A");
+      if (c.draft) await draft(page, "Display as", c.draft);
+      await click(page, "C", () => hostRender(page, c.next));
+      await expect(panel(page)).toHaveAttribute(
+        "aria-label",
+        "Edit participant C",
+      );
+    });
 });
