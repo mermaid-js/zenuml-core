@@ -317,6 +317,12 @@ class Walk {
           this.close(blockDebt);
         } else end += 22;
         if (assignment && !self) end += 12;
+        // An assigned creation with a block is 4px taller in the HTML view,
+        // which still places created participants without it.
+        if (assignment && creation && block) {
+          end += 4;
+          this.legacyExcess += 4;
+        }
         info.height = end - top;
         break;
       }

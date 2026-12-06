@@ -276,3 +276,22 @@ describe("self return closing an occurrence", () => {
     expect(tops.get("D")).toBe(268);
   });
 });
+
+describe("assigned creation with a block", () => {
+  // Chromium: the HTML view's statement is 128px tall and its occurrence 90px.
+  const code = "b = new B() {\n  B.inner()\n}\nA->C.after()\nnew D()";
+
+  it("is as tall as the HTML view's", () => {
+    const geometry = renderToSvg(code).geometry!;
+    const occ = geometry.occurrences.find((o) => o.participantName === "b:B")!;
+    expect(occ.height).toBe(90);
+    expect(geometry.returns.find((r) => r.label === "b")!.y).toBe(
+      occ.y + occ.height - 2,
+    );
+    expect(geometry.messages.find((m) => m.label === "after()")!.y).toBe(231.5);
+  });
+
+  it("keeps the HTML view's created participant top", () => {
+    expect(layoutOf(RootContext(code)!).creationTops.get("D")).toBe(258);
+  });
+});
