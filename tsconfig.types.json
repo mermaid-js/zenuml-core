@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist/types",
+    "rootDir": "src",
+    "tsBuildInfoFile": null,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": ["src/core.tsx", "src/parser/public.ts", "src/*.d.ts"]
+}

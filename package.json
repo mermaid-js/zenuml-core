@@ -9,7 +9,6 @@
   },
   "files": [
     "dist/",
-    "types/",
     "!dist/**/*.map"
   ],
   "scripts": {
@@ -26,8 +25,9 @@
     "build:lsp": "bun run build:lsp:node && bun run build:lsp:worker",
     "lsp": "bun src/parser-langium/lsp/main.ts --stdio",
     "build:parser": "bun run --bun vite build -c vite.config.parser.ts",
-    "build": "bun run build:lib && bun run build:cli && bun run build:parser",
-    "build:release": "RELEASE=1 bun run build:lib && RELEASE=1 bun run build:cli && RELEASE=1 bun run build:lsp && RELEASE=1 bun run build:parser",
+    "build:types": "node scripts/build-types.mjs",
+    "build": "bun run build:lib && bun run build:cli && bun run build:parser && bun run build:types",
+    "build:release": "RELEASE=1 bun run build:lib && RELEASE=1 bun run build:cli && RELEASE=1 bun run build:lsp && RELEASE=1 bun run build:parser && bun run build:types",
     "build:analyze": "RELEASE=1 ANALYZE=1 bun run build:lib && RELEASE=1 bun run build:cli && RELEASE=1 bun run build:parser",
     "changeset": "changeset",
     "changeset:version": "changeset version",
@@ -66,15 +66,15 @@
   },
   "main": "./dist/zenuml.js",
   "module": "./dist/zenuml.esm.mjs",
-  "types": "./types/index.d.ts",
+  "types": "./dist/types/core.d.ts",
   "exports": {
     ".": {
       "import": {
-        "types": "./types/index.d.ts",
+        "types": "./dist/types/core.d.ts",
         "default": "./dist/zenuml.esm.mjs"
       },
       "require": {
-        "types": "./types/index.d.ts",
+        "types": "./dist/types/core.d.ts",
         "default": "./dist/zenuml.js"
       }
     },
@@ -82,11 +82,11 @@
     "./lsp-server": "./dist/lsp/main.js",
     "./parser": {
       "import": {
-        "types": "./types/parser/index.d.ts",
+        "types": "./dist/types/parser/public.d.ts",
         "default": "./dist/parser/index.mjs"
       },
       "require": {
-        "types": "./types/parser/index.d.ts",
+        "types": "./dist/types/parser/public.d.ts",
         "default": "./dist/parser/index.cjs"
       }
     },
