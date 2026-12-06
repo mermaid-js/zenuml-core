@@ -46,8 +46,8 @@ import { createRoot } from "react-dom/client";
 import { StrictMode, useLayoutEffect } from "react";
 import { flushSync } from "react-dom";
 import { createStore, Provider, useAtomValue, useSetAtom } from "jotai";
-import type { ParseResult } from "./parser/index";
-export type { ParseResult, ErrorDetail } from "./parser/index";
+import type { ParseResult } from "./parser/ParseResult";
+export type { ParseResult, ErrorDetail } from "./parser/ParseResult";
 import { SeqDiagram } from "./components/DiagramFrame/SeqDiagram/SeqDiagram.tsx";
 export { renderToSvg } from "./svg/renderToSvg";
 export { ensureDiagramIconsLoaded } from "./svg/icons";
@@ -61,6 +61,7 @@ export type { DiagramFontFamily } from "./svg/fonts/ensureDiagramFontsLoaded";
 export type { RenderResult, RenderOptions } from "./svg/renderToSvg";
 export type { RenderSurface } from "./surface";
 export type { DiagramPalette } from "./surface";
+export type { SvgTheme } from "./svg/themes";
 export type { ExportOptions } from "./exportBackground";
 import { exportCanvas, exportSvg } from "./exportBackground";
 import type { ExportOptions } from "./exportBackground";
@@ -97,8 +98,7 @@ const noop = () => {};
  * explicitly clears the palette. Scope, mode, and sticky offset reset.
  * Editing flags keep their previous values and apply after the debounce.
  */
-export interface Config
-  extends Partial<Record<keyof typeof committedFlags, boolean>> {
+export interface Config {
   theme?: string;
   palette?: DiagramPalette;
   enableScopedTheming?: boolean;
@@ -106,6 +106,13 @@ export interface Config
   stickyOffset?: number | false;
   onContentChange?: (code: string) => void;
   mode?: string;
+  enableMultiTheme?: boolean;
+  enableNumbering?: boolean;
+  enableParticipantInsertion?: boolean;
+  enableMessageInsertion?: boolean;
+  enableDividerInsertion?: boolean;
+  enableParticipantStyleEditing?: boolean;
+  enableMessageReorder?: boolean;
   /**
    * Emits a single trackEvent for each completed edit, not each keystroke,
    * hover, or drag frame. The payload is { label, action, category: "sequence" },
@@ -309,7 +316,8 @@ export default class ZenUml {
       enableScopedThemingAtom,
       config.enableScopedTheming ? config.enableScopedTheming : false,
     );
-    store.set(modeAtom, (config.mode as RenderMode) || RenderMode.Dynamic);
+    // prettier-ignore
+    store.set(modeAtom, (config.mode ? config.mode : RenderMode.Dynamic) as RenderMode);
     if (config.enableWritingAnimation !== undefined) {
       store.set(enableWritingAnimationAtom, config.enableWritingAnimation);
     }
@@ -336,7 +344,7 @@ export default class ZenUml {
    * Renders `text`: the raw code, or the gated text while
    * `enableWritingAnimation` holds a line. `codeAtom` always gets the raw code.
    */
-  async doRender(
+  private async doRender(
     config: Config | undefined,
     revision = this.revision,
     text = this._code || "",
@@ -367,7 +375,7 @@ export default class ZenUml {
     }
   }
 
-  calculateDebounceMilliseconds(): number {
+  private calculateDebounceMilliseconds(): number {
     return Math.min(this._lastRenderingCostMilliseconds, 2000);
   }
 

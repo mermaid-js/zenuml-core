@@ -11,11 +11,10 @@
  * prototype augmentation to the shared `antlr4` package as a one-time,
  * import-time side effect; the `validate`/`parse` calls themselves are reentrant.
  */
-import * as parser from "./index";
-import type { ParseResult } from "./ParseResult";
-export type { ErrorDetail, ParseResult } from "./ParseResult";
+import { parse as parseTree } from "./index";
+import type { ParseTreeResult } from "./ParseResult";
+export { validate } from "./index";
+export type { ErrorDetail, ParseResult, ParseTreeResult } from "./ParseResult";
 
 // Typed here so the published declarations do not pull in the ANTLR types.
-export const validate: (code: string) => ParseResult = parser.validate;
-export const parse: (code: string) => ParseResult & { rootContext: unknown } =
-  parser.parse;
+export const parse: (code: string) => ParseTreeResult = parseTree;

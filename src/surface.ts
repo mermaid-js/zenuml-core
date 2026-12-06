@@ -3,9 +3,12 @@ import type { SvgPalette } from "./svg/themes";
 import type { CSSProperties } from "react";
 
 /** Optional semantic colour overrides shared by the HTML and native SVG renderers. */
-export type DiagramPalette = Partial<
-  Omit<SvgPalette, "fontFamily" | "fragmentHeaderOpacity" | "numberBgOpacity">
-> & { canvasBg?: string };
+export interface DiagramPalette
+  extends Partial<
+    Omit<SvgPalette, "fontFamily" | "fragmentHeaderOpacity" | "numberBgOpacity">
+  > {
+  canvasBg?: string;
+}
 
 const PALETTE_CSS_VARS: Record<keyof DiagramPalette, string> = {
   canvasBg: "--color-bg-canvas",

@@ -10,3 +10,8 @@ export interface ParseResult {
   pass: boolean;
   errorDetails: ErrorDetail[];
 }
+
+export interface ParseTreeResult extends ParseResult {
+  /** ANTLR parse tree; present even when `pass` is false. */
+  rootContext: unknown;
+}

@@ -26,6 +26,7 @@
     "lsp": "bun src/parser-langium/lsp/main.ts --stdio",
     "build:parser": "bun run --bun vite build -c vite.config.parser.ts",
     "build:types": "node scripts/build-types.mjs",
+    "check:api": "node scripts/build-types.mjs --check",
     "build": "bun run build:lib && bun run build:cli && bun run build:parser && bun run build:types",
     "build:release": "RELEASE=1 bun run build:lib && RELEASE=1 bun run build:cli && RELEASE=1 bun run build:lsp && RELEASE=1 bun run build:parser && bun run build:types",
     "build:analyze": "RELEASE=1 ANALYZE=1 bun run build:lib && RELEASE=1 bun run build:cli && RELEASE=1 bun run build:parser",
@@ -66,15 +67,15 @@
   },
   "main": "./dist/zenuml.js",
   "module": "./dist/zenuml.esm.mjs",
-  "types": "./dist/types/core.d.ts",
+  "types": "./dist/types/index.d.ts",
   "exports": {
     ".": {
       "import": {
-        "types": "./dist/types/core.d.ts",
+        "types": "./dist/types/index.d.mts",
         "default": "./dist/zenuml.esm.mjs"
       },
       "require": {
-        "types": "./dist/types/core.d.ts",
+        "types": "./dist/types/index.d.ts",
         "default": "./dist/zenuml.js"
       }
     },
@@ -82,11 +83,11 @@
     "./lsp-server": "./dist/lsp/main.js",
     "./parser": {
       "import": {
-        "types": "./dist/types/parser/public.d.ts",
+        "types": "./dist/types/parser.d.mts",
         "default": "./dist/parser/index.mjs"
       },
       "require": {
-        "types": "./dist/types/parser/public.d.ts",
+        "types": "./dist/types/parser.d.ts",
         "default": "./dist/parser/index.cjs"
       }
     },
@@ -159,6 +160,7 @@
     "pngjs": "^7.0.0",
     "postcss": "^8.5.6",
     "prettier": "3.5.3",
+    "rollup-plugin-dts": "6.2.1",
     "rollup-plugin-visualizer": "^6.0.5",
     "sass": "^1.97.2",
     "sharp": "^0.35.5",
