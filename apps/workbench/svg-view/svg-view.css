@@ -1,0 +1,61 @@
+.svg-view {
+  position: relative;
+  display: inline-block;
+  margin: 8px;
+}
+.svg-view.naked {
+  margin: 0;
+}
+.svg-view > svg {
+  display: block;
+}
+.svg-view[data-numbering="false"]
+  :is(.seq-number, .message-number-bg, .fragment-number-bg) {
+  visibility: hidden;
+}
+.svg-participant-hit {
+  fill: transparent;
+  stroke: transparent;
+  cursor: pointer;
+}
+.svg-participant-hit[data-selected="true"],
+.svg-participant-hit:focus-visible {
+  stroke: #3b82f6;
+  stroke-width: 2px;
+  outline: none;
+}
+.svg-message-overlay {
+  position: absolute;
+  pointer-events: none;
+}
+.svg-arrow-hit {
+  position: absolute;
+  pointer-events: auto;
+  inset: auto 0 -4px;
+  height: 8px;
+  cursor: pointer;
+  opacity: 0;
+}
+.svg-message-overlay[data-selected="true"] .svg-arrow-hit {
+  opacity: 0.38;
+  background: #60a5fa;
+  border: 0;
+}
+.svg-label-overlay {
+  position: absolute;
+  pointer-events: auto;
+  white-space: pre;
+  font:
+    15px/15px "IBM Plex Sans",
+    sans-serif;
+}
+.svg-label-overlay .editable-span-base:not(.editable-span-editing) {
+  color: transparent;
+}
+.svg-label-overlay .editable-span-base.editable-span-hover {
+  background-color: #60a5fa25;
+}
+.svg-label-overlay .editable-span-editing {
+  color: #111;
+  box-shadow: 0 0 0 2px #93c5fd;
+}

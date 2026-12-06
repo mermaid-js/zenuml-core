@@ -53,6 +53,7 @@
           <button class="menu-row capability-switch" type="button" role="switch" data-flag="enableMessageInsertion">Insert message<span class="switch-track" aria-hidden="true"></span></button>
           <button class="menu-row capability-switch" type="button" role="switch" data-flag="enableDividerInsertion">Insert divider<span class="switch-track" aria-hidden="true"></span></button>
           <button class="menu-row capability-switch" type="button" role="switch" data-flag="enableParticipantStyleEditing">Style participant<span class="switch-track" aria-hidden="true"></span></button>
+          <button id="svg-view-toggle" class="menu-row capability-switch" type="button" role="switch">Editable SVG view<span class="switch-track" aria-hidden="true"></span></button>
           <button id="width-provider-toggle" class="menu-row" type="button">Text width<span class="menu-hint" aria-hidden="true"></span></button>
         </div>
       </header>
@@ -84,6 +85,7 @@
       import { renderToSvg } from "/src/svg/renderToSvg.ts";
       import { ensureDiagramFontsLoaded } from "/src/svg/fonts/ensureDiagramFontsLoaded.ts";
       import { ensureDiagramIconsLoaded } from "/src/svg/icons.ts";
+      import { setDiagramView } from "/src/diagramView.ts";
       await ensureDiagramFontsLoaded();
 
       const editor = CodeMirror.fromTextArea(document.getElementById("text"), {
@@ -223,6 +225,21 @@
           updateHtmlPreview(editor.getValue());
         }
       });
+
+      // The live diagram can be drawn as editable native SVG instead of the
+      // HTML view. Not a data-flag: those are forwarded into the render config.
+      const svgViewToggle = document.getElementById("svg-view-toggle");
+      const svgViewKey = "zenuml-workbench-svg-view";
+      async function applySvgView() {
+        const on = localStorage.getItem(svgViewKey) === "true";
+        selectControl(svgViewToggle, on, "aria-checked");
+        setDiagramView(on ? (await import("/apps/workbench/svg-view/SvgView.tsx")).SvgView : null);
+      }
+      svgViewToggle.addEventListener("click", () => {
+        localStorage.setItem(svgViewKey, String(localStorage.getItem(svgViewKey) !== "true"));
+        void applySvgView();
+      });
+      await applySvgView();
 
       const reportSvg = (markup, stats, state) => {
         svgContainer.innerHTML = markup;

@@ -41,6 +41,7 @@ import "./components/Cosmetic-star-uml.scss";
 import "./components/theme-blue-river.scss";
 
 import { clearCache } from "./utils/RenderingCache";
+import { useDiagramView } from "./diagramView";
 import { waitForRenderingReady } from "./store/waitForRenderingReady";
 import { createRoot } from "react-dom/client";
 import { StrictMode, useLayoutEffect } from "react";
@@ -123,6 +124,12 @@ export interface Config {
   enableWritingAnimation?: boolean;
 }
 
+function DiagramView({ naked }: { naked: boolean }) {
+  const View = useDiagramView();
+  if (View) return <View naked={naked} />;
+  return naked ? <SeqDiagram /> : <DiagramFrame />;
+}
+
 export default class ZenUml {
   static readonly version = VERSION;
   // UMD Compatibility Layer - Support both window.zenuml and window.zenuml.default
@@ -172,7 +179,7 @@ export default class ZenUml {
           <div className="zenuml" style={{ display: "inline-block" }}>
             <RenderCommit />
             <ErrorBoundary>
-              {naked ? <SeqDiagram /> : <DiagramFrame />}
+              <DiagramView naked={naked} />
             </ErrorBoundary>
           </div>
         </Provider>
