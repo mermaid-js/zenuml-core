@@ -45,8 +45,26 @@ export const formatParticipantDeclaration = (
   return parts.join(" ");
 };
 
+/**
+ * Participant declarations in the header, in source order, each with the
+ * group it sits in (if any).
+ */
+export const headDeclarations = (
+  rootContext: any,
+): { ctx: any; group?: any }[] => {
+  const head = rootContext?.head?.();
+  const top: any[] = head?.participant?.() ?? [];
+  const groups: any[] = head?.group?.() ?? [];
+  return [
+    ...top.map((ctx) => ({ ctx })),
+    ...groups.flatMap((group) =>
+      (group.participant?.() ?? []).map((ctx: any) => ({ ctx, group })),
+    ),
+  ].sort((a, b) => a.ctx.start.start - b.ctx.start.start);
+};
+
 const getParticipantCtx = (rootContext: any, name: string) => {
-  const participants: any[] = rootContext?.head?.()?.participant?.() ?? [];
+  const participants = headDeclarations(rootContext).map(({ ctx }) => ctx);
   return participants.find((ctx: any) => {
     const ctxName = ctx?.name()?.getFormattedText();
     return ctxName === name || ctxName === name.split(":")[1];

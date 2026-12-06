@@ -53,6 +53,11 @@ describe("materializing an inferred participant keeps the header", () => {
       "B\n\nC\n\nA->B: x\nA->C: y",
       "B\n\nC\nA\n\nA->B: x\nA->C: y",
     ],
+    [
+      "an unclosed group, which must not take the new line in",
+      "group G { B\nA->B: x",
+      "group G { B\n}\nA\nA->B: x",
+    ],
     ["a width", '"B b" 200\nA->"B b": x', '"B b" 200\nA\nA->"B b": x'],
     [
       "a starter after declarations",
