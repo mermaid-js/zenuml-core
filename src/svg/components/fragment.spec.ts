@@ -187,15 +187,18 @@ describe("SVG ref box", () => {
     expect(comment.y).toBeGreaterThan(box.y - 16);
   });
 
-  it("keeps the HTML view's created participant top after a commented ref", () => {
+  it("puts a created participant after a commented ref on its «create» arrow", () => {
     const code = "A B\n// note on ref\nref(A, B, Login)\nA->B: y\nnew D()";
-    expect(layoutOf(RootContext(code)!).creationTops.get("D")).toBe(167);
+    expect(layoutOf(RootContext(code)!).creationTops.get("D")).toBe(186);
   });
 
   it("widens the fragment and the canvas for long reference text", () => {
     // Chromium: the HTML view's frame is 515px wide for this source.
-    const title = "AVeryLongReferenceTitleThatIsMuchWiderThanTheParticipantsSpan";
-    const { width, geometry } = renderToSvg(`A B\nA->B: x\nref(${title}, A, B)`);
+    const title =
+      "AVeryLongReferenceTitleThatIsMuchWiderThanTheParticipantsSpan";
+    const { width, geometry } = renderToSvg(
+      `A B\nA->B: x\nref(${title}, A, B)`,
+    );
     expect(width).toBeGreaterThanOrEqual(515);
     const [fragment] = geometry!.fragments;
     const bodyWidth = measureTextWithFont(title, "14px");

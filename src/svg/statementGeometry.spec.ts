@@ -22,7 +22,7 @@ function returnBottom(code: string) {
   const participants = buildParticipants(
     OrderedParticipants(root),
     coordinates,
-    layout.arrowCreationTops,
+    layout.creationTops,
     WidthProviderOnCanvas,
   );
   return buildMessages(layout, coordinates, participants).maxReturnBottom;
@@ -248,11 +248,10 @@ describe("sync self-call height", () => {
     },
   );
 
-  it("keeps the HTML view's created participant top after a self-call", () => {
-    // The HTML view places created participants from the walk's legacy
-    // heights; a self-call must not move them.
+  it("puts a created participant after a self-call on its «create» arrow", () => {
+    // Both views place created participants from these tops.
     const code = "A->A.m()\nnew B()";
-    expect(layoutOf(RootContext(code)!).creationTops.get("B")).toBe(132);
+    expect(layoutOf(RootContext(code)!).creationTops.get("B")).toBe(133);
   });
 });
 
@@ -271,9 +270,9 @@ describe("self return closing an occurrence", () => {
     expect(geometry.returns[0].y).toBe(167.5);
   });
 
-  it("keeps the HTML view's created participant top", () => {
+  it("puts a created participant after it on its «create» arrow", () => {
     const tops = layoutOf(RootContext(code + "\nnew D()")!).creationTops;
-    expect(tops.get("D")).toBe(268);
+    expect(tops.get("D")).toBe(253);
   });
 });
 
@@ -291,8 +290,8 @@ describe("assigned creation with a block", () => {
     expect(geometry.messages.find((m) => m.label === "after()")!.y).toBe(231.5);
   });
 
-  it("keeps the HTML view's created participant top", () => {
-    expect(layoutOf(RootContext(code)!).creationTops.get("D")).toBe(258);
+  it("puts a created participant after it on its «create» arrow", () => {
+    expect(layoutOf(RootContext(code)!).creationTops.get("D")).toBe(262);
   });
 });
 

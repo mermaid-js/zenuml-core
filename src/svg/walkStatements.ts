@@ -26,8 +26,6 @@ import type {
 export const MESSAGE_HEIGHT = 16;
 /** A sync self-call's label and arrow; its occurrence starts 1px lower. */
 export const SELF_MESSAGE_HEIGHT = 31;
-/** The self-call height the HTML view's created participants still assume. */
-const LEGACY_SELF_MESSAGE_HEIGHT = 30;
 export const ASYNC_SELF_MESSAGE_HEIGHT = 44;
 export const CREATION_MESSAGE_HEIGHT = 40;
 export const COMMENT_LINE_HEIGHT = 20;
@@ -39,8 +37,6 @@ const STATEMENT_MARGIN = 16; // .statement-container .my-4
 const FRAGMENT_PADDING_BOTTOM = 10;
 /** A ref box: 1px borders, py-4, the label's mt-3 and mb-2, a 20px line. */
 export const REF_HEIGHT = 74;
-/** The ref height the HTML view's created participants still assume. */
-const LEGACY_REF_HEIGHT = FRAGMENT_HEADER_HEIGHT + FRAGMENT_PADDING_BOTTOM;
 const RETURN_HEIGHT = 16;
 
 /** Guard row height of a visible alt or try/catch section. */
@@ -90,10 +86,8 @@ export interface StatementInfo {
 export interface Layout {
   infos: StatementInfo[];
   coordinates: Map<string, { top: number; height: number }>;
-  /** Where the HTML view places created participants (legacy heights). */
+  /** Where created participants start: centred on the «create» arrow. */
   creationTops: Map<string, number>;
-  /** Where the SVG places them: centred on the «create» arrow. */
-  arrowCreationTops: Map<string, number>;
   totalHeight: number;
 }
 
@@ -111,8 +105,8 @@ const debt = (owner?: StatementInfo): Debt => ({
   shift: 0,
 });
 
-/** One line per source line: the HTML view still places created participants so. */
-const legacyCommentHeight = (node: any) => {
+/** One line per source line. */
+const sourceCommentHeight = (node: any) => {
   const text: string | undefined = node?.getComment?.();
   if (!text?.trim() || !lexComment(new Comment(text).text ?? "").length)
     return 0;
@@ -121,9 +115,9 @@ const legacyCommentHeight = (node: any) => {
 
 /** One line per rendered line; a rich Markdown comment can differ from its source. */
 export const commentHeight = (node: any) => {
-  const legacy = legacyCommentHeight(node);
-  const rich = legacy && richCommentLines(new Comment(node.getComment()).text);
-  return rich ? rich.length * COMMENT_LINE_HEIGHT : legacy;
+  const source = sourceCommentHeight(node);
+  const rich = source && richCommentLines(new Comment(node.getComment()).text);
+  return rich ? rich.length * COMMENT_LINE_HEIGHT : source;
 };
 
 // The final return in a block nested in an occurrence has a collapsing CSS margin.
@@ -155,15 +149,9 @@ class Walk {
   readonly infos: StatementInfo[] = [];
   readonly coordinates = new Map<string, { top: number; height: number }>();
   readonly creationTops = new Map<string, number>();
-  readonly arrowCreationTops = new Map<string, number>();
   private readonly debts = [debt()];
   /** Highest numbered non-empty statement of the last block laid out. */
   private last = 0;
-  /**
-   * Height the refs and sync self-calls laid out so far add over the legacy
-   * heights with which the HTML view still places created participants.
-   */
-  private legacyExcess = 0;
   constructor(private readonly participants: string[]) {}
 
   private leftParticipant(node: RuleContext, origin: string) {
@@ -238,7 +226,6 @@ class Walk {
       return (info.height = this.fragment(info, stat, scene.fragment, scope));
     const { kind, context } = scene;
     const note = commentHeight(context);
-    const legacyNote = legacyCommentHeight(context);
     const from = (info.from =
       kind === "divider"
         ? ""
@@ -283,15 +270,8 @@ class Walk {
         const creation = kind === "creation";
         const self =
           !creation && (context.From?.() || _STARTER_) === (owner || _STARTER_);
-        // The HTML view places created participants without the excess.
-        if (creation && (owner || place)) {
-          this.creationTops.set(
-            owner || place,
-            top + legacyNote - 8 - this.legacyExcess,
-          );
-          this.arrowCreationTops.set(owner || place, top + note - 8);
-        }
-        this.legacyExcess += note - legacyNote;
+        if (creation && (owner || place))
+          this.creationTops.set(owner || place, top + note - 8);
         Object.assign(info, {
           statNode: stat,
           assignment,
@@ -305,8 +285,6 @@ class Walk {
             : self
               ? SELF_MESSAGE_HEIGHT
               : MESSAGE_HEIGHT);
-        if (self)
-          this.legacyExcess += SELF_MESSAGE_HEIGHT - LEGACY_SELF_MESSAGE_HEIGHT;
         if (block) {
           const blockDebt = debt(info);
           debts.push(blockDebt);
@@ -323,17 +301,12 @@ class Walk {
           this.close(blockDebt);
         } else end += 22;
         if (assignment && !self) end += 12;
-        // An assigned creation with a block is 4px taller in the HTML view,
-        // which still places created participants without it.
-        if (assignment && creation && block) {
-          end += 4;
-          this.legacyExcess += 4;
-        }
+        // An assigned creation with a block is 4px taller in the HTML view.
+        if (assignment && creation && block) end += 4;
         info.height = end - top;
         break;
       }
       case "async": {
-        this.legacyExcess += note - legacyNote;
         const source =
           context.From?.() ||
           context.ProvidedFrom?.() ||
@@ -347,15 +320,12 @@ class Walk {
         break;
       }
       case "return": {
-        this.legacyExcess += note - legacyNote;
         // A comment above a non-self return takes a separate row (#721).
         const source =
           context.asyncMessage?.()?.From?.() || context.From?.() || _STARTER_;
         const collapses = collapsesReturn(stat);
-        // A self return closing an occurrence collapses too (MessageLayer.scss);
-        // the HTML view places created participants without that collapse.
+        // A self return closing an occurrence collapses too (MessageLayer.scss).
         const selfCollapse = source === info.to && collapses ? 16 : 0;
-        this.legacyExcess -= selfCollapse;
         info.height =
           note + (source === info.to ? 20 - selfCollapse : collapses ? 0 : 16);
         const block = debts[depth];
@@ -405,13 +375,8 @@ class Walk {
       senderOccurrenceDepth: scope.active.get(origin) || 0,
     });
     const note = commentHeight(context);
-    const legacyNote = legacyCommentHeight(context);
-    if (kind === "ref") {
-      // The HTML view draws a ref's comment absolutely, above the box.
-      this.legacyExcess += REF_HEIGHT - LEGACY_REF_HEIGHT - legacyNote;
-      return REF_HEIGHT;
-    }
-    this.legacyExcess += note - legacyNote;
+    // The HTML view draws a ref's comment absolutely, above the box.
+    if (kind === "ref") return REF_HEIGHT;
     const multi = kind === "alt" || kind === "tcf";
     const inner = {
       ...scope,
@@ -468,7 +433,6 @@ export function layoutOf(
     infos: [],
     coordinates: new Map(),
     creationTops: new Map(),
-    arrowCreationTops: new Map(),
     totalHeight: 56,
   };
   if (!rootContext) return empty;
@@ -491,7 +455,6 @@ export function layoutOf(
       infos: walk.infos,
       coordinates: walk.coordinates,
       creationTops: walk.creationTops,
-      arrowCreationTops: walk.arrowCreationTops,
       totalHeight,
     };
     layouts.set(rootContext, layout);

@@ -441,7 +441,8 @@ describe("valid multi-line DSL is unchanged (#671)", () => {
       );
     });
     expect(repaired.map(([id]) => id)).toEqual([]);
-  });
+    // Parses the whole corpus twice; 7.7-9.0 s on the update-snapshots runner.
+  }, 30_000);
 });
 
 function createPlainParser(code: string): any {
