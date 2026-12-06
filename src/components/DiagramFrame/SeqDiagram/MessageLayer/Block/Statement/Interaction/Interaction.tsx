@@ -1,34 +1,58 @@
-import CommentClass from "@/components/Comment/Comment";
-import { cn } from "@/utils";
-import { SelfInvocation } from "./SelfInvocation/SelfInvocation";
-import { Message } from "../Message/Message";
-import { MessageLabel } from "../../../MessageLabel";
-import { Occurrence } from "./Occurrence/Occurrence";
-import { useAtomValue } from "jotai";
-import { cursorAtom } from "@/store/Store";
+import { describeMessageEdit } from "@/utils/messageEdit";
+import type CommentClass from "@/components/Comment/Comment";
+import { CodeRange } from "@/parser/CodeRange";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
+import { cursorAtom, onElementClickAtom } from "@/store/Store";
+import { cn } from "@/utils";
+import {
+  asyncMessageNormalizer,
+  syncMessageNormalizer,
+} from "@/utils/messageNormalizers";
+import { useAtomValue } from "jotai";
+import { MessageLabel } from "../../../MessageLabel";
 import { Comment } from "../Comment/Comment";
+import { Message } from "../Message/Message";
 import { useArrow } from "../useArrow";
-import { syncMessageNormalizer } from "@/utils/messageNormalizers";
+import { Occurrence } from "./Occurrence/Occurrence";
+import { SelfInvocation } from "./SelfInvocation/SelfInvocation";
 
-export const Interaction = (props: {
+interface InteractionProps {
   context: any;
   origin: string;
+  comment?: string;
   commentObj?: CommentClass;
   number?: string;
   className?: string;
-}) => {
+}
+
+function Call({
+  context,
+  origin,
+  comment,
+  commentObj,
+  number,
+  className,
+  type,
+}: InteractionProps & {
+  type: "sync" | "async";
+}) {
   const cursor = useAtomValue(cursorAtom);
-  const messageTextStyle = props.commentObj?.messageStyle;
-  const messageClassNames = props.commentObj?.messageClassNames;
-  const message = props.context?.message();
-  const signature = message?.SignatureText();
-  const isCurrent = message?.isCurrent(cursor);
-  const source = message?.From() || _STARTER_;
-  const target = props.context?.message()?.Owner() || _STARTER_;
-  const isSelf = source === target;
-  const signatureCtx = message?.messageBody().func()?.signature()[0];
-  const [start, stop] = [signatureCtx?.start?.start, signatureCtx?.stop?.stop];
+  const onElementClick = useAtomValue(onElementClickAtom);
+  const async = type === "async";
+  const message = async ? context?.asyncMessage() : context?.message();
+  // Async calls without an explicit source display at the enclosing origin.
+  const source = async
+    ? message?.ProvidedFrom() || origin
+    : message?.From() || _STARTER_;
+  const to = async ? message?.to() : undefined;
+  const target = async
+    ? to?.name?.()?.getFormattedText() || to?.getFormattedText()
+    : message?.Owner() || _STARTER_;
+  const highlight = async
+    ? cursor != null &&
+      cursor >= message.start.start &&
+      cursor <= message.stop.stop + 1
+    : message?.isCurrent(cursor);
   const {
     translateX,
     interactionWidth,
@@ -36,76 +60,111 @@ export const Interaction = (props: {
     sourceLayers,
     targetLayers,
     rightToLeft,
-  } = useArrow({
-    context: props.context,
-    origin: props.origin,
-    source,
-    target,
-  });
+    isSelf,
+  } = useArrow({ context, origin, source, target });
 
+  const edit = describeMessageEdit(type, message, isSelf ? "self" : undefined);
+  const signature = async
+    ? edit.payload?.getFormattedText()
+    : message?.SignatureText();
+  const styles = commentObj?.messageStyle;
+  const classes = commentObj?.messageClassNames;
+
+  const wrapperClass = cn(
+    async ? "interaction async" : "interaction sync inline-block",
+    {
+      "left-to-right": async && !rightToLeft,
+      "right-to-left": rightToLeft,
+      highlight,
+      "self-invocation": async && isSelf,
+      self: !async && isSelf,
+    },
+    className,
+  );
+  // The browser's serialized HTML preserves the public attribute order.
+  const wrapper = async
+    ? {
+        "data-origin": origin,
+        "data-to": target,
+        "data-source": source,
+        "data-target": target,
+        className: wrapperClass,
+      }
+    : {
+        className: wrapperClass,
+        "data-to": target,
+        "data-origin": origin,
+        "data-source": source,
+        "data-target": target,
+      };
   return (
     <div
-      className={cn(
-        "interaction sync inline-block",
-        {
-          highlight: isCurrent,
-          self: isSelf,
-          "right-to-left": rightToLeft,
-        },
-        props.className,
-      )}
-      onClick={(e) => e.stopPropagation()}
-      data-to={target}
-      data-origin={props.origin}
-      data-source={source}
-      data-target={target}
-      data-origin-layers={originLayers}
-      data-source-layers={sourceLayers}
-      data-target-layers={targetLayers}
-      data-type="interaction"
+      {...wrapper}
+      onClick={(event) => {
+        if (async) onElementClick(CodeRange.from(context));
+        else event.stopPropagation();
+      }}
+      data-origin-layers={async ? undefined : originLayers}
+      data-source-layers={async ? undefined : sourceLayers}
+      data-target-layers={async ? undefined : targetLayers}
+      data-type={async ? undefined : "interaction"}
       data-signature={signature}
       style={{
-        width: isSelf ? undefined : interactionWidth + "px",
+        width: !async && isSelf ? undefined : interactionWidth + "px",
         transform: "translateX(" + translateX + "px)",
       }}
     >
-      {props.commentObj?.text && <Comment commentObj={props.commentObj} />}
+      {(async ? comment : commentObj?.text) && (
+        <Comment commentObj={commentObj} />
+      )}
       {isSelf ? (
         <SelfInvocation
-          classNames={messageClassNames}
-          textStyle={messageTextStyle}
+          classNames={async ? cn(classes) : classes}
+          textStyle={styles}
           context={message}
-          number={props.number}
-          type="sync"
+          edit={edit}
+          signature={signature}
+          number={number}
+          type={type}
         />
       ) : (
         <Message
-          className={cn(messageClassNames)}
-          textStyle={messageTextStyle}
-          context={message}
-          selectionRange={[start, stop]}
+          className={cn(classes)}
+          textStyle={styles}
+          edit={edit}
           rtl={rightToLeft}
-          number={props.number}
-          type="sync"
+          type={type}
+          number={number}
         >
           <MessageLabel
             labelText={signature}
-            labelPosition={[start, stop]}
-            normalizeText={syncMessageNormalizer}
+            labelPosition={edit.inlineLabel}
+            normalizeText={
+              async ? asyncMessageNormalizer : syncMessageNormalizer
+            }
           />
         </Message>
       )}
-      <Occurrence
-        context={message}
-        participant={target}
-        rtl={rightToLeft}
-        number={props.number}
-        textStyle={messageTextStyle}
-        messageClassNames={messageClassNames}
-        isSelf={isSelf}
-        interactionWidth={isSelf ? undefined : interactionWidth}
-        enableCreateDrag
-      />
+      {!async && (
+        <Occurrence
+          context={message}
+          participant={target}
+          rtl={rightToLeft}
+          number={number}
+          textStyle={styles}
+          messageClassNames={classes}
+          isSelf={isSelf}
+          interactionWidth={isSelf ? undefined : interactionWidth}
+          enableCreateDrag
+        />
+      )}
     </div>
   );
-};
+}
+
+export const Interaction = (props: InteractionProps) => (
+  <Call {...props} type="sync" />
+);
+export const InteractionAsync = (props: InteractionProps) => (
+  <Call {...props} type="async" />
+);

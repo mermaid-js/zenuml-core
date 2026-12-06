@@ -14,13 +14,8 @@
 let dic: Record<string, any> = {};
 let persistDic: Record<string, any> = {};
 
-export const getCache = (key: string | undefined): any => {
-  if (key != null) {
-    const cacheValue = dic[key] ?? persistDic[key];
-    return cacheValue !== undefined ? cacheValue : null;
-  }
-  return null;
-};
+export const getCache = (key: string | undefined): any =>
+  key == null ? null : (dic[key] ?? persistDic[key] ?? null);
 
 export const setCache = (key: string, value: any, persist: boolean = false) => {
   dic[key] = value;
@@ -43,5 +38,5 @@ export const clearCache = () => {
  */
 export const clearPersistentCache = () => {
   persistDic = {};
-  dic = {};
+  clearCache();
 };

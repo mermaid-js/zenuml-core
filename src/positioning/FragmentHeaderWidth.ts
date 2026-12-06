@@ -2,8 +2,7 @@ import { FRAGMENT_MIN_WIDTH, FRAGMENT_PADDING_X } from "./Constants";
 import { fragmentGuardKeyword, fragmentGuardWidth } from "./FragmentGuardWidth";
 import type { Coordinates } from "./Coordinates";
 import FrameBuilder from "@/parser/FrameBuilder";
-import FrameBorder from "./FrameBorder";
-import { getLocalParticipantNames } from "./LocalParticipants";
+import { contextFrame } from "./ContextFrame";
 import { measureTextWithFont } from "./WidthProviderFunc";
 
 export const fragmentHeaderLabel = (kind: string): string => {
@@ -28,30 +27,56 @@ export const fragmentHeaderWidth = (label: string, number?: string) =>
       (number ? measureTextWithFont(number, "12px") + 15 : 0),
   );
 
+/** Intrinsic label width, excluding each renderer's enclosing border/inset. */
+export function fragmentLabelMinimum(
+  kind: string,
+  heading: string,
+  number: string | undefined,
+  condition: string | undefined,
+  keyword: string | undefined,
+  sections: readonly { guardKeyword?: string; condition?: string }[],
+) {
+  let width = fragmentHeaderWidth(heading, number);
+  if (condition)
+    width = Math.max(
+      width,
+      fragmentGuardWidth(condition, fragmentGuardKeyword(kind, keyword)),
+    );
+  if (kind === "alt") {
+    for (const section of sections) {
+      if (section.guardKeyword) {
+        width = Math.max(
+          width,
+          fragmentGuardWidth(section.condition ?? "", section.guardKeyword),
+        );
+      }
+    }
+  }
+  return width;
+}
+
 /** Minimum span of a fragment, including the titles and guards of its descendants. */
 export const fragmentMinimumWidth = (
   own: import("@/svg/walkStatements").StatementInfo,
   infos: readonly import("@/svg/walkStatements").StatementInfo[],
   coordinates: Coordinates,
   enableNumbering: boolean,
-  headerLabel = own.fragmentHeaderLabel ??
-    fragmentHeaderLabel(own.fragmentKind!),
+  headerLabel = own.fragment?.heading ??
+    fragmentHeaderLabel(own.fragment?.kind ?? ""),
   headerNumber = own.number,
 ) => {
   const participants = coordinates.orderedParticipantNames();
   const builder = new FrameBuilder(participants);
   const leftEdge = (info: import("@/svg/walkStatements").StatementInfo) => {
-    const local = getLocalParticipantNames(info.statNode);
-    const left = participants.find((name) => local.includes(name));
-    if (!left) return 0;
-    const border = FrameBorder(builder.getFrame(info.statNode));
-    return coordinates.getPosition(left) - coordinates.half(left) - border.left;
+    const frame = contextFrame(info.statNode, coordinates, builder);
+    return frame.left ? frame.x : 0;
   };
   const ownLeft = leftEdge(own);
   let width = FRAGMENT_MIN_WIDTH;
   for (const info of infos) {
+    const fragment = info.fragment;
     if (
-      info.kind !== "fragment" ||
+      !fragment ||
       (info !== own && !info.number?.startsWith(`${own.number}.`))
     )
       continue;
@@ -64,34 +89,17 @@ export const fragmentMinimumWidth = (
         : leftEdge(info) -
           ownLeft +
           (info.depth - own.depth) * FRAGMENT_PADDING_X;
-    width = Math.max(
-      width,
-      fragmentHeaderWidth(
-        info === own
-          ? headerLabel
-          : (info.fragmentHeaderLabel ??
-              fragmentHeaderLabel(info.fragmentKind!)),
-        enableNumbering ? number : undefined,
-      ) + inset,
+    const minimum = fragmentLabelMinimum(
+      fragment.kind,
+      info === own
+        ? headerLabel
+        : (fragment.heading ?? fragmentHeaderLabel(fragment.kind)),
+      enableNumbering ? number : undefined,
+      fragment.label,
+      fragment.sections[0]?.guardKeyword,
+      fragment.sections,
     );
-    if (info.fragmentLabel)
-      width = Math.max(
-        width,
-        fragmentGuardWidth(
-          info.fragmentLabel,
-          fragmentGuardKeyword(info.fragmentKind!, info.guardKeyword),
-        ) + inset,
-      );
-    for (const section of info.fragmentSections ?? []) {
-      // Only alt guard rows are padded boxes; catch/finally labels are sized
-      // by the SVG renderer.
-      if (info.fragmentKind === "alt" && section.guardKeyword)
-        width = Math.max(
-          width,
-          fragmentGuardWidth(section.condition ?? "", section.guardKeyword) +
-            inset,
-        );
-    }
+    width = Math.max(width, minimum + inset);
   }
   return width;
 };

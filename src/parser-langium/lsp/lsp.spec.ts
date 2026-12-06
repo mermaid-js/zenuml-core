@@ -92,6 +92,18 @@ describe("ZenUML LSP", () => {
       }
     });
 
+    test("suggests supplementary-plane names in a CRLF document", async () => {
+      await completion({
+        text: "𐐀\r\nB\r\n𐐀->B: hello\r\n<|>",
+        index: 0,
+        assert: ({ items }) => {
+          expect(
+            items.filter((i) => i.detail === "participant").map((i) => i.label),
+          ).toEqual(["B", "𐐀"]);
+        },
+      });
+    });
+
     test("empty document offers no participant suggestions", async () => {
       await completion({
         text: "<|>",

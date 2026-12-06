@@ -1,0 +1,30 @@
+// Keep the original selectors and declaration order for the legacy DOM themes.
+@mixin message-color($color, $label: false) {
+  @if $label {
+    .name {
+      color: $color;
+    }
+  }
+
+  border-bottom-color: $color;
+
+  svg {
+    polyline {
+      stroke: $color;
+    }
+
+    polyline.head {
+      fill: $color;
+    }
+  }
+}
+
+@mixin divider-rails($color) {
+  .left {
+    background: $color;
+  }
+
+  .right {
+    background: $color;
+  }
+}

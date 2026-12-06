@@ -1,36 +1,29 @@
 import { AllMessages } from "@/parser/MessageCollector";
-import FrameBuilder from "@/parser/FrameBuilder";
-import FrameBorder, { Frame } from "@/positioning/FrameBorder";
+import { contextFrame } from "@/positioning/ContextFrame";
 import { Coordinates } from "@/positioning/Coordinates";
 import { FRAGMENT_MIN_WIDTH } from "@/positioning/Constants";
-import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 
-export function TotalWidth(ctx: any, coordinates: Coordinates) {
-  const allParticipants = coordinates.orderedParticipantNames();
-  if (!ctx || allParticipants.length === 0) return 0;
-  const localParticipants = getLocalParticipantNames(ctx);
-  const leftParticipant =
-    allParticipants.find((p) => localParticipants.includes(p)) || "";
-  const rightParticipant =
-    allParticipants
-      .slice()
-      .reverse()
-      .find((p) => localParticipants.includes(p)) || "";
-  const frameBuilder = new FrameBuilder(allParticipants as string[]);
-  const frame = frameBuilder.getFrame(ctx);
-  const border = FrameBorder(frame as Frame);
+export function TotalWidth(
+  ctx: any,
+  coordinates: Coordinates,
+  frame?: ReturnType<typeof contextFrame>,
+) {
+  if (!ctx || coordinates.orderedParticipantNames().length === 0) return 0;
+  const {
+    left: leftParticipant,
+    right: rightParticipant,
+    border,
+    halfLeft,
+  } = frame ?? contextFrame(ctx, coordinates);
   const extraWidth = extraWidthDueToSelfMessage(
     ctx,
     rightParticipant,
     coordinates,
   );
-  // if (leftParticipant === "" || rightParticipant === "") {
-  //   return 0;
-  // }
   const participantWidth =
     coordinates.distance(leftParticipant, rightParticipant) +
-    coordinates.half(leftParticipant) +
+    halfLeft +
     coordinates.half(rightParticipant);
   return (
     Math.max(participantWidth, FRAGMENT_MIN_WIDTH) +

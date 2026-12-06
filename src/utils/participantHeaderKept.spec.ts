@@ -3,7 +3,7 @@ import { RootContext } from "@/parser";
 import { insertParticipantIntoDsl } from "./participantInsertTransform";
 import {
   readParticipantDeclaration,
-  setParticipantStyleInDsl,
+  setParticipantStyleChecked,
 } from "./participantStyleTransform";
 
 // Writing a declaration for one participant must leave every other header
@@ -123,9 +123,9 @@ describe("a participant declared inside a group", () => {
   it("is styled in place", () => {
     const code = "group G { A }\nB\nA->B: x";
     expect(
-      setParticipantStyleInDsl(code, RootContext(code), "A", {
+      setParticipantStyleChecked(code, RootContext(code), "A", {
         label: "Alice",
       }),
-    ).toBe("group G { A as Alice }\nB\nA->B: x");
+    ).toEqual({ code: "group G { A as Alice }\nB\nA->B: x" });
   });
 });

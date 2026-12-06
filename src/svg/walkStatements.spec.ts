@@ -1,11 +1,12 @@
 import { describe, it, expect } from "bun:test";
 import { RootContext } from "@/parser";
-import { statementInfosOf, walkStatements } from "./walkStatements";
+import { statementInfosOf } from "./walkStatements";
 
 function spuriousLoops(dsl: string): number {
   const root = RootContext(dsl) as any;
-  return walkStatements(root).filter(
-    (s) => s.kind === "fragment" && s.fragmentKind === "loop" && s.label === "",
+  return statementInfosOf(root).filter(
+    (s) =>
+      s.kind === "fragment" && s.fragment?.kind === "loop" && s.label === "",
   ).length;
 }
 
@@ -24,8 +25,8 @@ describe("walkStatements — stray icon tokens do not create spurious Loop fragm
 
   it("still emits a real Loop fragment for a genuine while/loop", () => {
     const root = RootContext("while(x) {\n  A.m()\n}") as any;
-    const loops = walkStatements(root).filter(
-      (s) => s.kind === "fragment" && s.fragmentKind === "loop",
+    const loops = statementInfosOf(root).filter(
+      (s) => s.kind === "fragment" && s.fragment?.kind === "loop",
     );
     expect(loops.length).toBe(1);
     expect(loops[0].label).toBe("x");
@@ -34,9 +35,9 @@ describe("walkStatements — stray icon tokens do not create spurious Loop fragm
 
 describe("walkStatements — fragment sections carry structured guards", () => {
   const guardsOf = (dsl: string) =>
-    walkStatements(RootContext(dsl) as any)
+    statementInfosOf(RootContext(dsl) as any)
       .find((s) => s.kind === "fragment")
-      ?.fragmentSections?.map((s) => [s.guardKeyword, s.condition]);
+      ?.fragment?.sections.map((s) => [s.guardKeyword, s.condition]);
 
   it("alt keeps the two-word else-if keyword apart from its condition", () => {
     expect(
@@ -66,10 +67,22 @@ describe("statementInfosOf", () => {
 }
 B->C: async`;
 
-  it("returns what walkStatements returns", () => {
+  it("retains the statement order and sequence numbers for a nested fragment", () => {
     const root = RootContext(code) as any;
-    expect(statementInfosOf(root)).toEqual(walkStatements(root));
-    expect(statementInfosOf(root).length).toBe(6);
+    expect(
+      statementInfosOf(root).map(({ kind, label, number }) => [
+        kind,
+        label,
+        number,
+      ]),
+    ).toEqual([
+      ["sync", "m()", "1"],
+      ["fragment", "x", "1.1"],
+      ["sync", "n()", "1.1.1"],
+      ["sync", "o()", "1.1.2"],
+      ["return", "r", "1.2"],
+      ["async", "async", "2"],
+    ]);
   });
 
   it("walks a parse tree once", () => {

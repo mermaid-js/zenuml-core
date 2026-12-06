@@ -6,13 +6,7 @@
  * <style> block instead, so it needs the same colours as plain literals. This
  * module holds one palette per supported theme and builds that style block.
  *
- * Slot values are transcribed from the corresponding CSS class in
- * src/assets/tailwind.css. When a theme leaves a custom property unset there,
- * the palette carries the value the DOM renderer effectively falls back to.
- *
- * `theme-default` reproduces the previously hard-coded style block byte for
- * byte; src/svg/themes.spec.ts pins that, so the committed SVG snapshots do not
- * move when a new theme is added.
+ * Both backends consume the same theme tokens and fallback chains.
  */
 
 /** Theme names renderToSvg accepts. */
@@ -80,150 +74,60 @@ import {
   IBM_PLEX_SANS_FONT_FACE_CSS,
 } from "./fonts/ibmPlexSans";
 
-/** src/assets/tailwind.css `.theme-default`. */
-const DEFAULT_PALETTE: SvgPalette = {
-  frameBorder: "#666",
-  frameBg: "#ffffff",
-  titleText: "#222",
-  participantBg: "#ffffff",
-  participantBorder: "#666",
-  lifeline: "#666",
-  participantText: "#222",
-  messageArrow: "#000",
-  messageText: "#222",
-  occurrenceBg: "#dedede",
-  occurrenceBorder: "#666",
-  fragmentBorder: "#666",
-  fragmentHeaderBg: "#dedede",
-  fragmentHeaderOpacity: "0.498",
-  fragmentHeaderText: "#000",
-  fragmentText: "#000",
-  guardOpacity: "0.65",
-  fragmentSeparator: "#e5e7eb",
-  commentText: "#333",
-  commentOpacity: "0.5",
-  groupOutline: "#666",
-  dividerLine: "#aaaa33",
-  dividerBg: "#fff5ad",
-  dividerText: "#333",
-  numberText: "#6b7280",
-  fragmentNumberText: "#6b7280",
-  numberBg: "#6b7280",
-  numberBgOpacity: "0.1",
-  guardText: "#6b7280",
-  fontFamily: DIAGRAM_FONT_STACK,
-};
+import { skin, resolveRole } from "@/assets/themeRoles.js";
+import { variablesFor } from "@/assets/themeTokens.js";
 
-/** src/assets/tailwind.css `.theme-dark` (and its aliases). */
-const DARK_PALETTE: SvgPalette = {
-  frameBorder: "#e1e1e1",
-  frameBg: "#1f1f1f",
-  titleText: "#fbfbfb",
-  participantBg: "#1f1f1f",
-  participantBorder: "#e1e1e1",
-  lifeline: "#e1e1e1",
-  participantText: "#fbfbfb",
-  messageArrow: "#ffffff",
-  messageText: "#fbfbfb",
-  occurrenceBg: "#818181",
-  occurrenceBorder: "#e1e1e1",
-  fragmentBorder: "#e1e1e1",
-  fragmentHeaderBg: "#e9e9e9",
-  fragmentHeaderOpacity: "1",
-  fragmentHeaderText: "#000000",
-  fragmentText: "#d4d4d4",
-  guardOpacity: "1",
-  fragmentSeparator: "#9f9f9f",
-  commentText: "#d4d4d4",
-  commentOpacity: "1",
-  groupOutline: "#e1e1e1",
-  dividerLine: "#9f9f9f",
-  dividerBg: "#cfcfcf",
-  dividerText: "#000000",
-  numberText: "#ededed",
-  fragmentNumberText: "#000000",
-  // No badge: the slot is transparent, so the fill colour is irrelevant at opacity 0.
-  numberBg: "#ededed",
-  numberBgOpacity: "0",
-  guardText: "#ececec",
-  fontFamily: DIAGRAM_FONT_STACK,
-};
+function paletteFor(theme: SvgTheme): SvgPalette {
+  const vars = variablesFor(theme);
+  const palette = Object.fromEntries(
+    Object.entries(skin).map(([role, [, , chain]]) => [
+      role,
+      resolveRole(chain, vars),
+    ]),
+  ) as SvgPalette;
 
-// Each theme starts from DEFAULT_PALETTE and overrides only the slots its DOM
-// theme sets. A slot a theme leaves unset keeps the theme-default literal, which
-// is what the DOM renderer's CSS chain falls back to.
+  // Standalone SVG applies fill and opacity separately.
+  const header = palette.fragmentHeaderBg;
+  palette.fragmentHeaderOpacity =
+    header.length === 9
+      ? String(Number((parseInt(header.slice(7), 16) / 255).toFixed(3)))
+      : "1";
+  palette.fragmentHeaderBg = header.length === 9 ? header.slice(0, 7) : header;
+  const badge = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(palette.numberBg);
+  palette.numberBgOpacity = badge
+    ? badge[4]
+    : palette.numberBg === "transparent"
+      ? "0"
+      : "1";
+  if (badge) {
+    palette.numberBg =
+      "#" +
+      badge
+        .slice(1, 4)
+        .map((n) => Number(n).toString(16).padStart(2, "0"))
+        .join("");
+  } else if (palette.numberBg === "transparent") {
+    palette.numberBg = palette.numberText;
+  }
+  palette.fontFamily =
+    theme === "theme-neon"
+      ? `"MS Sans Serif", ${DIAGRAM_FONT_STACK}`
+      : DIAGRAM_FONT_STACK;
+  return palette;
+}
+
+const DEFAULT_PALETTE = paletteFor("theme-default");
+// ADR 0004: clean-dark and darcula are aliases of the same dark theme.
+const DARK_PALETTE = paletteFor("theme-dark");
+
 export const THEME_PALETTES: Record<SvgTheme, SvgPalette> = {
   "theme-default": DEFAULT_PALETTE,
-
-  // `.theme-mermaid` sets only base/text/border/occurrence (and hides the
-  // footer, which the SVG does not draw). Two slots it leaves unset fall back
-  // differently from theme-default in the DOM: the message arrow resolves to
-  // the border colour and the fragment header to the frame (no band). The
-  // palette follows the DOM (themes.spec.ts).
-  "theme-mermaid": {
-    ...DEFAULT_PALETTE,
-    messageArrow: "#666",
-    fragmentHeaderBg: "#ffffff",
-    fragmentHeaderOpacity: "1",
-  },
-
-  // src/assets/tailwind.css `.theme-clean-light`, resolved through the DOM
-  // chains (themes.spec.ts): the title, fragment border, separator and comment
-  // used to carry values the DOM never showed.
-  "theme-clean-light": {
-    ...DEFAULT_PALETTE,
-    frameBorder: "#e5e9f0",
-    frameBg: "#ffffff",
-    titleText: "#368eff",
-    participantBg: "#edf4fe",
-    participantBorder: "#368eff",
-    // The DOM lifeline is --color-border-base, not the participant border.
-    lifeline: "#c8c9c9",
-    participantText: "#368eff",
-    messageArrow: "#368eff",
-    messageText: "#368eff",
-    occurrenceBg: "#ffffff",
-    occurrenceBorder: "#368eff",
-    fragmentBorder: "#e5e9f0",
-    fragmentHeaderBg: "#edf4fe",
-    fragmentHeaderOpacity: "1",
-    fragmentHeaderText: "#368eff",
-    fragmentText: "#368eff",
-  },
-
-  // The one dark theme (ADR 0004); theme-clean-dark and theme-darcula are
-  // aliases of it. Values are the derived tokens in
-  // docs/ux-research/evidence/theme-dark/derive-dark.json, transcribed from
-  // the `.theme-dark` block in src/assets/tailwind.css; themes.spec.ts
-  // resolves every slot through tailwind.config.js and checks them.
+  "theme-mermaid": paletteFor("theme-mermaid"),
+  "theme-clean-light": paletteFor("theme-clean-light"),
   "theme-dark": DARK_PALETTE,
   "theme-clean-dark": DARK_PALETTE,
   "theme-darcula": DARK_PALETTE,
-
-  // src/assets/tailwind.css `.theme-neon`. The DOM theme also swaps in the
-  // MS Sans Serif webfont (`.zenuml .theme-neon`); the SVG names it first and
-  // keeps the Helvetica stack behind it, since a consumer embedding the SVG
-  // will not have that @font-face rule.
-  "theme-neon": {
-    ...DEFAULT_PALETTE,
-    frameBorder: "#60ff33",
-    frameBg: "#000000",
-    titleText: "#8ffc5b",
-    participantBg: "#000000",
-    participantBorder: "#8ffc5b",
-    lifeline: "#60ff33",
-    participantText: "#8ffc5b",
-    messageArrow: "#8ffc5b",
-    messageText: "#8ffc5b",
-    occurrenceBg: "#8ffc5b",
-    occurrenceBorder: "#8ffc5b",
-    fragmentBorder: "#60ff33",
-    fragmentHeaderBg: "#000000",
-    fragmentHeaderOpacity: "1",
-    fragmentHeaderText: "#8ffc5b",
-    fragmentText: "#8ffc5b",
-    fontFamily: `"MS Sans Serif", ${DIAGRAM_FONT_STACK}`,
-  },
+  "theme-neon": paletteFor("theme-neon"),
 };
 
 /**

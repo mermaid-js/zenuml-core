@@ -2,26 +2,8 @@ import antlr4 from "antlr4";
 import { default as sequenceLexer } from "../../generated-parser/sequenceLexer";
 import { default as sequenceParser } from "../../generated-parser/sequenceParser";
 import type { AugmentedContext } from "../AntlrTypes";
-import { augment } from "../ContextAugmentations";
-
-// AtomContext is a labeled-alternative ANTLR rule: parser.atom() is
-// statically typed as the base AtomContext, but at runtime returns one of
-// its subclasses (NumberUnitAtomContext here). getFormattedText is installed
-// on the shared base's prototype below; TS can't see prototype patches
-// applied from another file (see AntlrTypes.AugmentedContext's doc comment),
-// so it is installed through `augment` and parseAtom's return is cast explicitly.
-type NumberUnitContext = { NUMBER_UNIT?(): { getText(): string } };
-
-// Add getFormattedText to the atom context prototype
-augment<AugmentedContext & NumberUnitContext>(sequenceParser.AtomContext, {
-  getFormattedText() {
-    const numberUnit = this.NUMBER_UNIT?.();
-    if (numberUnit) {
-      return numberUnit.getText();
-    }
-    return this.getText();
-  },
-});
+// Use the parser's real text formatter without replacing the shared prototype.
+import "../semantics";
 
 type NumberUnitAtomContextInstance = InstanceType<
   typeof sequenceParser.NumberUnitAtomContext

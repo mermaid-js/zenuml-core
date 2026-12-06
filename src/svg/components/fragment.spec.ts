@@ -1,10 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { renderFragment } from "./fragment";
-import type { FragmentGeometry } from "../geometry";
+import type { FragmentGeometry } from "../buildStatementGeometry";
 import { renderToSvg } from "../renderToSvg";
 
 const fragment: FragmentGeometry = {
   kind: "loop",
+  headerLabel: undefined,
+  guardKeyword: undefined,
+  labelWidth: undefined,
   label: "check",
   x: 100,
   y: 20,

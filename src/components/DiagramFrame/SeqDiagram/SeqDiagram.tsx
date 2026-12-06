@@ -1,5 +1,4 @@
 import FrameBuilder from "@/parser/FrameBuilder";
-import FrameBorder from "@/positioning/FrameBorder";
 import {
   coordinatesAtom,
   enableNumberingAtom,
@@ -20,7 +19,7 @@ import {
 } from "react";
 import { statementInfosOf } from "@/svg/walkStatements";
 import { fragmentMinimumWidth } from "@/positioning/FragmentHeaderWidth";
-import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
+import { contextFrame } from "@/positioning/ContextFrame";
 import { TotalWidth } from "./WidthOfContext";
 import "./SeqDiagram.css";
 import { cn } from "@/utils";
@@ -62,15 +61,14 @@ export const SeqDiagram = (props: {
     return diagramRef.current!;
   });
 
-  const frameBorderLeft = useMemo(() => {
-    const allParticipants = coordinates.orderedParticipantNames();
-    const frameBuilder = new FrameBuilder(allParticipants);
-    const frame = frameBuilder.getFrame(rootContext);
-    return frame ? FrameBorder(frame).left : 0;
-  }, [coordinates, rootContext]);
+  const rootFrame = useMemo(
+    () => contextFrame(rootContext, coordinates),
+    [coordinates, rootContext],
+  );
+  const frameBorderLeft = rootFrame.border.left;
 
   const width = useMemo(() => {
-    const contextWidth = TotalWidth(rootContext, coordinates);
+    const contextWidth = TotalWidth(rootContext, coordinates, rootFrame);
     //   [MessageLayer width] <- contextWidth
     //  [Frame width        ]
     // || <- frameBorderLeft extra width provided by container
@@ -80,20 +78,16 @@ export const SeqDiagram = (props: {
     let contentWidth = contextWidth - frameBorderLeft;
     for (const info of infos) {
       if (info.kind !== "fragment") continue;
-      const locals = getLocalParticipantNames(info.statNode);
-      const left = participants.find((name) => locals.includes(name));
-      if (!left) continue;
-      const border = FrameBorder(builder.getFrame(info.statNode));
-      const fragmentLeft =
-        coordinates.getPosition(left) - coordinates.half(left) - border.left;
+      const frame = contextFrame(info.statNode, coordinates, builder);
+      if (!frame.left) continue;
       contentWidth = Math.max(
         contentWidth,
-        fragmentLeft +
+        frame.x +
           fragmentMinimumWidth(info, infos, coordinates, enableNumbering),
       );
     }
     return contentWidth;
-  }, [rootContext, coordinates, frameBorderLeft, enableNumbering]);
+  }, [rootContext, coordinates, rootFrame, frameBorderLeft, enableNumbering]);
 
   return (
     <div

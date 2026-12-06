@@ -95,24 +95,30 @@ function trace(
 const PARTICIPANT = "[data-participant-id]";
 const STATEMENT = "[data-identity]";
 
-interface Measured {
-  boxes: Map<string, Box>;
-  elements: Map<string, HTMLElement>;
-  sizes: Map<string, { w: number; h: number }>;
-}
+type Measured = Map<
+  string,
+  Box & { element: HTMLElement; width: number; height: number }
+>;
 
 /** Keyed elements of the diagram and where each one is, relative to `root`. */
 export function measure(root: HTMLElement): Measured {
   const origin = root.getBoundingClientRect();
-  const boxes = new Map<string, Box>();
-  const elements = new Map<string, HTMLElement>();
-  const sizes = new Map<string, { w: number; h: number }>();
-  const add = (key: string, el: HTMLElement, box: Omit<Box, "x" | "y">) => {
-    if (boxes.has(key)) return;
-    const r = el.getBoundingClientRect();
-    boxes.set(key, { ...box, x: r.left - origin.left, y: r.top - origin.top });
-    elements.set(key, el);
-    sizes.set(key, { w: r.width, h: r.height });
+  const measured: Measured = new Map();
+  const add = (
+    key: string,
+    element: HTMLElement,
+    box: Omit<Box, "x" | "y">,
+  ) => {
+    if (measured.has(key)) return;
+    const r = element.getBoundingClientRect();
+    measured.set(key, {
+      ...box,
+      element,
+      x: r.left - origin.left,
+      y: r.top - origin.top,
+      width: r.width,
+      height: r.height,
+    });
   };
   root.querySelectorAll<HTMLElement>(PARTICIPANT).forEach((el) => {
     add(`p:${el.dataset.participantId}`, el, {
@@ -127,7 +133,7 @@ export function measure(root: HTMLElement): Measured {
       parent: up && root.contains(up) ? `s:${up.dataset.identity}` : null,
     });
   });
-  return { boxes, elements, sizes };
+  return measured;
 }
 
 /**
@@ -137,25 +143,23 @@ export function measure(root: HTMLElement): Measured {
  */
 export function play(
   plan: MotionPlan,
-  elements: Map<string, HTMLElement>,
+  measured: Measured,
   root: HTMLElement,
   previous: Measured,
 ) {
   for (const { key, duration } of plan.removals) {
-    const old = previous.elements.get(key);
-    const box = previous.boxes.get(key);
-    const size = previous.sizes.get(key);
-    if (!old || !box || !size || old.isConnected) continue;
-    const ghost = old.cloneNode(true) as HTMLElement;
+    const old = previous.get(key);
+    if (!old || old.element.isConnected) continue;
+    const ghost = old.element.cloneNode(true) as HTMLElement;
     ghost.setAttribute("data-writing-ghost", "");
     ghost.removeAttribute("data-identity");
     ghost.removeAttribute("data-participant-id");
     Object.assign(ghost.style, {
       position: "absolute",
-      left: `${box.x}px`,
-      top: `${box.y}px`,
-      width: `${size.w}px`,
-      height: `${size.h}px`,
+      left: `${old.x}px`,
+      top: `${old.y}px`,
+      width: `${old.width}px`,
+      height: `${old.height}px`,
       margin: "0",
       pointerEvents: "none",
     });
@@ -181,24 +185,15 @@ export function play(
   };
   for (const { key, dx, dy } of plan.moves) {
     // A participant's lifeline is a separate element: it glides with the box.
-    for (const el of [elements.get(key), ...linesOf(key)]) {
+    for (const el of [measured.get(key)?.element, ...linesOf(key)]) {
       el?.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
         { duration: GLIDE_MS, easing: "ease-out" },
       );
     }
   }
-  const wipe = (
-    el: Element | null | undefined,
-    delay: number,
-    duration: number,
-  ) =>
-    el?.animate(
-      [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
-      { duration, delay, easing: "linear", fill: "backwards" },
-    );
   for (const { key, delay, duration } of plan.reveals) {
-    const el = elements.get(key);
+    const el = measured.get(key)?.element;
     if (!key.startsWith("p:")) {
       if (
         !el ||
@@ -207,26 +202,23 @@ export function play(
           drawFragment(key, el, root, delay, duration)
         )
       ) {
-        wipe(el, delay, duration);
+        reveal(el, clipFrom("left"), delay, duration);
       }
       continue;
     }
     // Like handwriting: the name is written first, then a pen draws the
     // border around it. The label is the box's last child.
-    wipe(el?.lastElementChild, delay, Math.round(LABEL_SHARE * duration));
+    reveal(
+      el?.lastElementChild,
+      clipFrom("left"),
+      delay,
+      Math.round(LABEL_SHARE * duration),
+    );
     const strokeAt = delay + Math.round(STROKE_AT * duration);
     if (el) trace(key, el, root, delay, strokeAt, duration);
     // The lifeline draws down from the box once the border is closed.
     for (const line of linesOf(key)) {
-      line.animate(
-        [{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }],
-        {
-          duration,
-          delay: strokeAt + duration,
-          easing: "ease-out",
-          fill: "backwards",
-        },
-      );
+      reveal(line, clipFrom("top"), strokeAt + duration, duration, "ease-out");
     }
   }
 }
@@ -240,6 +232,22 @@ const clipFrom = (side: "left" | "right" | "top") => ({
         : "inset(0 0 100% 0)",
 });
 const CLIP_NONE = { clipPath: "inset(0 0 0 0)" };
+const FADE_IN = [{ opacity: 0 }, { opacity: 1 }];
+
+function reveal(
+  el: Element | null | undefined,
+  start: Keyframe | null,
+  delay: number,
+  duration: number,
+  easing = "linear",
+) {
+  el?.animate(start ? [start, CLIP_NONE] : FADE_IN, {
+    duration,
+    delay,
+    easing,
+    fill: "backwards",
+  });
+}
 
 /** Share of D after which a new message's label starts to be written. */
 const LABEL_AT = 0.5;
@@ -266,12 +274,13 @@ function drawArrow(el: HTMLElement, delay: number, duration: number) {
   const toRight = head.classList.contains("right-0");
   const reach = Math.max(0, message.getBoundingClientRect().width - 8);
   const from = toRight ? -reach : reach;
-  line.animate([clipFrom(toRight ? "left" : "right"), CLIP_NONE], {
-    duration,
+  reveal(
+    line,
+    clipFrom(toRight ? "left" : "right"),
     delay,
-    easing: "ease-out",
-    fill: "backwards",
-  });
+    duration,
+    "ease-out",
+  );
   head.animate(
     [
       { translate: `${from}px 0px`, opacity: 0, offset: 0 },
@@ -280,31 +289,23 @@ function drawArrow(el: HTMLElement, delay: number, duration: number) {
     ],
     { duration, delay, easing: "ease-out", fill: "backwards" },
   );
-  message
-    .querySelector(":scope > .name")
-    ?.animate([clipFrom("left"), CLIP_NONE], {
-      duration: Math.round(LABEL_SHARE * duration),
-      delay: delay + Math.round(LABEL_AT * duration),
-      easing: "linear",
-      fill: "backwards",
-    });
-  message
-    .querySelector(":scope > .message-number")
-    ?.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: Math.round(0.4 * duration),
-      delay,
-      easing: "linear",
-      fill: "backwards",
-    });
+  reveal(
+    message.querySelector(":scope > .name"),
+    clipFrom("left"),
+    delay + Math.round(LABEL_AT * duration),
+    Math.round(LABEL_SHARE * duration),
+  );
+  const arrival = Math.round(0.4 * duration);
+  reveal(
+    message.querySelector(":scope > .message-number"),
+    null,
+    delay,
+    arrival,
+  );
   message.parentElement
     ?.querySelectorAll(":scope > :not(.message)")
     .forEach((rest) =>
-      rest.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: Math.round(0.4 * duration),
-        delay: delay + Math.round(ARRIVE_AT * duration),
-        easing: "linear",
-        fill: "backwards",
-      }),
+      reveal(rest, null, delay + Math.round(ARRIVE_AT * duration), arrival),
     );
   return true;
 }
@@ -323,22 +324,16 @@ function drawFragment(
 ) {
   const frag = el.querySelector<HTMLElement>(":scope > .fragment");
   if (!frag) return false;
-  frag
-    .querySelector(":scope > .header")
-    ?.animate([clipFrom("left"), CLIP_NONE], {
-      duration,
-      delay,
-      easing: "ease-out",
-      fill: "backwards",
-    });
-  frag.querySelectorAll(":scope > :not(.header)").forEach((rest) =>
-    rest.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration,
-      delay: delay + duration,
-      easing: "linear",
-      fill: "backwards",
-    }),
+  reveal(
+    frag.querySelector(":scope > .header"),
+    clipFrom("left"),
+    delay,
+    duration,
+    "ease-out",
   );
+  frag
+    .querySelectorAll(":scope > :not(.header)")
+    .forEach((rest) => reveal(rest, null, delay + duration, duration));
   trace(
     key,
     frag,
@@ -361,9 +356,9 @@ const isGlide = (a: Animation) =>
  * strokes are paint only, so they run on: a frame every keystroke must not
  * cut off a participant that is still being drawn.
  */
-export function settle(root: HTMLElement, elements: Map<string, HTMLElement>) {
-  for (const node of elements.values()) {
-    node
+export function settle(root: HTMLElement, measured: Measured) {
+  for (const { element } of measured.values()) {
+    element
       .getAnimations?.({ subtree: true })
       .forEach((a) => isGlide(a) && a.finish());
   }
@@ -377,15 +372,11 @@ export function settle(root: HTMLElement, elements: Map<string, HTMLElement>) {
  * participant to its new place; a stroke whose participant is gone is removed,
  * and the participant's hidden border with it.
  */
-export function followStrokes(
-  root: HTMLElement,
-  boxes: Map<string, Box>,
-  elements: Map<string, HTMLElement>,
-) {
+export function followStrokes(root: HTMLElement, measured: Measured) {
   root.querySelectorAll<SVGElement>("[data-writing-stroke]").forEach((svg) => {
     const key = svg.getAttribute("data-writing-stroke") ?? "";
-    const box = boxes.get(key);
-    if (!box || !elements.has(key)) {
+    const box = measured.get(key);
+    if (!box) {
       svg.remove();
       return;
     }
@@ -401,12 +392,6 @@ export function followStrokes(
     svg.style.top = `${box.y}px`;
   });
 }
-
-const empty = (): Measured => ({
-  boxes: new Map(),
-  elements: new Map(),
-  sizes: new Map(),
-});
 
 const reducedMotion = () =>
   typeof window.matchMedia === "function" &&
@@ -424,7 +409,7 @@ export function useWritingMotion(
 ) {
   const active = useAtomValue(writingMotionActiveAtom);
   const stroke = useAtomValue(writingStrokeAtom);
-  const last = useRef<Measured>(empty());
+  const last = useRef<Measured>(new Map());
   // The first frame after mount (or after motion turns on) is measured only:
   // a diagram that loads is not written. An empty frame after it is real, so
   // what appears on an empty diagram is revealed.
@@ -433,24 +418,19 @@ export function useWritingMotion(
   useLayoutEffect(() => {
     const el = root.current;
     if (!active || !el) {
-      last.current = empty();
+      last.current = new Map();
       primed.current = false;
       return;
     }
-    settle(el, last.current.elements);
+    settle(el, last.current);
     const next = measure(el);
-    followStrokes(el, next.boxes, next.elements);
+    followStrokes(el, next);
     if (
       primed.current &&
       !reducedMotion() &&
       typeof el.animate === "function"
     ) {
-      play(
-        planMotion(last.current.boxes, next.boxes, stroke),
-        next.elements,
-        el,
-        last.current,
-      );
+      play(planMotion(last.current, next, stroke), next, el, last.current);
     }
     last.current = next;
     primed.current = true;

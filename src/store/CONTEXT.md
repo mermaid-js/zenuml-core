@@ -66,9 +66,7 @@ rootContextAtom (ProgContext | null)    ← RootContext(code)
 | Atom | Description |
 |---|---|
 | `createMessageDragAtom` | Drag state for creating a new message |
-| `messageReorderDragAtom` | Currently dragged message key |
-| `messageReorderPendingAtom` | Drag intent pending threshold |
-| `messageReorderDropAtom` | Drop target |
+| `messageReorderAtom` | Pending press or active drag with its drop target |
 
 ### Event Callbacks
 

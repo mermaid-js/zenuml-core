@@ -6,9 +6,7 @@ import {
   enableMessageInsertionAtom,
   enableMessageReorderAtom,
   enableParticipantStyleEditingAtom,
-  messageReorderDragAtom,
-  messageReorderDropAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
   modeAtom,
   RenderMode,
   selectedAtom,
@@ -150,7 +148,7 @@ describe("Block drag-to-reorder interaction policy", () => {
         fireEvent.pointerDown(handle!, { clientX: 0, clientY: 0 });
       });
     }
-    expect(store.get(messageReorderPendingAtom)).toBeNull();
+    expect(store.get(messageReorderAtom)).toBeNull();
   });
 });
 
@@ -319,7 +317,7 @@ describe("Block reorder handle hover reveal (P4, hoverAffordance)", () => {
     act(() => {
       fireEvent.pointerDown(handle, { clientX: 0, clientY: 0 });
     });
-    expect(store.get(messageReorderPendingAtom)).not.toBeNull();
+    expect(store.get(messageReorderAtom)?.phase).toBe("pending");
     expect(reveal(view)).toEqual([true, false]);
     act(() => {
       fireEvent.pointerUp(window);
@@ -355,11 +353,11 @@ describe("Block reorder handle hover reveal (P4, hoverAffordance)", () => {
     act(() => {
       fireEvent.pointerDown(handle, { clientX: 0, clientY: 0 });
     });
-    expect(store.get(messageReorderPendingAtom)).not.toBeNull();
+    expect(store.get(messageReorderAtom)?.phase).toBe("pending");
     act(() => {
       store.set(activeTextEditorsAtom, new Set([Symbol("label")]));
     });
-    expect(store.get(messageReorderPendingAtom)).toBeNull();
+    expect(store.get(messageReorderAtom)).toBeNull();
     act(() => {
       fireEvent.pointerUp(window);
     });
@@ -388,11 +386,11 @@ describe("Block reorder and the central Escape (ADR 0002, P3)", () => {
     act(() => {
       fireEvent.pointerDown(handle, { clientX: 0, clientY: 0 });
     });
-    expect(store.get(messageReorderPendingAtom)).not.toBeNull();
+    expect(store.get(messageReorderAtom)?.phase).toBe("pending");
     act(() => {
       fireEvent.keyDown(document, { key: "Escape" });
     });
-    expect(store.get(messageReorderPendingAtom)).toBeNull();
+    expect(store.get(messageReorderAtom)).toBeNull();
     act(() => {
       fireEvent.pointerUp(window);
     });
@@ -460,14 +458,12 @@ describe("Block reorder session ownership", () => {
     act(() => {
       fireEvent.pointerMove(containers[1], { clientX: 0, clientY: 100 });
     });
-    expect(store.get(messageReorderDragAtom)).not.toBeNull();
+    expect(store.get(messageReorderAtom)?.phase).toBe("dragging");
     expect(document.body.style.cursor).toBe("grabbing");
     act(() => {
       store.set(activeTextEditorsAtom, new Set([Symbol("label")]));
     });
-    expect(store.get(messageReorderPendingAtom)).toBeNull();
-    expect(store.get(messageReorderDragAtom)).toBeNull();
-    expect(store.get(messageReorderDropAtom)).toBeNull();
+    expect(store.get(messageReorderAtom)).toBeNull();
     expect(document.body.style.cursor).toBe("");
     act(() => {
       fireEvent.pointerUp(window);
@@ -477,7 +473,8 @@ describe("Block reorder session ownership", () => {
   it("a nested (non-root) Block runs no reorder session", () => {
     const { store } = renderRoot(false);
     act(() => {
-      store.set(messageReorderPendingAtom, {
+      store.set(messageReorderAtom, {
+        phase: "pending",
         key: "1-2",
         startX: 0,
         startY: 0,
@@ -488,11 +485,11 @@ describe("Block reorder session ownership", () => {
     act(() => {
       fireEvent.pointerMove(window, { clientX: 100, clientY: 100 });
     });
-    expect(store.get(messageReorderPendingAtom)).not.toBeNull();
+    expect(store.get(messageReorderAtom)?.phase).toBe("pending");
     act(() => {
       store.set(activeTextEditorsAtom, new Set([Symbol("label")]));
     });
-    expect(store.get(messageReorderPendingAtom)).not.toBeNull();
+    expect(store.get(messageReorderAtom)?.phase).toBe("pending");
   });
 
   it("restores the cursor and removes window listeners when the root Block unmounts mid-press", () => {
@@ -508,7 +505,6 @@ describe("Block reorder session ownership", () => {
     act(() => {
       fireEvent.pointerMove(window, { clientX: 100, clientY: 100 });
     });
-    expect(store.get(messageReorderDragAtom)).toBeNull();
-    expect(store.get(messageReorderPendingAtom)).not.toBeNull();
+    expect(store.get(messageReorderAtom)?.phase).toBe("pending");
   });
 });
