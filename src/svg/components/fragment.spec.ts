@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { renderFragment } from "./fragment";
 import type { FragmentGeometry } from "../buildStatementGeometry";
 import { renderToSvg } from "../renderToSvg";
+import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 
 const fragment: FragmentGeometry = {
   kind: "loop",
@@ -167,6 +168,18 @@ describe("SVG ref box", () => {
     // The HTML view starts the "after" statement 90px below the ref box's top;
     // a message stroke sits 15.5px into its statement.
     expect(after.y - fragment.y).toBe(105.5);
+  });
+
+  it("widens the fragment and the canvas for long reference text", () => {
+    // Chromium: the HTML view's frame is 515px wide for this source.
+    const title = "AVeryLongReferenceTitleThatIsMuchWiderThanTheParticipantsSpan";
+    const { width, geometry } = renderToSvg(`A B\nA->B: x\nref(${title}, A, B)`);
+    expect(width).toBeGreaterThanOrEqual(515);
+    const [fragment] = geometry!.fragments;
+    const bodyWidth = measureTextWithFont(title, "14px");
+    expect(fragment.width).toBeGreaterThanOrEqual(
+      fragment.bodyLeft! + bodyWidth,
+    );
   });
 });
 

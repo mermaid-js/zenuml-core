@@ -17,6 +17,7 @@ import {
 } from "@/positioning/FragmentHeaderWidth";
 import { TextType } from "@/positioning/Coordinate";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
+import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
 import { contextFrame } from "@/positioning/ContextFrame";
 import type { FragmentGeometry } from "./buildStatementGeometry";
@@ -191,6 +192,10 @@ export function buildGeometry(input: BuildGeometryInput) {
         inner.guardKeyword,
         inner.sections,
       ),
+      // A ref's body: its left padding, the text, px-2 and the 1px borders.
+      inner.body
+        ? (inner.bodyLeft ?? 0) + measureTextWithFont(inner.body, "14px") + 10
+        : 0,
     );
     for (const outer of fragments) {
       if (
