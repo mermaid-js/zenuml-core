@@ -1,0 +1,228 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// A press on a participant can blur a focused draft in the participant editor;
+// the draft commits and the diagram re-renders before the click event. The
+// participant under the pointer has to keep its DOM node through that
+// re-render, or the click that should select it is lost.
+
+const participant = (page: Page, id: string) =>
+  page.locator(`.participant[data-participant-id="${id}"]`);
+
+// The bottom-left corner: away from the label, which edits on a click.
+const corner = async (page: Page, id: string) => {
+  const found = await participant(page, id).boundingBox();
+  expect(found).toBeTruthy();
+  return { x: 3, y: found!.height - 3 };
+};
+
+const panel = (page: Page) => page.getByTestId("participant-style-panel");
+const lastCode = (page: Page) =>
+  page.evaluate(() => (window as any).__lastContentChange ?? "");
+
+const load = async (page: Page, dsl: string) => {
+  await page.goto(`/e2e/fixtures/creation.html?dsl=${encodeURIComponent(dsl)}`);
+  await expect(page.locator(".participant").first()).toBeVisible();
+};
+
+const select = async (page: Page, id: string) => {
+  await participant(page, id).click({ position: await corner(page, id) });
+  await expect(panel(page)).toHaveAttribute(
+    "aria-label",
+    `Edit participant ${id}`,
+  );
+};
+
+/** Press and release on a participant, with an optional step in between. */
+const click = async (page: Page, id: string, between?: () => Promise<void>) => {
+  await participant(page, id).hover({ position: await corner(page, id) });
+  await page.mouse.down();
+  await between?.();
+  await page.mouse.up();
+};
+
+/** Replace the whole code, as a host editor does on undo, and wait for it. */
+const hostRender = (page: Page, code: string) =>
+  page.evaluate(async (next) => {
+    await (window as any).zenUml.render(next, undefined);
+  }, code);
+
+const draft = async (page: Page, field: string, value: string) => {
+  const input = panel(page).getByLabel(field, { exact: true });
+  await input.fill(value);
+  await expect(input).toBeFocused();
+};
+
+test.describe("a click right after a participant edit selects its target", () => {
+  const drafts = [
+    {
+      title: "display name on an undeclared participant, click another undeclared one",
+      dsl: "A->C: Ping",
+      edit: "A",
+      field: "Display as",
+      value: "Alice",
+      target: "C",
+      code: "A as Alice",
+    },
+    {
+      title: "display name on an undeclared participant, click a declared one",
+      dsl: "C\nA->C: Ping",
+      edit: "A",
+      field: "Display as",
+      value: "Alice",
+      target: "C",
+      code: "A as Alice",
+    },
+    {
+      title: "display name, click a participant to the left",
+      dsl: "B->A: Ping",
+      edit: "A",
+      field: "Display as",
+      value: "Alice",
+      target: "B",
+      code: "A as Alice",
+    },
+    {
+      title: "display name, click a participant inside a group",
+      dsl: "group G { B }\nA->B: x\nA->C: y",
+      edit: "A",
+      field: "Display as",
+      value: "Alice",
+      target: "B",
+      code: "A as Alice",
+    },
+    {
+      title: "display name inside a group, click an undeclared one",
+      dsl: "group G { A }\nA->C: y",
+      edit: "A",
+      field: "Display as",
+      value: "Alice",
+      target: "C",
+      code: "A as Alice",
+    },
+    {
+      title: "display name, click the starter",
+      dsl: "@Starter(S)\nS->A: hi\nA->C: go",
+      edit: "A",
+      field: "Display as",
+      value: "Alice",
+      target: "S",
+      code: "A as Alice",
+    },
+    {
+      title: "rename, click another participant",
+      dsl: "A->C: Ping",
+      edit: "A",
+      field: "Name",
+      value: "A2",
+      target: "C",
+      code: "A2->C",
+    },
+    {
+      title: "rename a declared participant, click an undeclared one",
+      dsl: "A\nB\nA->B: x\nB->C: y",
+      edit: "B",
+      field: "Name",
+      value: "B2",
+      target: "C",
+      code: "B2->C",
+    },
+  ];
+
+  for (const c of drafts) {
+    test(c.title, async ({ page }) => {
+      await load(page, c.dsl);
+      await select(page, c.edit);
+      await draft(page, c.field, c.value);
+      await click(page, c.target);
+      await expect(panel(page)).toHaveAttribute(
+        "aria-label",
+        `Edit participant ${c.target}`,
+      );
+      expect(await lastCode(page)).toContain(c.code);
+    });
+  }
+
+  test("stereotype draft, click an undeclared participant", async ({ page }) => {
+    await load(page, "A\nA->C: Ping");
+    await select(page, "A");
+    await panel(page)
+      .getByRole("button", { name: "Add stereotype", exact: true })
+      .click();
+    await draft(page, "Stereotype", "Service");
+    await click(page, "C");
+    await expect(panel(page)).toHaveAttribute("aria-label", "Edit participant C");
+    expect(await lastCode(page)).toContain("<<Service>> A");
+  });
+
+  test("colour change, click another participant", async ({ page }) => {
+    await load(page, "A->C: Ping");
+    await select(page, "A");
+    await panel(page).getByRole("button", { name: /^Set color/ }).click();
+    await page
+      .getByRole("dialog", { name: "Participant colour", exact: true })
+      .getByRole("button", { name: "Blue", exact: true })
+      .click();
+    await expect.poll(() => lastCode(page)).toContain("#93c5fd");
+    await click(page, "C");
+    await expect(panel(page)).toHaveAttribute("aria-label", "Edit participant C");
+  });
+
+  test("insert a participant, click another one", async ({ page }) => {
+    await page.goto("/e2e/fixtures/insert-participant.html");
+    const a = (await page.locator("[data-lifeline-id=A] .participant").boundingBox())!;
+    const c = (await page.locator("[data-lifeline-id=C] .participant").boundingBox())!;
+    await page.mouse.move((a.x + a.width + c.x) / 2, a.y + a.height / 2);
+    await page.getByTestId("participant-insert-button-0").click();
+    await expect(page.locator('[data-participant-id="B"]')).toBeVisible();
+    await click(page, "C");
+    await expect(panel(page)).toHaveAttribute("aria-label", "Edit participant C");
+  });
+
+  test("undo in the host editor, then click", async ({ page }) => {
+    await load(page, "A->C: Ping");
+    await select(page, "A");
+    await draft(page, "Display as", "Alice");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => lastCode(page)).toContain("A as Alice");
+    await hostRender(page, "A->C: Ping");
+    await click(page, "C");
+    await expect(panel(page)).toHaveAttribute("aria-label", "Edit participant C");
+  });
+
+  // The host editor replaces the code between the press and the release.
+  const replaced = [
+    {
+      title: "the replacement undeclares the pressed participant",
+      dsl: "A as Alice\nC\nA->C: Ping",
+      next: "A->C: Ping",
+    },
+    {
+      title: "the replacement declares the pressed participant",
+      dsl: "A->C: Ping",
+      next: "A as Alice\nC\nA->C: Ping",
+    },
+    {
+      title: "the replacement reorders the participants",
+      dsl: "A\nB\nC\nA->C: Ping",
+      next: "C\nB\nA\nA->C: Ping",
+    },
+    {
+      title: "the replacement restyles the pressed participant",
+      dsl: "A\nC\nA->C: Ping",
+      next: "A\nC #93c5fd\nA->C: Ping",
+    },
+    {
+      title: "the replacement moves the pressed participant into a group",
+      dsl: "A\nC\nA->C: Ping",
+      next: "A\ngroup G { C }\nA->C: Ping",
+    },
+  ];
+  for (const c of replaced) {
+    test(`host replaces the code during the click: ${c.title}`, async ({ page }) => {
+      await load(page, c.dsl);
+      await select(page, "A");
+      await click(page, "C", () => hostRender(page, c.next));
+      await expect(panel(page)).toHaveAttribute("aria-label", "Edit participant C");
+    });
+  }
+});
