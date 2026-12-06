@@ -129,8 +129,9 @@ interface Line {
 }
 
 const PLAIN = new Set(["paragraph", "text", "strong", "em", "br", "space"]);
+// Unanchored, like markdownToReact's ENDPOINT_PATTERN.
 const ENDPOINT =
-  /^(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH)\s+(.+)/i;
+  /(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH)\s+(.+)/i;
 const ENTITIES: Record<string, string> = {
   "&amp;": "&",
   "&lt;": "<",

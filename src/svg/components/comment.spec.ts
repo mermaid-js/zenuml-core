@@ -73,6 +73,15 @@ describe("SVG comment Markdown", () => {
     expect(svg.querySelector(".http-method-post")?.textContent).toBe("POST");
   });
 
+  it("finds a REST method anywhere in a code span, as the HTML view does", () => {
+    // markdownToReact's ENDPOINT_PATTERN has no ^ anchor: the HTML view
+    // writes `budget items` as the method "get" and the path "items".
+    const { geometry } = renderToSvg("A B\n// `budget items`\nA->B: m");
+    const svg = parse(renderComment(geometry!.comments[0]));
+    expect(svg.querySelector(".http-method-get")?.textContent).toBe("get");
+    expect(svg.textContent).not.toContain("bud");
+  });
+
   it("adds the code and REST colours only to an SVG that draws them", () => {
     const rich = renderToSvg("A B\n// call `POST /order`\nA->B: m").svg;
     expect(rich.includes(".comment-code { fill: #f9f2f4; }")).toBe(true);
