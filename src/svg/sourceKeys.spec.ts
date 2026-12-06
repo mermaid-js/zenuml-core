@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import { RootContext } from "@/parser";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { renderToSvg } from "./renderToSvg";
@@ -36,13 +36,22 @@ describe("SVG source keys off", () => {
   });
 });
 
+/** Each test turns tracking on itself: hook order differs across bun versions. */
+const tracked = (name: string, body: () => void) =>
+  it(name, () => {
+    trackSourceKeys(true);
+    try {
+      body();
+    } finally {
+      trackSourceKeys(false);
+    }
+  });
+
 describe("SVG source keys", () => {
-  beforeAll(() => trackSourceKeys(true));
-  afterAll(() => trackSourceKeys(false));
   const code =
     "A B C\nA->B.m() {\n  B->C: hi\n  B.self()\n  r = new D()\n  return done\n}\nx = A->C.q()";
 
-  it("pairs each drawn label with the statement it came from", () => {
+  tracked("pairs each drawn label with the statement it came from", () => {
     const result = renderToSvg(code);
     const sources = statements(code);
     const targets = labelTargets(scene(result.innerSvg), result.geometry!);
@@ -64,7 +73,7 @@ describe("SVG source keys", () => {
     ]);
   });
 
-  it("keeps the keys when numbering is off", () => {
+  tracked("keeps the keys when numbering is off", () => {
     const keys = (enableNumbering: boolean) => {
       const result = renderToSvg(code, { enableNumbering });
       return labelTargets(scene(result.innerSvg), result.geometry!).map(
@@ -74,7 +83,7 @@ describe("SVG source keys", () => {
     expect(keys(false)).toEqual(keys(true));
   });
 
-  it("gives every label in the oracle cases a statement key, outside the geometry", () => {
+  tracked("gives every label in the oracle cases a statement key, outside the geometry", () => {
     for (const [name, source] of Object.entries(
       CASES as Record<string, string>,
     )) {
