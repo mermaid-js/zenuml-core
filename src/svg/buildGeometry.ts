@@ -15,6 +15,7 @@ import {
 } from "@/positioning/FragmentHeaderWidth";
 import { TextType } from "@/positioning/Coordinate";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
+import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
 import { contextFrame } from "@/positioning/ContextFrame";
 import type { FragmentGeometry } from "./buildStatementGeometry";
@@ -33,6 +34,8 @@ export interface BuildGeometryInput {
   title?: string;
   measureText?: (text: string, type: TextType) => number;
   enableNumbering?: boolean;
+  /** The source is blank: draw only the frame, as the HTML view does. */
+  blank?: boolean;
 }
 
 export type DiagramGeometry = ReturnType<typeof buildGeometry>;
@@ -40,7 +43,9 @@ export type DiagramGeometry = ReturnType<typeof buildGeometry>;
 export function buildGeometry(input: BuildGeometryInput) {
   const { rootContext, coordinates, title, measureText } = input;
   const layout = layoutOf(rootContext);
-  const participantModels = OrderedParticipants(rootContext);
+  // The HTML view has no parse tree, so not even a starter, for blank code.
+  const empty = input.blank === true;
+  const participantModels = empty ? [] : OrderedParticipants(rootContext);
   const totalHeight = layout.totalHeight;
 
   const rootFrame = contextFrame(rootContext, coordinates);
@@ -49,7 +54,7 @@ export function buildGeometry(input: BuildGeometryInput) {
   const participants = buildParticipants(
     participantModels,
     coordinates,
-    layout.creationTops,
+    layout.arrowCreationTops,
     measureText,
   );
   const buildResult = buildMessages(layout, coordinates, participants);
@@ -109,10 +114,11 @@ export function buildGeometry(input: BuildGeometryInput) {
   // two border terms are subtracted back out here rather than threaded through
   // TotalWidth as a flag — `frameBorder` above is built from exactly the same
   // (rootContext, orderedParticipantNames) pair TotalWidth uses internally.
-  let diagramWidth =
-    TotalWidth(rootContext, coordinates, rootFrame) -
-    frameBorder.left -
-    frameBorder.right;
+  let diagramWidth = empty
+    ? 0
+    : TotalWidth(rootContext, coordinates, rootFrame) -
+      frameBorder.left -
+      frameBorder.right;
 
   // Expand width to fit labels that extend beyond
   if (measureText) {
@@ -184,6 +190,10 @@ export function buildGeometry(input: BuildGeometryInput) {
         inner.guardKeyword,
         inner.sections,
       ),
+      // A ref's body: its left padding, the text and 4px (Chromium: 515px frame).
+      inner.body
+        ? (inner.bodyLeft ?? 0) + measureTextWithFont(inner.body, "14px") + 4
+        : 0,
     );
     for (const outer of fragments) {
       if (

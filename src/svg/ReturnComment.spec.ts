@@ -63,3 +63,14 @@ describe.each([
     );
   });
 });
+
+describe("return label baseline", () => {
+  it("sits 2px above the return line, as the HTML view draws it", () => {
+    // Chromium: the HTML return label's glyphs sit 1px lower than the
+    // native SVG drew them with a 3px gap.
+    const { svg } = renderToSvg("A B\nA->B.m() {\n return r\n}");
+    const line = /class="return">\s*<line [^>]*y1="([\d.]+)"/.exec(svg)!;
+    const label = /<text [^>]*y="([\d.]+)"[^>]*class="return-label"/.exec(svg)!;
+    expect(Number(line[1]) - 0.5 - Number(label[1])).toBe(2);
+  });
+});

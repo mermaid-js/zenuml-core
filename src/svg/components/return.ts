@@ -2,6 +2,7 @@ import type { ReturnGeometry } from "../buildStatementGeometry";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { esc, renderOpenHead } from "./svgUtils";
 import { renderMessageNumber } from "./numbering";
+import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 
 export function renderReturn(r: ReturnGeometry): string {
   if (r.isSelf) {
@@ -13,28 +14,40 @@ export function renderReturn(r: ReturnGeometry): string {
   // arrow-tip side (for the arrowhead SVG). This shifts text center 3.5px away
   // from the tip. SVG has no such padding, so offset the label accordingly.
   const ARROW_PADDING_HALF = 3.5;
-  const labelX =
+  const centre =
     minX +
     Math.abs(r.toX - r.fromX) / 2 +
     (r.isReverse ? ARROW_PADDING_HALF : -ARROW_PADDING_HALF);
+  // A typed assignment's label (AssignmentReturnLabel.tsx) is the assignee and
+  // the type, each with px-1, around ":". Centred in the arrow less its 7px
+  // tip padding; wider than that, it starts at the padding's inner edge.
+  const colon = r.type ? measureTextWithFont(":", "15px") : 0;
+  const box = r.type
+    ? measureTextWithFont(r.label, "15px") +
+      colon +
+      measureTextWithFont(r.type, "15px") +
+      16
+    : 0;
+  const room = Math.abs(r.toX - r.fromX) - ARROW_PADDING_HALF * 2;
+  const labelX = box > room ? minX + (r.isReverse ? 7 : 0) + box / 2 : centre;
   // HTML CSS snaps the return line to integer CSS pixels. SVG may produce fractional
   // coordinates (e.g. 153.5). Floor to match HTML's integer-snapped line position.
   const snappedY = Math.floor(r.y);
   const lineY = snappedY + 0.5;
-  // Label sits 3px above the line. Use lineY (floored integer) so that both integer
-  // r.y (assignment returns) and half-pixel r.y (keyword returns) produce the same
-  // integer labelY that matches HTML. Previously "-3.5 from r.y" caused a -0.5px
-  // offset when r.y is an integer (assignment return case).
-  const labelY = snappedY - 3;
+  // The label's baseline sits 2px above the line in the DOM. Use the floored
+  // line so that integer r.y (assignment returns) and half-pixel r.y (keyword
+  // returns) produce the same integer baseline. The badge keeps its own row.
+  const labelY = snappedY - 2;
+  const badgeY = snappedY - 3;
 
   // Sequence number: always to the left of the return
   const numberX = Math.min(r.fromX, r.toX) - 4;
-  const numberSvg = renderMessageNumber(r.number, numberX, labelY);
+  const numberSvg = renderMessageNumber(r.number, numberX, badgeY);
 
   return `<g class="return">
   <line x1="${r.fromX}" y1="${lineY}" x2="${r.toX}" y2="${lineY}" class="return-line"/>
   ${renderOpenHead(r.toX, lineY, r.isReverse, "return-arrow")}
-  <text x="${labelX}" y="${labelY}" text-anchor="middle" class="return-label">${esc(resolveEmojiInText(r.label))}</text>
+  <text x="${labelX}" y="${labelY}" text-anchor="middle" class="return-label">${esc(resolveEmojiInText(r.label))}${r.type ? `<tspan dx="4">:</tspan><tspan dx="4">${esc(resolveEmojiInText(r.type))}</tspan>` : ""}</text>
   ${numberSvg}
 </g>`;
 }

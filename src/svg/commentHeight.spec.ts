@@ -18,10 +18,14 @@ describe("comment height", () => {
     expect(measure("  hello  \n")).toBe(L);
   });
 
-  it("counts every line of multi-line markdown from the raw text", () => {
+  it("counts every line of multi-line plain text from the raw text", () => {
     expect(measure("line one\nline two\nline three")).toBe(3 * L);
-    expect(measure("# Title\n\n- a\n- b\n\n`code`")).toBe(6 * L);
-    expect(measure("```js\nconst a = 1;\n```")).toBe(3 * L);
+  });
+
+  it("counts the lines rich markdown renders to, as the HTML view does", () => {
+    // Chromium: the HTML comment boxes are 80px and 20px tall.
+    expect(measure("# Title\n\n- a\n- b\n\n`code`")).toBe(4 * L);
+    expect(measure("```js\nconst a = 1;\n```")).toBe(L);
   });
 
   it("counts the style annotation line when text sits on the same line", () => {

@@ -22,7 +22,7 @@ import { esc } from "./components/svgUtils";
 import { messageNumberWidth } from "./components/numbering";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import type { DiagramGeometry } from "./buildGeometry";
-import { buildThemeStyles, resolvePalette } from "./themes";
+import { buildThemeStyles, resolvePalette, richCommentStyles } from "./themes";
 import type { SvgPalette, SvgTheme } from "./themes";
 import { normaliseBackingColor, safeSvgPalette } from "@/surface";
 import type { RenderSurface } from "@/surface";
@@ -100,6 +100,7 @@ export function renderToSvg(
     title,
     measureText: WidthProviderOnCanvas,
     enableNumbering: options?.enableNumbering,
+    blank: !code.trim(),
   });
 
   // 5. Render to SVG
@@ -169,9 +170,13 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
 
   const viewBox = `0 0 ${viewWidth} ${viewHeight}`;
 
-  const defs = `<defs>\n  <style>${buildThemeStyles(resolveSvgPalette(options))}</style>\n</defs>`;
+  const body = parts.join("\n");
+  const rich = /class="(?:comment-text comment-code|http-method-)/.test(body)
+    ? richCommentStyles(options?.theme)
+    : "";
+  const defs = `<defs>\n  <style>${buildThemeStyles(resolveSvgPalette(options))}${rich}</style>\n</defs>`;
   const frame = `${frameSvg}\n${headerLineSvg}\n${titleSvg}`;
-  const content = `<g transform="translate(${contentLeftMargin}, ${headerLineY})">\n${parts.join("\n")}\n</g>`;
+  const content = `<g transform="translate(${contentLeftMargin}, ${headerLineY})">\n${body}\n</g>`;
   const backing =
     options?.backingColor !== undefined
       ? `<rect class="export-backing" x="0" y="0" width="${viewWidth}" height="${viewHeight}" style="fill: ${normaliseBackingColor(options.backingColor)} !important"/>`

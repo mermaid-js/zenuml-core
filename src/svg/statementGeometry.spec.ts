@@ -22,7 +22,7 @@ function returnBottom(code: string) {
   const participants = buildParticipants(
     OrderedParticipants(root),
     coordinates,
-    layout.creationTops,
+    layout.arrowCreationTops,
     WidthProviderOnCanvas,
   );
   return buildMessages(layout, coordinates, participants).maxReturnBottom;
@@ -224,5 +224,100 @@ describe("return, divider and comment geometry", () => {
     expect(geometry.dividers).toHaveLength(1);
     expect(geometry.comments).toHaveLength(1);
     expect(geometry.returns.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("sync self-call height", () => {
+  // Chromium measurements of the HTML view (content coordinates): a sync
+  // self-call statement is 53px tall and its occurrence starts 29px below it.
+  it.each([
+    ["nested", "A.m() {\n method()\n B.after()\n}", 104, 133, 188.5],
+    ["top level", "A->A.m()\nB.after()", 72, 101, 156.5],
+  ])(
+    "places a %s self-call's occurrence and the next message like the HTML view",
+    (_, code, top, occurrenceY, afterY) => {
+      const geometry = renderToSvg(code).geometry!;
+      const occurrence = geometry.occurrences.find(
+        (o) => o.participantName === "A" && o.y > top,
+      )!;
+      expect(occurrence.y).toBe(occurrenceY);
+      expect(occurrence.height).toBe(24);
+      expect(geometry.messages.find((m) => m.label === "after()")!.y).toBe(
+        afterY,
+      );
+    },
+  );
+
+  it("keeps the HTML view's created participant top after a self-call", () => {
+    // The HTML view places created participants from the walk's legacy
+    // heights; a self-call must not move them.
+    const code = "A->A.m()\nnew B()";
+    expect(layoutOf(RootContext(code)!).creationTops.get("B")).toBe(132);
+  });
+});
+
+describe("self return closing an occurrence", () => {
+  // Chromium: the HTML view collapses the last return of an occurrence block
+  // by 16px and moves it 1px down (MessageLayer.scss), self returns included.
+  const code = "A B\nA.m() {\n  self {\n    return C\n  }\n}\nA->B.after()";
+
+  it("collapses like the HTML view and moves the next message up", () => {
+    const geometry = renderToSvg(code).geometry!;
+    expect(geometry.messages.find((m) => m.label === "after()")!.y).toBe(222.5);
+    const self = geometry.occurrences.find(
+      (o) => o.participantName === "A" && o.y === 133,
+    )!;
+    expect(self.height).toBe(40);
+    expect(geometry.returns[0].y).toBe(167.5);
+  });
+
+  it("keeps the HTML view's created participant top", () => {
+    const tops = layoutOf(RootContext(code + "\nnew D()")!).creationTops;
+    expect(tops.get("D")).toBe(268);
+  });
+});
+
+describe("assigned creation with a block", () => {
+  // Chromium: the HTML view's statement is 128px tall and its occurrence 90px.
+  const code = "b = new B() {\n  B.inner()\n}\nA->C.after()\nnew D()";
+
+  it("is as tall as the HTML view's", () => {
+    const geometry = renderToSvg(code).geometry!;
+    const occ = geometry.occurrences.find((o) => o.participantName === "b:B")!;
+    expect(occ.height).toBe(90);
+    expect(geometry.returns.find((r) => r.label === "b")!.y).toBe(
+      occ.y + occ.height - 2,
+    );
+    expect(geometry.messages.find((m) => m.label === "after()")!.y).toBe(231.5);
+  });
+
+  it("keeps the HTML view's created participant top", () => {
+    expect(layoutOf(RootContext(code)!).creationTops.get("D")).toBe(258);
+  });
+});
+
+describe("«create» arrow position", () => {
+  // Owner decision 2026-12-07: the created box is centred on the «create»
+  // arrow, and the arrow sits where its statement is. The HTML view still
+  // places the box at its legacy top; a separate HTML change moves it.
+  const cases = [
+    "B\nref(example)\nnew A()",
+    "B\nref(one)\nref(two)\nref(three)\nnew A()",
+    "ref(example)\nnew A(){ref(example)\n}\nref(example,A)",
+    "B\n// - one\n// - two\n//\n// ```\n// x\n// ```\nB->B: s\nnew A()",
+  ];
+
+  it.each(cases)("follows the statement in %j", (code) => {
+    const { geometry, infos } = geometryOf(code);
+    const info = infos.find((i) => i.kind === "creation")!;
+    const creation = geometry.creations[0];
+    expect(creation.message.y).toBe(info.top + PARTICIPANT_VISUAL_HEIGHT / 2);
+    // The created box is centred on the arrow.
+    expect(creation.participant.y + PARTICIPANT_VISUAL_HEIGHT / 2).toBe(
+      creation.message.y,
+    );
+    // Nothing drawn before the statement reaches the arrow.
+    for (const f of geometry.fragments.filter((f) => f.y < info.top))
+      expect(f.y + f.height).toBeLessThan(creation.message.y);
   });
 });

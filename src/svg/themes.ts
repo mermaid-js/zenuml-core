@@ -196,3 +196,21 @@ export function buildThemeStyles(p: SvgPalette): string {
   .group-title-text { font-family: ${p.fontFamily}; font-size: 13px; font-weight: 400; fill: ${p.participantText}; }
 `;
 }
+
+/**
+ * Rules for rich-comment code spans, added only to SVGs that draw one so
+ * every other SVG keeps its style block. Fallbacks match tailwind.config.js.
+ */
+export function richCommentStyles(theme?: string): string {
+  const vars: Record<string, string> = variablesFor(
+    theme && theme in THEME_PALETTES ? theme : "theme-default",
+  );
+  const color = (name: string, fallback: string) =>
+    vars[`--color-${name}`] ?? fallback;
+  return `
+  .comment-code { fill: ${color("bg-comment-code", "#f9f2f4")}; }
+  .http-method-post { fill: ${color("text-http-post", "#0d4b3b")}; }
+  .http-method-get { fill: ${color("text-http-get", "#2f3d89")}; }
+  .http-method-delete { fill: ${color("text-http-delete", "#7e1e23")}; }
+`;
+}

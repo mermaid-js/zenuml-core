@@ -3,7 +3,9 @@
  * geometry, one statement of the layout walk at a time. Positions follow the
  * HTML renderer's CSS; each offset names the CSS rule it reproduces.
  */
+import { retag, tagAssignment, tagSource } from "./sourceKeys";
 import type { Coordinates } from "@/positioning/Coordinates";
+import type { Context } from "@/parser/semantics";
 import {
   FRAGMENT_MIN_WIDTH,
   LIFELINE_WIDTH,
@@ -24,14 +26,14 @@ import {
   CREATION_MESSAGE_HEIGHT,
   FRAGMENT_BORDER_WIDTH,
   MESSAGE_HEIGHT,
-  SECTION_SEPARATOR_HEIGHT,
   SELF_MESSAGE_HEIGHT,
-  sectionGuardHeight,
+  sectionVisible,
   type Layout,
   type StatementInfo,
 } from "./walkStatements";
 import type { ParticipantGeometry } from "./buildParticipantGeometry";
 import { cssToSvgStyle, PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
+import { richCommentLines } from "./components/comment";
 
 type Style = Record<string, string> | undefined;
 
@@ -63,7 +65,18 @@ const reply = (
   isReverse: boolean,
   isSelf: boolean,
   number: string | undefined,
-) => ({ fromX, toX, y, label, isReverse, isSelf, number });
+  type?: string,
+) => ({
+  fromX,
+  toX,
+  y,
+  label,
+  isReverse,
+  isSelf,
+  number,
+  // Kept out of the serialized geometry unless the assignment is typed.
+  ...(type ? { type } : {}),
+});
 
 // Ordinary comments historically have no fragmentComment own key.
 const note = (
@@ -100,6 +113,7 @@ export function buildMessages(
       x: number;
       width: number;
       height: number;
+      assignee?: string;
     })[],
     occurrences: [] as {
       x: number;
@@ -131,7 +145,8 @@ export function buildMessages(
     const style = comment ? cssToSvgStyle(comment.messageStyle) : undefined;
     // One COMMENT_LINE_HEIGHT line box per comment line, above the statement.
     const noteHeight = comment?.text
-      ? (info.comment?.trim().split("\n").length || 0) * COMMENT_LINE_HEIGHT
+      ? (richCommentLines(comment.text)?.length ??
+          (info.comment?.trim().split("\n").length || 0)) * COMMENT_LINE_HEIGHT
       : 0;
     // The comment sits on the sender lifeline, inside its occurrence bar when
     // there is one; HTML wraps backtick text in <code> with 2px padding.
@@ -182,14 +197,18 @@ export function buildMessages(
       const returnY = y + height - 2;
       const [start, end, reverse] = ends();
       out.returns.push(
-        reply(
-          start,
-          end,
-          returnY,
-          label,
-          reverse,
-          false,
-          info.number ? `${info.number}.${info.children + 1}` : undefined,
+        tagAssignment(
+          reply(
+            start,
+            end,
+            returnY,
+            label,
+            reverse,
+            false,
+            info.number ? `${info.number}.${info.children + 1}` : undefined,
+            info.assignment?.type,
+          ),
+          info.key,
         ),
       );
       out.maxReturnBottom = Math.max(out.maxReturnBottom, returnY + 46);
@@ -219,7 +238,7 @@ export function buildMessages(
         // SVG offsets nested activations from a one-layer wall, regardless of direction.
         const wall = new Anchor2(toX, 1).facingEdge(!toRight) + nesting;
         if (info.isSelf) {
-          out.selfCalls.push({
+          const call: (typeof out.selfCalls)[number] = {
             x: new Anchor2(
               fromX,
               info.senderOccurrenceDepth,
@@ -231,20 +250,28 @@ export function buildMessages(
             arrowStyle: isAsync ? "open" : "solid",
             number: info.number,
             style,
-          });
+            // As the HTML view: `assignee:type =` before the signature.
+            ...(!isAsync && info.assignment
+              ? { assignee: info.assignment.getText() }
+              : {}),
+          };
+          out.selfCalls.push(tagSource(call, info.key));
         } else {
           const arrowToX = isAsync
             ? toX + (toRight ? -nesting : nesting)
             : wall;
           out.messages.push(
-            arrow(
-              fromX,
-              arrowToX,
-              messageY,
-              info.label,
-              isAsync ? "open" : "solid",
-              info.number,
-              style,
+            tagSource(
+              arrow(
+                fromX,
+                arrowToX,
+                messageY,
+                info.label,
+                isAsync ? "open" : "solid",
+                info.number,
+                style,
+              ),
+              info.key,
             ),
           );
         }
@@ -283,14 +310,17 @@ export function buildMessages(
         if (target)
           out.creations.push({
             participant: target,
-            message: arrow(
-              fromX,
-              toX,
-              target.y + PARTICIPANT_VISUAL_HEIGHT / 2,
-              info.label,
-              "open",
-              info.number,
-              style,
+            message: tagSource(
+              arrow(
+                fromX,
+                toX,
+                target.y + PARTICIPANT_VISUAL_HEIGHT / 2,
+                info.label,
+                "open",
+                info.number,
+                style,
+              ),
+              info.key,
             ),
           });
         // -2px matches HTML's Occurrence mt-[-2px].
@@ -314,16 +344,24 @@ export function buildMessages(
         );
         break;
       }
-      case "fragment":
+      case "fragment": {
+        const isRef = info.fragment!.kind === "ref";
         out.fragments.push(
-          fragmentGeometry(info, top, noteHeight, layout, coordinates),
+          fragmentGeometry(
+            info,
+            top,
+            isRef ? 0 : noteHeight,
+            layout,
+            coordinates,
+          ),
         );
-        // A fragment comment aligns with the fragment's left border.
+        // A fragment comment aligns with the fragment's left border; a ref's
+        // sits above the box (the HTML view's absolute -top-4).
         if (comment?.text)
           out.comments.push(
             note(
               out.fragments[out.fragments.length - 1].x + 1,
-              top + 1 + COMMENT_FONT_ASCENT,
+              top + 1 + (isRef ? -18 : 0) + COMMENT_FONT_ASCENT,
               comment.text,
               comment.commentStyle
                 ? cssToSvgStyle(comment.commentStyle)
@@ -332,6 +370,7 @@ export function buildMessages(
             ),
           );
         break;
+      }
       case "return": {
         const rawFromX = x(info.from);
         const rawToX = x(info.to);
@@ -341,23 +380,29 @@ export function buildMessages(
         const from = new Anchor2(rawFromX, info.senderOccurrenceDepth);
         const to = new Anchor2(rawToX, info.targetOccurrenceDepth || 0);
         // A non-self return's comment takes its own row (#721). With it removed,
-        // a zero height marks the CSS margin collapse (16.5) from the rest (15.5).
+        // a zero height (4 for a self return) marks the CSS margin collapse
+        // (16.5) from the rest (15.5).
         const offset = info.isSelf ? 0 : noteHeight;
-        const collapsed = info.height - offset === 0;
+        const collapsed = info.isSelf
+          ? info.height - noteHeight === 4
+          : info.height - offset === 0;
         const y = top + (collapsed ? 16.5 : 15.5) + offset;
         out.returns.push(
-          reply(
-            isReverse
-              ? from.leftEdgeOfRightWall()
-              : from.rightEdgeOfRightWall() + 1,
-            isReverse
-              ? to.rightEdgeOfRightWall() + LIFELINE_WIDTH
-              : to.leftEdgeOfRightWall(),
-            y,
-            info.label,
-            isReverse,
-            info.isSelf,
-            info.number,
+          tagSource(
+            reply(
+              isReverse
+                ? from.leftEdgeOfRightWall()
+                : from.rightEdgeOfRightWall() + 1,
+              isReverse
+                ? to.rightEdgeOfRightWall() + LIFELINE_WIDTH
+                : to.leftEdgeOfRightWall(),
+              y,
+              info.label,
+              isReverse,
+              info.isSelf,
+              info.number,
+            ),
+            info.key,
           ),
         );
         // Above a return, the comment starts at the arrow's left end (#721).
@@ -393,7 +438,10 @@ export function buildMessages(
   out.returns.sort((a, b) => a.y - b.y);
   for (let i = 1; i < out.returns.length; i++) {
     if (out.returns[i].y - out.returns[i - 1].y < 16)
-      out.returns[i] = { ...out.returns[i], y: out.returns[i - 1].y + 16 };
+      out.returns[i] = retag(
+        { ...out.returns[i], y: out.returns[i - 1].y + 16 },
+        out.returns[i],
+      );
   }
   // HTML nests an inner occurrence of the same participant in the outer one,
   // SIDE px to the right per level; detect nesting by y-range containment.
@@ -429,23 +477,20 @@ function fragmentGeometry(
     conditionWidth?: number;
     contentInsetLeft?: number;
   }[] = [];
-  if (fragment.sections.length > 1) {
-    // Each later section starts above its first statement's (unadjusted) top.
+  // Hidden sections (an else or finally without a block) are not drawn.
+  const shown = fragment.sections.filter(sectionVisible);
+  if (shown.length > 1) {
+    // A later section starts 8px below where the layout stood before it.
+    const ends = info.sectionEnds ?? [];
     let y = top;
     fragment.sections.forEach((section, i) => {
-      const inner =
-        i > 0 ? coordinateOf(section.block?.stat?.()?.[0]) : undefined;
-      if (inner)
-        y =
-          inner.top -
-          sectionGuardHeight(fragment.kind) -
-          SECTION_SEPARATOR_HEIGHT -
-          8;
+      if (!sectionVisible(section)) return;
+      if (section !== shown[0] && ends[i] !== undefined) y = ends[i] + 8;
       sections.push({
         guardKeyword: section.guardKeyword,
         condition: section.condition,
         y,
-        height: i < fragment.sections.length - 1 ? 0 : top + info.height - y,
+        height: section !== shown[shown.length - 1] ? 0 : top + info.height - y,
         conditionWidth:
           section.guardKeyword === "catch"
             ? measureSvgFragmentLabelWidth(section.condition ?? "")
@@ -468,15 +513,27 @@ function fragmentGeometry(
         });
     }
   }
+  // A ref writes only its content, centred right of its label column.
+  const ref =
+    fragment.kind === "ref"
+      ? {
+          body:
+            (fragment.context as Context<"RefContext">)
+              .Content()
+              ?.getFormattedText() ?? "",
+          bodyLeft: frame.border.left + frame.halfLeft,
+        }
+      : undefined;
   return {
     kind: fragment.kind,
     headerLabel: fragment.heading,
-    label: fragment.label || "",
+    label: ref ? "" : fragment.label || "",
     guardKeyword:
       fragment.kind === "loop" ? fragment.sections[0]?.guardKeyword : undefined,
-    labelWidth: fragment.label
-      ? measureSvgFragmentLabelWidth(resolveEmojiInText(fragment.label))
-      : undefined,
+    labelWidth:
+      !ref && fragment.label
+        ? measureSvgFragmentLabelWidth(resolveEmojiInText(fragment.label))
+        : undefined,
     x: frame.x,
     y: top,
     width:
@@ -489,5 +546,6 @@ function fragmentGeometry(
     sections,
     number: info.number as string | undefined,
     depth: info.depth,
+    ...ref,
   };
 }

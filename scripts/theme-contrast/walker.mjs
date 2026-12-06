@@ -103,7 +103,9 @@ export function walkDiagram(spec) {
           const group = el.closest("g.participant, g.message, g.creation, g.divider") || el.parentElement;
           const styled = !!(el.getAttribute("style") || (group && group.querySelector("[style*=\"fill\"]")));
           items.push({
-            kind: "text", role: "svg-text", host, path: cssPath(el, svg), text: text.slice(0, 40),
+            // A REST method in a comment code span is the HTML view's
+            // http-method role, drawn in the same colours.
+            kind: "text", role: el.closest("[class*='http-method-']") ? "http-method" : "svg-text", host, path: cssPath(el, svg), text: text.slice(0, 40),
             rect: rectOf(r), color: cs.fill, opacity: effectiveOpacity(el, svg) * (parseFloat(cs.fillOpacity) || 1),
             fontSize: parseFloat(cs.fontSize) || 0, userStyled: styled,
           });

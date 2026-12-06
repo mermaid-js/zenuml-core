@@ -2,6 +2,9 @@ import { describe, expect, it } from "bun:test";
 import { renderFragment } from "./fragment";
 import type { FragmentGeometry } from "../buildStatementGeometry";
 import { renderToSvg } from "../renderToSvg";
+import { layoutOf } from "../walkStatements";
+import { RootContext } from "@/parser";
+import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 
 const fragment: FragmentGeometry = {
   kind: "loop",
@@ -138,5 +141,91 @@ describe("SVG fragment section labels follow the guard keyword", () => {
     const last = rows[rows.length - 1];
     expect(last.querySelector(".guard-keyword")?.textContent).toBe("else if");
     expect(last.querySelector(".fragment-condition")?.textContent).toBe("b c");
+  });
+});
+
+describe("SVG ref box", () => {
+  // Chromium measurements of the HTML view for the same source: the ref box is
+  // 74px tall, its pentagon label holds the number and "Ref", and only the
+  // reference content is written, centred to the right of the label column.
+  const code = "A B\nA->B: before\nref(Login, A, B)\nB->A: after";
+
+  it("writes only the reference content as a centred body", () => {
+    const { svg, geometry } = renderToSvg(code);
+    expect(svg).not.toContain("ref(");
+    const ref = parse(geometry!.fragments[0]).querySelector(".fragment-ref")!;
+    expect(ref.textContent).not.toContain("ref(");
+    const body = ref.querySelector(".ref-body")!;
+    expect(body.textContent).toBe("Login");
+    expect(body.getAttribute("text-anchor")).toBe("middle");
+    expect(ref.querySelector(".ref-label")).not.toBeNull();
+    expect(ref.querySelector(".guard-row")).toBeNull();
+  });
+
+  it("is as tall as the HTML ref box and moves the next message down", () => {
+    const { geometry } = renderToSvg(code);
+    const [fragment] = geometry!.fragments;
+    expect(fragment.height).toBe(74);
+    const after = geometry!.messages.find((m) => m.label === "after")!;
+    // The HTML view starts the "after" statement 90px below the ref box's top;
+    // a message stroke sits 15.5px into its statement.
+    expect(after.y - fragment.y).toBe(105.5);
+  });
+
+  it("keeps a comment above the box, as the HTML view does", () => {
+    // Chromium: the HTML view draws the comment absolutely, 16px above the
+    // box, so the comment adds no height (frame 281px with or without it).
+    const plain = renderToSvg("A B\nref(A, B, Login)\nA->B: y");
+    const noted = renderToSvg("A B\n// note on ref\nref(A, B, Login)\nA->B: y");
+    const [box] = noted.geometry!.fragments;
+    expect(noted.height).toBe(plain.height);
+    expect(box.y).toBe(plain.geometry!.fragments[0].y);
+    expect(box.height).toBe(74);
+    const comment = noted.geometry!.comments[0];
+    // Chromium: its baseline sits 2px above the box.
+    expect(comment.y).toBeLessThanOrEqual(box.y);
+    expect(comment.y).toBeGreaterThan(box.y - 16);
+  });
+
+  it("keeps the HTML view's created participant top after a commented ref", () => {
+    const code = "A B\n// note on ref\nref(A, B, Login)\nA->B: y\nnew D()";
+    expect(layoutOf(RootContext(code)!).creationTops.get("D")).toBe(167);
+  });
+
+  it("widens the fragment and the canvas for long reference text", () => {
+    // Chromium: the HTML view's frame is 515px wide for this source.
+    const title = "AVeryLongReferenceTitleThatIsMuchWiderThanTheParticipantsSpan";
+    const { width, geometry } = renderToSvg(`A B\nA->B: x\nref(${title}, A, B)`);
+    expect(width).toBeGreaterThanOrEqual(515);
+    const [fragment] = geometry!.fragments;
+    const bodyWidth = measureTextWithFont(title, "14px");
+    expect(fragment.width).toBeGreaterThanOrEqual(
+      fragment.bodyLeft! + bodyWidth,
+    );
+  });
+});
+
+describe("SVG sections of recovered fragments", () => {
+  it("places a section without statements below the previous section", () => {
+    // `else if([warning] rate limited)` recovers as a guard with no block.
+    const { geometry } = renderToSvg(
+      "if([check] authorized) {\n  A.proceed()\n} else if([warning] rate limited) {\n  A.wait()\n} else {\n  A.deny()\n}",
+    );
+    const alt = geometry!.fragments.find((f) => f.kind === "alt")!;
+    const proceed = geometry!.messages.find((m) => m.label === "proceed()")!;
+    const elseIf = alt.sections.find((s) => s.guardKeyword === "else if")!;
+    // The HTML view draws the else-if separator 8px below the previous
+    // section's end: 16px under the proceed() occurrence.
+    expect(elseIf.y).toBeGreaterThan(proceed.y);
+    expect(elseIf.y + elseIf.height).toBe(alt.y + alt.height);
+  });
+
+  it.each([
+    ["else", "A B\nif(x){A->B:m\n}\nelse"],
+    ["finally", "A B\ntry {A->B:m\n} catch(e) { B->A:n\n} finally"],
+  ])("does not draw a %s keyword that has no block", (keyword, code) => {
+    // The HTML view hides an else or finally section without a block.
+    const { svg } = renderToSvg(code);
+    expect(svg.includes(`>${keyword}</text>`)).toBe(false);
   });
 });

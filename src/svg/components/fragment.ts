@@ -39,6 +39,7 @@ const STROKE_WIDTH = 1;
 const HALF_STROKE = STROKE_WIDTH / 2; // 0.5px inset
 
 export function renderFragment(f: FragmentGeometry): string {
+  if (f.kind === "ref") return renderRef(f);
   const parts: string[] = [];
   const kindLabel = f.headerLabel ?? fragmentHeaderLabel(f.kind);
   const width = Math.max(f.width, fragmentHeaderWidth(kindLabel, f.number));
@@ -148,6 +149,50 @@ export function renderFragment(f: FragmentGeometry): string {
   }
 
   return `<g class="fragment fragment-${f.kind}">\n  ${parts.join("\n  ")}\n</g>`;
+}
+
+/**
+ * A ref box (FragmentRef.tsx): no header band; a pentagon label with the number
+ * and "Ref" on the frame, and the content centred right of the label column.
+ */
+function renderRef(f: FragmentGeometry): string {
+  const width = Math.max(f.width, fragmentHeaderWidth("Ref", f.number));
+  const { x, y } = f;
+  const numberBox = f.number
+    ? Math.ceil(measureTextWithFont(f.number, "12px") * 64) / 64 +
+      NUMBER_PAD_X * 2
+    : 0;
+  // The label row: px-1, the badge and its mr-1 plus gap-0.5, "Ref", px-1.
+  const lead = numberBox ? numberBox + 6 : 0;
+  const content =
+    TEXT_PAD_X * 2 +
+    lead +
+    measureTextWithFont("Ref", "14px", "all-small-caps");
+  // The pentagon is at least min-w-9 and 33px tall, 1px below the frame top.
+  const w = Math.max(36, content + 2);
+  const top = y + 1;
+  const left = x + 1 + (w - 2 - content) / 2 + TEXT_PAD_X;
+  const middle = top + 16;
+  const parts = [
+    `<rect x="${x + HALF_STROKE}" y="${y + HALF_STROKE}" width="${width - STROKE_WIDTH}" height="${f.height - STROKE_WIDTH}" rx="${4 - HALF_STROKE}" class="fragment-section-bg fragment-border"/>`,
+    `<polyline points="${x + w - HALF_STROKE},${top} ${x + w - HALF_STROKE},${top + 21.5} ${x + 0.8 * w},${top + 32.5} ${x},${top + 32.5}" class="fragment-border ref-label-border"/>`,
+  ];
+  if (f.number)
+    parts.push(
+      `<rect x="${left}" y="${middle - 8}" width="${numberBox}" height="16" rx="2" class="fragment-number-bg"/>`,
+      `<text x="${left + NUMBER_PAD_X}" y="${middle - NUMBER_OPTICAL_LIFT}" dominant-baseline="central" class="seq-number">${esc(f.number)}</text>`,
+    );
+  parts.push(
+    `<text x="${left + lead}" y="${middle - SMALL_CAPS_OPTICAL_LIFT}" dominant-baseline="central" class="fragment-section-label fragment-section-keyword ref-label">Ref</text>`,
+  );
+  // The body: py-4 and mt-3 above a 20px line, centred in the padded box.
+  if (f.body) {
+    const bodyX = (x + 1 + (f.bodyLeft ?? 0) + x + width - 1 - 8) / 2;
+    parts.push(
+      `<text x="${bodyX}" y="${y + 39}" dominant-baseline="central" text-anchor="middle" class="frame-title ref-body">${esc(f.body)}</text>`,
+    );
+  }
+  return `<g class="fragment fragment-ref">\n  ${parts.join("\n  ")}\n</g>`;
 }
 
 /** catch / finally section label: small-caps keyword, optional exception text, dimmed background. */
