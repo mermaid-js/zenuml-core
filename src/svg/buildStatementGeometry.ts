@@ -3,6 +3,7 @@
  * geometry, one statement of the layout walk at a time. Positions follow the
  * HTML renderer's CSS; each offset names the CSS rule it reproduces.
  */
+import { retag, tagAssignment, tagSource } from "./sourceKeys";
 import type { Coordinates } from "@/positioning/Coordinates";
 import type { Context } from "@/parser/semantics";
 import {
@@ -196,15 +197,18 @@ export function buildMessages(
       const returnY = y + height - 2;
       const [start, end, reverse] = ends();
       out.returns.push(
-        reply(
-          start,
-          end,
-          returnY,
-          label,
-          reverse,
-          false,
-          info.number ? `${info.number}.${info.children + 1}` : undefined,
-          info.assignment?.type,
+        tagAssignment(
+          reply(
+            start,
+            end,
+            returnY,
+            label,
+            reverse,
+            false,
+            info.number ? `${info.number}.${info.children + 1}` : undefined,
+            info.assignment?.type,
+          ),
+          info.key,
         ),
       );
       out.maxReturnBottom = Math.max(out.maxReturnBottom, returnY + 46);
@@ -234,7 +238,7 @@ export function buildMessages(
         // SVG offsets nested activations from a one-layer wall, regardless of direction.
         const wall = new Anchor2(toX, 1).facingEdge(!toRight) + nesting;
         if (info.isSelf) {
-          out.selfCalls.push({
+          const call: (typeof out.selfCalls)[number] = {
             x: new Anchor2(
               fromX,
               info.senderOccurrenceDepth,
@@ -250,20 +254,24 @@ export function buildMessages(
             ...(!isAsync && info.assignment
               ? { assignee: info.assignment.getText() }
               : {}),
-          });
+          };
+          out.selfCalls.push(tagSource(call, info.key));
         } else {
           const arrowToX = isAsync
             ? toX + (toRight ? -nesting : nesting)
             : wall;
           out.messages.push(
-            arrow(
-              fromX,
-              arrowToX,
-              messageY,
-              info.label,
-              isAsync ? "open" : "solid",
-              info.number,
-              style,
+            tagSource(
+              arrow(
+                fromX,
+                arrowToX,
+                messageY,
+                info.label,
+                isAsync ? "open" : "solid",
+                info.number,
+                style,
+              ),
+              info.key,
             ),
           );
         }
@@ -302,14 +310,17 @@ export function buildMessages(
         if (target)
           out.creations.push({
             participant: target,
-            message: arrow(
-              fromX,
-              toX,
-              target.y + PARTICIPANT_VISUAL_HEIGHT / 2,
-              info.label,
-              "open",
-              info.number,
-              style,
+            message: tagSource(
+              arrow(
+                fromX,
+                toX,
+                target.y + PARTICIPANT_VISUAL_HEIGHT / 2,
+                info.label,
+                "open",
+                info.number,
+                style,
+              ),
+              info.key,
             ),
           });
         // -2px matches HTML's Occurrence mt-[-2px].
@@ -368,18 +379,21 @@ export function buildMessages(
           : info.height - offset === 0;
         const y = top + (collapsed ? 16.5 : 15.5) + offset;
         out.returns.push(
-          reply(
-            isReverse
-              ? from.leftEdgeOfRightWall()
-              : from.rightEdgeOfRightWall() + 1,
-            isReverse
-              ? to.rightEdgeOfRightWall() + LIFELINE_WIDTH
-              : to.leftEdgeOfRightWall(),
-            y,
-            info.label,
-            isReverse,
-            info.isSelf,
-            info.number,
+          tagSource(
+            reply(
+              isReverse
+                ? from.leftEdgeOfRightWall()
+                : from.rightEdgeOfRightWall() + 1,
+              isReverse
+                ? to.rightEdgeOfRightWall() + LIFELINE_WIDTH
+                : to.leftEdgeOfRightWall(),
+              y,
+              info.label,
+              isReverse,
+              info.isSelf,
+              info.number,
+            ),
+            info.key,
           ),
         );
         // Above a return, the comment starts at the arrow's left end (#721).
@@ -415,7 +429,10 @@ export function buildMessages(
   out.returns.sort((a, b) => a.y - b.y);
   for (let i = 1; i < out.returns.length; i++) {
     if (out.returns[i].y - out.returns[i - 1].y < 16)
-      out.returns[i] = { ...out.returns[i], y: out.returns[i - 1].y + 16 };
+      out.returns[i] = retag(
+        { ...out.returns[i], y: out.returns[i - 1].y + 16 },
+        out.returns[i],
+      );
   }
   // HTML nests an inner occurrence of the same participant in the outer one,
   // SIDE px to the right per level; detect nesting by y-range containment.
