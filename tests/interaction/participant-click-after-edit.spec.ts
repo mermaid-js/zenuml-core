@@ -341,6 +341,36 @@ test.describe("a click after a draft that moves the target selects it", () => {
     );
   });
 
+  test("a long rename draft, then a press on the same participant", async ({
+    page,
+  }) => {
+    await load(page, "A->B: x\nB->C: y");
+    await select(page, "B");
+    await draft(page, "Name", "BetaParticipantWithALongName");
+    await click(page, "B");
+    await expect(panel(page)).toHaveAttribute(
+      "aria-label",
+      "Edit participant BetaParticipantWithALongName",
+    );
+  });
+
+  test("the host renames the pressed participant and pushes it away", async ({
+    page,
+  }) => {
+    await load(page, "A\nC\nA->C: x");
+    await select(page, "A");
+    await click(page, "C", () =>
+      hostRender(
+        page,
+        'A as "Alice the very long display name here"\nC2\nA->C2: x',
+      ),
+    );
+    await expect(panel(page)).toHaveAttribute(
+      "aria-label",
+      "Edit participant C2",
+    );
+  });
+
   test("a long name pushes a declared participant away", async ({ page }) => {
     await load(page, "A\nC\nA->C: x");
     await select(page, "A");
