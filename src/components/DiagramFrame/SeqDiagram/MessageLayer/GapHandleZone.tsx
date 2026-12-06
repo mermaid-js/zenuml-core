@@ -1,7 +1,6 @@
 import { useRequestInlineEdit } from "@/store/interaction/useCan";
 import { useCommitCode } from "@/store/useCommitCode";
 import { cn } from "@/utils";
-import { usePopoverPresence } from "@/components/common/usePopoverPresence";
 import {
   codeAtom,
   coordinatesAtom,
@@ -127,9 +126,6 @@ export const GapHandleZone = (props: {
   // The open menu's own item is its active surface: the policy blocks
   // `createMessage` while the menu is open, but this item must still work.
   const canUseMenuItem = menuOpen && dividerInsertionEnabled;
-  // P2: the menu stays mounted for its 120 ms exit animation.
-  const menuPresence = usePopoverPresence(canUseMenuItem);
-
   if (!gapHandlesShown) return null;
 
   const updateNearest = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -239,15 +235,11 @@ export const GapHandleZone = (props: {
           Drag from {active} to a participant
         </div>
       )}
-      {menuPresence.mounted && (
+      {canUseMenuItem && (
         <div
-          ref={menuPresence.ref}
           role="menu"
           data-testid={`gap-insert-menu-${props.insertIndex}`}
-          className={cn(
-            "absolute top-full mt-1 min-w-[140px] rounded-zu-lg border border-slate-200 bg-white p-1 shadow-zu-pop",
-            menuPresence.className,
-          )}
+          className="absolute top-full mt-1 min-w-[140px] rounded-zu-lg border border-slate-200 bg-white p-1 shadow-zu-pop zu-pop-enter"
           style={{ left: menuX, zIndex: 60, pointerEvents: "auto" }}
         >
           <button
@@ -259,15 +251,13 @@ export const GapHandleZone = (props: {
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
-              if (canUseMenuItem) {
-                const result = insertDividerInDsl({
-                  code,
-                  blockContext: props.blockContext,
-                  insertIndex: props.insertIndex,
-                });
-                commitCode(result.code, { action: "divider_inserted" });
-                requestInlineEdit(...result.labelPosition);
-              }
+              const result = insertDividerInDsl({
+                code,
+                blockContext: props.blockContext,
+                insertIndex: props.insertIndex,
+              });
+              commitCode(result.code, { action: "divider_inserted" });
+              requestInlineEdit(...result.labelPosition);
               closeMenu();
             }}
           >

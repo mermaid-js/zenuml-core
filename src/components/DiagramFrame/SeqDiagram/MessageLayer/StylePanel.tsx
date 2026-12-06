@@ -1,7 +1,6 @@
 import { useRequestInlineEdit } from "@/store/interaction/useCan";
 import { useCommitCode } from "@/store/useCommitCode";
 import { cn } from "@/utils";
-import { usePopoverPresence } from "@/components/common/usePopoverPresence";
 import { getLineHead, getPrevLine } from "@/utils/StringUtil";
 import {
   type MessageArrowType,
@@ -76,10 +75,7 @@ export const StylePanel = () => {
   const setSelectedMessage = useSetAtom(selectedMessageAtom);
   // A label edit that starts while the menu is open ends the menu.
   const textEditing = useTextEditing();
-  // P2: the card stays mounted for its 120 ms exit animation.
-  const presence = usePopoverPresence(
-    useActiveSurface()?.kind === "messageMenu",
-  );
+  const shown = useActiveSurface()?.kind === "messageMenu";
   const themeClasses = Array.from(diagramElement?.classList ?? [])
     .filter((name) => name.startsWith("theme-"))
     .join(" ");
@@ -266,12 +262,10 @@ export const StylePanel = () => {
         ref={refs.setFloating}
         style={{ ...floatingStyles, zIndex: 40 }}
       >
-        {presence.mounted && (
+        {shown && (
           <div
-            ref={presence.ref}
             className={cn(
-              "flex items-center bg-white shadow-zu-md z-40 rounded-zu-panel p-1 gap-1",
-              presence.className,
+              "flex items-center bg-white shadow-zu-md z-40 rounded-zu-panel p-1 gap-1 zu-pop-enter",
               themeClasses,
             )}
           >

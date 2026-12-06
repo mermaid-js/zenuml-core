@@ -20,10 +20,11 @@ the name). It is a **split editor**: small controls sit on the participant itsel
 one-line name row hangs below it, so the diagram stays visible while you edit.
 
 - **Icon slot** (top left of the box): empty it shows a dashed "+"; filled it shows the
-  type icon. Click it to open the **type picker** (UML archetypes plus a search box across
-  core and cloud icon keys); picking writes \`@Type\`.
-- **Colour slot** (top right): click it to open the **colour picker** (preset swatches or a
-  custom hex); picking writes \`#color\`.
+  type icon. Click it to open the **type picker** (a "No icon" item, UML archetypes, and a
+  search box across core and cloud icon keys); picking writes \`@Type\`.
+- **Colour slot** (top right): click it to open the **colour picker** (a "No colour" item,
+  preset swatches, or a custom hex); picking writes \`#color\`.
+- Delete or Backspace on a focused filled slot clears it, as does the picker's none item.
 - **Stereotype** pill above the box: committed on Enter or blur, quoted when it has spaces.
 - **Name row** below the box: **Name** renames the participant everywhere; **Display as**
   sets the label. Both commit on Enter or blur. The resulting DSL line is shown so users
@@ -157,14 +158,14 @@ export const EditingName: Story = {
   },
 };
 
-/** Board 5: hovering a filled slot reveals its clear button. */
+/** Board 5: a picker's first item clears its slot. */
 export const Clear: Story = {
   name: "5 Clear",
   parameters: {
     docs: {
       description: {
         story:
-          "Hover the filled icon slot. A red x appears beside it; clicking it (or pressing Delete) removes the type. The colour slot behaves the same way.",
+          "Open the filled icon slot. Its picker starts with No icon; choosing it (or pressing Delete on the slot) removes the type. The colour picker starts with No colour.",
       },
     },
   },
@@ -172,10 +173,10 @@ export const Clear: Story = {
   render,
   play: async ({ canvasElement }) => {
     const ui = editor(canvasElement);
-    await userEvent.hover(
+    await userEvent.click(
       await ui.findByRole("button", { name: "Set icon (Database)" }),
     );
-    await ui.findByRole("button", { name: "Remove type" });
+    await ui.findByRole("button", { name: "No icon" });
   },
 };
 

@@ -437,10 +437,15 @@ describe("ParticipantStylePanel picker placement", () => {
     expect(open(/^Set icon/).at()).toEqual({ top: -108, left: 180 });
   });
 
-  it("focuses the first control of a newly opened picker", () => {
+  it("focuses the first control after the none item of a newly opened picker", () => {
     setViewport(1200, 800);
     const { wrapper } = open(/^Set color/);
-    expect(document.activeElement).toBe(wrapper.querySelector("button"));
+    expect(document.activeElement).toBe(
+      wrapper.querySelector("button:not([data-picker-none])"),
+    );
+    expect(document.activeElement?.getAttribute("aria-label")).not.toBe(
+      "No colour",
+    );
   });
 
   it("does not position a closed picker", () => {

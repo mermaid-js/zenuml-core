@@ -4,13 +4,14 @@ import { participantPreviewAtom } from "@/store/Store";
 import { cn } from "@/utils";
 import { participantTextColor } from "@/utils/Color";
 import { PRESET_COLORS } from "./palette";
+import { PickerNone } from "./SplitSlot";
 
 const HEX_RE = /^#?([0-9a-f]{6})$/i;
 
 type Props = {
   participantName: string;
   currentColor: string | null;
-  onPick: (hex: string) => void;
+  onPick: (hex: string | null) => void;
   onClose: () => void;
 };
 
@@ -59,6 +60,11 @@ export function ColorPicker({
       style={{ width: 180 }}
       className="box-border flex flex-col gap-2 p-2.5 bg-white rounded-zu-panel shadow-zu-pop-ring"
     >
+      <PickerNone
+        label="No colour"
+        pressed={!currentColor}
+        onPick={() => onPick(null)}
+      />
       <div
         onPointerLeave={() => setPreview(null)}
         style={{ gridTemplateColumns: "repeat(5, 30px)" }}
