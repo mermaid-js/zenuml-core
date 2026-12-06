@@ -22,7 +22,7 @@ function returnBottom(code: string) {
   const participants = buildParticipants(
     OrderedParticipants(root),
     coordinates,
-    layout.creationTops,
+    layout.arrowCreationTops,
     WidthProviderOnCanvas,
   );
   return buildMessages(layout, coordinates, participants).maxReturnBottom;
@@ -293,5 +293,31 @@ describe("assigned creation with a block", () => {
 
   it("keeps the HTML view's created participant top", () => {
     expect(layoutOf(RootContext(code)!).creationTops.get("D")).toBe(258);
+  });
+});
+
+describe("«create» arrow position", () => {
+  // Owner decision 2026-12-07: the created box is centred on the «create»
+  // arrow, and the arrow sits where its statement is. The HTML view still
+  // places the box at its legacy top; a separate HTML change moves it.
+  const cases = [
+    "B\nref(example)\nnew A()",
+    "B\nref(one)\nref(two)\nref(three)\nnew A()",
+    "ref(example)\nnew A(){ref(example)\n}\nref(example,A)",
+    "B\n// - one\n// - two\n//\n// ```\n// x\n// ```\nB->B: s\nnew A()",
+  ];
+
+  it.each(cases)("follows the statement in %j", (code) => {
+    const { geometry, infos } = geometryOf(code);
+    const info = infos.find((i) => i.kind === "creation")!;
+    const creation = geometry.creations[0];
+    expect(creation.message.y).toBe(info.top + PARTICIPANT_VISUAL_HEIGHT / 2);
+    // The created box is centred on the arrow.
+    expect(creation.participant.y + PARTICIPANT_VISUAL_HEIGHT / 2).toBe(
+      creation.message.y,
+    );
+    // Nothing drawn before the statement reaches the arrow.
+    for (const f of geometry.fragments.filter((f) => f.y < info.top))
+      expect(f.y + f.height).toBeLessThan(creation.message.y);
   });
 });

@@ -55,7 +55,7 @@ export function buildGeometry(input: BuildGeometryInput) {
   const participants = buildParticipants(
     participantModels,
     coordinates,
-    layout.creationTops,
+    layout.arrowCreationTops,
     measureText,
   );
   const buildResult = buildMessages(layout, coordinates, participants);

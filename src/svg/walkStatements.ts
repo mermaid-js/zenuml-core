@@ -90,7 +90,10 @@ export interface StatementInfo {
 export interface Layout {
   infos: StatementInfo[];
   coordinates: Map<string, { top: number; height: number }>;
+  /** Where the HTML view places created participants (legacy heights). */
   creationTops: Map<string, number>;
+  /** Where the SVG places them: centred on the «create» arrow. */
+  arrowCreationTops: Map<string, number>;
   totalHeight: number;
 }
 
@@ -152,6 +155,7 @@ class Walk {
   readonly infos: StatementInfo[] = [];
   readonly coordinates = new Map<string, { top: number; height: number }>();
   readonly creationTops = new Map<string, number>();
+  readonly arrowCreationTops = new Map<string, number>();
   private readonly debts = [debt()];
   /** Highest numbered non-empty statement of the last block laid out. */
   private last = 0;
@@ -280,11 +284,13 @@ class Walk {
         const self =
           !creation && (context.From?.() || _STARTER_) === (owner || _STARTER_);
         // The HTML view places created participants without the excess.
-        if (creation && (owner || place))
+        if (creation && (owner || place)) {
           this.creationTops.set(
             owner || place,
             top + legacyNote - 8 - this.legacyExcess,
           );
+          this.arrowCreationTops.set(owner || place, top + note - 8);
+        }
         this.legacyExcess += note - legacyNote;
         Object.assign(info, {
           statNode: stat,
@@ -460,6 +466,7 @@ export function layoutOf(
     infos: [],
     coordinates: new Map(),
     creationTops: new Map(),
+    arrowCreationTops: new Map(),
     totalHeight: 56,
   };
   if (!rootContext) return empty;
@@ -482,6 +489,7 @@ export function layoutOf(
       infos: walk.infos,
       coordinates: walk.coordinates,
       creationTops: walk.creationTops,
+      arrowCreationTops: walk.arrowCreationTops,
       totalHeight,
     };
     layouts.set(rootContext, layout);
