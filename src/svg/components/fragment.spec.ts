@@ -169,3 +169,28 @@ describe("SVG ref box", () => {
     expect(after.y - fragment.y).toBe(105.5);
   });
 });
+
+describe("SVG sections of recovered fragments", () => {
+  it("places a section without statements below the previous section", () => {
+    // `else if([warning] rate limited)` recovers as a guard with no block.
+    const { geometry } = renderToSvg(
+      "if([check] authorized) {\n  A.proceed()\n} else if([warning] rate limited) {\n  A.wait()\n} else {\n  A.deny()\n}",
+    );
+    const alt = geometry!.fragments.find((f) => f.kind === "alt")!;
+    const proceed = geometry!.messages.find((m) => m.label === "proceed()")!;
+    const elseIf = alt.sections.find((s) => s.guardKeyword === "else if")!;
+    // The HTML view draws the else-if separator 8px below the previous
+    // section's end: 16px under the proceed() occurrence.
+    expect(elseIf.y).toBeGreaterThan(proceed.y);
+    expect(elseIf.y + elseIf.height).toBe(alt.y + alt.height);
+  });
+
+  it.each([
+    ["else", "A B\nif(x){A->B:m\n}\nelse"],
+    ["finally", "A B\ntry {A->B:m\n} catch(e) { B->A:n\n} finally"],
+  ])("does not draw a %s keyword that has no block", (keyword, code) => {
+    // The HTML view hides an else or finally section without a block.
+    const { svg } = renderToSvg(code);
+    expect(svg.includes(`>${keyword}</text>`)).toBe(false);
+  });
+});

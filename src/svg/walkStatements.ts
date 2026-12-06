@@ -79,6 +79,8 @@ export interface StatementInfo {
   inner: number;
   /** Highest direct child ordinal of this statement's block. */
   children: number;
+  /** Where the layout stood before each visible alt or tcf section. */
+  sectionEnds?: number[];
 }
 
 export interface Layout {
@@ -379,7 +381,11 @@ class Walk {
     };
     let end = info.top + FRAGMENT_BORDER_WIDTH + FRAGMENT_HEADER_HEIGHT + note;
     let offset = 0;
-    for (const section of multi ? sections : sections.slice(0, 1)) {
+    info.sectionEnds = [];
+    for (const [index, section] of (multi
+      ? sections
+      : sections.slice(0, 1)
+    ).entries()) {
       const statements = section.block?.stat?.() || [];
       const sectionDebt = this.debts[depth + 1];
       if (
@@ -395,6 +401,7 @@ class Walk {
       }
       if (multi) {
         if (!sectionVisible(section)) continue;
+        info.sectionEnds[index] = end;
         end +=
           sectionGuardHeight(kind, section.guardKeyword) +
           (section.isLeading ? 0 : SECTION_SEPARATOR_HEIGHT);

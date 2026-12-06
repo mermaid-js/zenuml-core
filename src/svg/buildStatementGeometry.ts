@@ -4,6 +4,7 @@
  * HTML renderer's CSS; each offset names the CSS rule it reproduces.
  */
 import type { Coordinates } from "@/positioning/Coordinates";
+import type { Context } from "@/parser/semantics";
 import {
   FRAGMENT_MIN_WIDTH,
   LIFELINE_WIDTH,
@@ -24,9 +25,8 @@ import {
   CREATION_MESSAGE_HEIGHT,
   FRAGMENT_BORDER_WIDTH,
   MESSAGE_HEIGHT,
-  SECTION_SEPARATOR_HEIGHT,
   SELF_MESSAGE_HEIGHT,
-  sectionGuardHeight,
+  sectionVisible,
   type Layout,
   type StatementInfo,
 } from "./walkStatements";
@@ -429,23 +429,20 @@ function fragmentGeometry(
     conditionWidth?: number;
     contentInsetLeft?: number;
   }[] = [];
-  if (fragment.sections.length > 1) {
-    // Each later section starts above its first statement's (unadjusted) top.
+  // Hidden sections (an else or finally without a block) are not drawn.
+  const shown = fragment.sections.filter(sectionVisible);
+  if (shown.length > 1) {
+    // A later section starts 8px below where the layout stood before it.
+    const ends = info.sectionEnds ?? [];
     let y = top;
     fragment.sections.forEach((section, i) => {
-      const inner =
-        i > 0 ? coordinateOf(section.block?.stat?.()?.[0]) : undefined;
-      if (inner)
-        y =
-          inner.top -
-          sectionGuardHeight(fragment.kind) -
-          SECTION_SEPARATOR_HEIGHT -
-          8;
+      if (!sectionVisible(section)) return;
+      if (section !== shown[0] && ends[i] !== undefined) y = ends[i] + 8;
       sections.push({
         guardKeyword: section.guardKeyword,
         condition: section.condition,
         y,
-        height: i < fragment.sections.length - 1 ? 0 : top + info.height - y,
+        height: section !== shown[shown.length - 1] ? 0 : top + info.height - y,
         conditionWidth:
           section.guardKeyword === "catch"
             ? measureSvgFragmentLabelWidth(section.condition ?? "")
@@ -472,7 +469,10 @@ function fragmentGeometry(
   const ref =
     fragment.kind === "ref"
       ? {
-          body: fragment.context.Content?.()?.getFormattedText?.() ?? "",
+          body:
+            (fragment.context as Context<"RefContext">)
+              .Content()
+              ?.getFormattedText() ?? "",
           bodyLeft: frame.border.left + frame.halfLeft,
         }
       : undefined;
