@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import pako from "pako";
 import {
   extractCodeFromURL,
-  hasCodeParameter,
   decodeBase64,
   processURLCodeParameter,
 } from "./urlParams";
@@ -86,55 +85,16 @@ describe("URL Parameter Extraction", () => {
     });
   });
 
-  describe("hasCodeParameter", () => {
-    it("should return true when code parameter exists", () => {
-      mockLocation.href = "https://example.com?code=test123";
-
-      const result = hasCodeParameter();
-
-      expect(result).toBe(true);
-    });
-
-    it("should return false when no code parameter exists", () => {
-      mockLocation.href = "https://example.com";
-
-      const result = hasCodeParameter();
-
-      expect(result).toBe(false);
-    });
-
-    it("should return true when code parameter exists among other parameters", () => {
-      mockLocation.href =
-        "https://example.com?theme=dark&code=mycode&other=value";
-
-      const result = hasCodeParameter();
-
-      expect(result).toBe(true);
-    });
-
-    it("should return false when only other parameters exist", () => {
-      mockLocation.href = "https://example.com?theme=dark&other=value";
-
-      const result = hasCodeParameter();
-
-      expect(result).toBe(false);
-    });
-
-    it("should return false and log error for invalid URLs", () => {
-      const consoleSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-      mockLocation.href = "invalid-url";
-
-      const result = hasCodeParameter();
-
-      expect(result).toBe(false);
-      expect(consoleSpy).toHaveBeenCalledWith(
-        "Error checking for code parameter:",
-        expect.any(Error),
-      );
-
-      consoleSpy.mockRestore();
+  describe("renderer code parameter selection", () => {
+    it.each([
+      ["?code=test123", "test123"],
+      ["", null],
+      ["?theme=dark&code=mycode&other=value", "mycode"],
+      ["?theme=dark&other=value", null],
+      ["?code=", null],
+    ])("selects the visible input for %s", (search, expected) => {
+      mockLocation.href = "https://example.com" + search;
+      expect(extractCodeFromURL()).toBe(expected);
     });
   });
 

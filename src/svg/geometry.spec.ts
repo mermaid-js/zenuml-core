@@ -1,6 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import { renderToSvg } from "./renderToSvg";
-import type { DiagramGeometry } from "./geometry";
+import type { DiagramGeometry } from "./buildGeometry";
 
 function geo(dsl: string): DiagramGeometry {
   const r = renderToSvg(dsl);

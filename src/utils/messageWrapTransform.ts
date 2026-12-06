@@ -1,3 +1,6 @@
+import { indentOf } from "./StringUtil";
+import { labelRange, replaceDslRange } from "./dslEdits";
+
 export type WrapFragmentType = "alt" | "loop" | "opt" | "par";
 
 type WrapMessageInput = {
@@ -7,47 +10,23 @@ type WrapMessageInput = {
   type: WrapFragmentType;
 };
 
-const wrapHeader = (type: WrapFragmentType) => {
-  switch (type) {
-    case "alt":
-      return "if(condition) {";
-    case "loop":
-      return "loop(condition) {";
-    case "opt":
-      return "opt(condition) {";
-    case "par":
-      return "par(condition) {";
-  }
-};
-
-const conditionOffset = (type: WrapFragmentType) => {
-  switch (type) {
-    case "alt":
-      return "if(".length;
-    case "loop":
-    case "opt":
-    case "par":
-      return `${type}(`.length;
-  }
-};
-
 export const wrapMessageInFragment = ({
   code,
   line,
   lineHead,
   type,
 }: WrapMessageInput) => {
-  const indent = line.match(/^\s*/)?.[0] ?? "";
+  const indent = indentOf(line);
   const trimmed = line.trimStart();
-  const header = wrapHeader(type);
+  const prefix = type === "alt" ? "if(" : `${type}(`;
+  const header = `${prefix}condition) {`;
   const innerIndent = `${indent}  `;
   const replacement = `${indent}${header}\n${innerIndent}${trimmed}\n${indent}}`;
   const lineTail = lineHead + line.length;
-  const nextCode = code.slice(0, lineHead) + replacement + code.slice(lineTail);
-  const conditionStart = lineHead + indent.length + conditionOffset(type);
-  const conditionEnd = conditionStart + "condition".length - 1;
+  const nextCode = replaceDslRange(code, lineHead, lineTail, replacement);
+  const conditionStart = lineHead + indent.length + prefix.length;
   return {
     code: nextCode,
-    conditionPosition: [conditionStart, conditionEnd] as [number, number],
+    conditionPosition: labelRange(conditionStart, "condition"),
   };
 };

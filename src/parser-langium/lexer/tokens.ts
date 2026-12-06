@@ -59,11 +59,6 @@ function uniPattern(re: RegExp): CustomExec {
   };
 }
 
-function lastMainTokenName(tokens: IToken[] | undefined): string | undefined {
-  if (!tokens || tokens.length === 0) return undefined;
-  return tokens[tokens.length - 1]!.tokenType.name;
-}
-
 /** Match the (non-empty) rest of the line, excluding `\r` / `\n`. */
 function restOfLine(text: string, offset: number): RegExpExecArray | null {
   let i = offset;
@@ -85,51 +80,50 @@ function singleNewline(text: string, offset: number): RegExpExecArray | null {
 // ---------------------------------------------------------------------------
 // G1 — mode emulation: EVENT / TITLE_MODE payload + end tokens.
 // ---------------------------------------------------------------------------
-const eventPayloadExec: CustomExec = (text, offset, tokens) => {
-  if (lastMainTokenName(tokens) !== "COL") return null;
-  return restOfLine(text, offset);
-};
+/** Only the previous default-channel token can open or continue either mode. */
+function afterToken(match: CustomExec, ...names: string[]): CustomExec {
+  return (text, offset, tokens) => {
+    const last = tokens?.[tokens.length - 1]?.tokenType.name;
+    return last && names.includes(last) ? match(text, offset) : null;
+  };
+}
 
-const titleContentExec: CustomExec = (text, offset, tokens) => {
-  if (lastMainTokenName(tokens) !== "TITLE") return null;
-  return restOfLine(text, offset);
-};
+function modeToken(name: string, pattern: CustomExec, line_breaks: boolean) {
+  return createToken({ name, pattern, line_breaks });
+}
 
-const eventEndExec: CustomExec = (text, offset, tokens) => {
-  const last = lastMainTokenName(tokens);
-  if (last !== "COL" && last !== "EVENT_PAYLOAD_LXR") return null;
-  return singleNewline(text, offset);
-};
+export const EVENT_PAYLOAD_LXR = modeToken(
+  "EVENT_PAYLOAD_LXR",
+  afterToken(restOfLine, "COL"),
+  false,
+);
+export const TITLE_CONTENT = modeToken(
+  "TITLE_CONTENT",
+  afterToken(restOfLine, "TITLE"),
+  false,
+);
+export const EVENT_END = modeToken(
+  "EVENT_END",
+  afterToken(singleNewline, "COL", "EVENT_PAYLOAD_LXR"),
+  true,
+);
+export const TITLE_END = modeToken(
+  "TITLE_END",
+  afterToken(singleNewline, "TITLE", "TITLE_CONTENT"),
+  true,
+);
 
-const titleEndExec: CustomExec = (text, offset, tokens) => {
-  const last = lastMainTokenName(tokens);
-  if (last !== "TITLE" && last !== "TITLE_CONTENT") return null;
-  return singleNewline(text, offset);
-};
-
-export const EVENT_PAYLOAD_LXR = createToken({
-  name: "EVENT_PAYLOAD_LXR",
-  pattern: eventPayloadExec,
-  line_breaks: false,
-});
-
-export const TITLE_CONTENT = createToken({
-  name: "TITLE_CONTENT",
-  pattern: titleContentExec,
-  line_breaks: false,
-});
-
-export const EVENT_END = createToken({
-  name: "EVENT_END",
-  pattern: eventEndExec,
-  line_breaks: true,
-});
-
-export const TITLE_END = createToken({
-  name: "TITLE_END",
-  pattern: titleEndExec,
-  line_breaks: true,
-});
+/** Match a sticky pattern only when its offset is at the start of a line. */
+function atLineStart(pattern: RegExp): CustomExec {
+  return (text, offset) => {
+    if (offset !== 0) {
+      const prev = text.charCodeAt(offset - 1);
+      if (prev !== 10 && prev !== 13) return null;
+    }
+    pattern.lastIndex = offset;
+    return pattern.exec(text);
+  };
+}
 
 // ---------------------------------------------------------------------------
 // G2 — DIVIDER: `{this.column === 0}? HWS* '==' ~[\r\n]*` with the bare-`==`
@@ -138,20 +132,12 @@ export const TITLE_END = createToken({
 // Ordered BEFORE WS so the leading spaces stay inside the DIVIDER image
 // (golden divider-bare-eq-line-leading-space: text " ==").
 // ---------------------------------------------------------------------------
-const DIVIDER_RE = /[ \t]*==[^\r\n]*/y;
+const matchDivider = atLineStart(/[ \t]*==[^\r\n]*/y);
 
 const dividerExec: CustomExec = (text, offset) => {
-  if (offset !== 0) {
-    const prev = text.charCodeAt(offset - 1);
-    if (prev !== 10 && prev !== 13) return null; // not at column 0
-  }
-  DIVIDER_RE.lastIndex = offset;
-  const m = DIVIDER_RE.exec(text);
-  if (m === null) return null;
-  // ANTLR tie-break: a bare `==` (2 chars, no leading WS, no note text) ties
-  // with EQ and EQ's lower rule index wins. Replicate by refusing the match.
-  if (m[0] === "==") return null;
-  return m;
+  const match = matchDivider(text, offset);
+  // A bare `==` ties with EQ; the latter wins in ANTLR.
+  return match?.[0] === "==" ? null : match;
 };
 
 export const DIVIDER = createToken({
@@ -197,48 +183,27 @@ export const HASH_COMMENT = createToken({
   pattern: /#[ \t][^\r\n]*/,
   group: HIDDEN_GROUP,
 });
-const QUOTE_COMMENT_RE = /'[^\r\n]*/y;
-const quoteCommentExec: CustomExec = (text, offset) => {
-  if (offset !== 0) {
-    const prev = text.charCodeAt(offset - 1);
-    if (prev !== 10 && prev !== 13) return null; // not at column 0
-  }
-  QUOTE_COMMENT_RE.lastIndex = offset;
-  return QUOTE_COMMENT_RE.exec(text);
-};
 export const QUOTE_COMMENT = createToken({
   name: "QUOTE_COMMENT",
-  pattern: quoteCommentExec,
+  pattern: atLineStart(/'[^\r\n]*/y),
   group: HIDDEN_GROUP,
   line_breaks: false,
 });
 
 // Modifier keywords (MODIFIER_CHANNEL). Boundary lookahead keeps `constant`,
 // `awaits`, `statics`, `readonlyX` lexing as ID (ANTLR maximal munch).
-export const CONSTANT = createToken({
-  name: "CONSTANT",
-  pattern: uniPattern(/const(?![\p{L}\p{Nd}_])/u),
-  group: MODIFIER_GROUP,
-  line_breaks: false,
-});
-export const READONLY = createToken({
-  name: "READONLY",
-  pattern: uniPattern(/readonly(?![\p{L}\p{Nd}_])/u),
-  group: MODIFIER_GROUP,
-  line_breaks: false,
-});
-export const STATIC = createToken({
-  name: "STATIC",
-  pattern: uniPattern(/static(?![\p{L}\p{Nd}_])/u),
-  group: MODIFIER_GROUP,
-  line_breaks: false,
-});
-export const AWAIT = createToken({
-  name: "AWAIT",
-  pattern: uniPattern(/await(?![\p{L}\p{Nd}_])/u),
-  group: MODIFIER_GROUP,
-  line_breaks: false,
-});
+const modifier = (name: string, pattern: RegExp) =>
+  createToken({
+    name,
+    pattern: uniPattern(pattern),
+    group: MODIFIER_GROUP,
+    line_breaks: false,
+  });
+
+export const CONSTANT = modifier("CONSTANT", /const(?![\p{L}\p{Nd}_])/u);
+export const READONLY = modifier("READONLY", /readonly(?![\p{L}\p{Nd}_])/u);
+export const STATIC = modifier("STATIC", /static(?![\p{L}\p{Nd}_])/u);
+export const AWAIT = modifier("AWAIT", /await(?![\p{L}\p{Nd}_])/u);
 
 // ---------------------------------------------------------------------------
 // G2 — TITLE predicate: byte-for-byte port of isTitle() from sequenceLexer.g4.
@@ -304,26 +269,15 @@ export const WRAPPER_DIRECTIVE = createToken({
 // PlantUML `!theme …` directive at column 0 (issue #400). The column-0 guard
 // (mirroring sequenceLexer.g4's `{_tokenStartColumn === 0}?`) keeps it from
 // ever shadowing the `!` (NOT) operator, which only appears mid-line.
-const THEME_DIRECTIVE_RE = /!theme[^\r\n]*/y;
-const themeDirectiveExec: CustomExec = (text, offset) => {
-  if (offset !== 0) {
-    const prev = text.charCodeAt(offset - 1);
-    if (prev !== 10 && prev !== 13) return null; // not at column 0
-  }
-  THEME_DIRECTIVE_RE.lastIndex = offset;
-  return THEME_DIRECTIVE_RE.exec(text);
-};
 export const THEME_DIRECTIVE = createToken({
   name: "THEME_DIRECTIVE",
-  pattern: themeDirectiveExec,
+  pattern: atLineStart(/!theme[^\r\n]*/y),
   group: HIDDEN_GROUP,
   line_breaks: false,
 });
 
 // ---------------------------------------------------------------------------
-// Keywords (default channel). All carry the unicode boundary lookahead.
-// Within alternations, longer alternatives come first (JS regex alternation
-// is leftmost-first): forEach/foreach before for, etc.
+// Helpers for the ordered keyword and punctuation rules below.
 // ---------------------------------------------------------------------------
 const kw = (name: string, pattern: RegExp): TokenType =>
   createToken({ name, pattern });
@@ -331,29 +285,6 @@ const kw = (name: string, pattern: RegExp): TokenType =>
 /** Unicode-regex keyword: custom pattern preserving the `u` flag. */
 const ukw = (name: string, pattern: RegExp): TokenType =>
   createToken({ name, pattern: uniPattern(pattern), line_breaks: false });
-
-export const TRUE = ukw("TRUE", /true(?![\p{L}\p{Nd}_])/u);
-export const FALSE = ukw("FALSE", /false(?![\p{L}\p{Nd}_])/u);
-export const NIL = ukw("NIL", /(?:nil|null)(?![\p{L}\p{Nd}_])/u);
-export const IF = ukw("IF", /if(?![\p{L}\p{Nd}_])/u);
-export const ELSE = ukw("ELSE", /else(?![\p{L}\p{Nd}_])/u);
-export const WHILE = ukw(
-  "WHILE",
-  /(?:while|forEach|foreach|for|loop)(?![\p{L}\p{Nd}_])/u,
-);
-export const RETURN = ukw("RETURN", /return(?![\p{L}\p{Nd}_])/u);
-export const NEW = ukw("NEW", /new(?![\p{L}\p{Nd}_])/u);
-export const PAR = ukw("PAR", /par(?![\p{L}\p{Nd}_])/u);
-export const GROUP = ukw("GROUP", /group(?![\p{L}\p{Nd}_])/u);
-export const OPT = ukw("OPT", /opt(?![\p{L}\p{Nd}_])/u);
-export const CRITICAL = ukw("CRITICAL", /critical(?![\p{L}\p{Nd}_])/u);
-export const SECTION = ukw("SECTION", /(?:section|frame)(?![\p{L}\p{Nd}_])/u);
-export const REF = ukw("REF", /ref(?![\p{L}\p{Nd}_])/u);
-export const AS = ukw("AS", /as(?![\p{L}\p{Nd}_])/u);
-export const TRY = ukw("TRY", /try(?![\p{L}\p{Nd}_])/u);
-export const CATCH = ukw("CATCH", /catch(?![\p{L}\p{Nd}_])/u);
-export const FINALLY = ukw("FINALLY", /finally(?![\p{L}\p{Nd}_])/u);
-export const IN = ukw("IN", /in(?![\p{L}\p{Nd}_])/u);
 
 // ---------------------------------------------------------------------------
 // Numbers and units (01 §7.8, §7.4). NUMBER_UNIT before FLOAT before
@@ -451,40 +382,6 @@ export const USTRING = createToken({
 });
 
 // ---------------------------------------------------------------------------
-// Operators / punctuation. Multi-char forms before their single-char prefixes.
-// ---------------------------------------------------------------------------
-export const RETURN_ARROW = kw("RETURN_ARROW", /-->/);
-export const ARROW = kw("ARROW", /->/);
-export const SOPEN = kw("SOPEN", /<</);
-export const SCLOSE = kw("SCLOSE", />>/);
-export const GTEQ = kw("GTEQ", />=/);
-export const LTEQ = kw("LTEQ", /<=/);
-export const EQ = kw("EQ", /==/);
-export const NEQ = kw("NEQ", /!=/);
-export const OR = kw("OR", /\|\|/);
-export const AND = kw("AND", /&&/);
-export const GT = kw("GT", />/);
-export const LT = kw("LT", /</);
-export const PLUS = kw("PLUS", /\+/);
-export const MINUS = kw("MINUS", /-/);
-export const MULT = kw("MULT", /\*/);
-export const DIV = kw("DIV", /\//);
-export const MOD = kw("MOD", /%/);
-export const POW = kw("POW", /\^/);
-export const NOT = kw("NOT", /!/);
-export const SCOL = kw("SCOL", /;/);
-export const COMMA = kw("COMMA", /,/);
-export const ASSIGN = kw("ASSIGN", /=/);
-export const OPAR = kw("OPAR", /\(/);
-export const CPAR = kw("CPAR", /\)/);
-export const OBRACE = kw("OBRACE", /\{/);
-export const CBRACE = kw("CBRACE", /\}/);
-export const LBRACKET = kw("LBRACKET", /\[/);
-export const RBRACKET = kw("RBRACKET", /\]/);
-export const DOT = kw("DOT", /\./);
-export const COL = kw("COL", /:/);
-
-// ---------------------------------------------------------------------------
 // Identifiers and the never-fail catch-all.
 // ---------------------------------------------------------------------------
 export const ID = createToken({
@@ -534,25 +431,25 @@ export const tokens: TokenType[] = [
   ANNOTATION_RET,
   ANNOTATION,
   // Keywords (boundary-lookahead guarded), before ID.
-  TRUE,
-  FALSE,
-  NIL,
-  IF,
-  ELSE,
-  WHILE,
-  RETURN,
-  NEW,
-  PAR,
-  GROUP,
-  OPT,
-  CRITICAL,
-  SECTION,
-  REF,
-  AS,
-  TRY,
-  CATCH,
-  FINALLY,
-  IN,
+  ukw("TRUE", /true(?![\p{L}\p{Nd}_])/u),
+  ukw("FALSE", /false(?![\p{L}\p{Nd}_])/u),
+  ukw("NIL", /(?:nil|null)(?![\p{L}\p{Nd}_])/u),
+  ukw("IF", /if(?![\p{L}\p{Nd}_])/u),
+  ukw("ELSE", /else(?![\p{L}\p{Nd}_])/u),
+  ukw("WHILE", /(?:while|forEach|foreach|for|loop)(?![\p{L}\p{Nd}_])/u),
+  ukw("RETURN", /return(?![\p{L}\p{Nd}_])/u),
+  ukw("NEW", /new(?![\p{L}\p{Nd}_])/u),
+  ukw("PAR", /par(?![\p{L}\p{Nd}_])/u),
+  ukw("GROUP", /group(?![\p{L}\p{Nd}_])/u),
+  ukw("OPT", /opt(?![\p{L}\p{Nd}_])/u),
+  ukw("CRITICAL", /critical(?![\p{L}\p{Nd}_])/u),
+  ukw("SECTION", /(?:section|frame)(?![\p{L}\p{Nd}_])/u),
+  ukw("REF", /ref(?![\p{L}\p{Nd}_])/u),
+  ukw("AS", /as(?![\p{L}\p{Nd}_])/u),
+  ukw("TRY", /try(?![\p{L}\p{Nd}_])/u),
+  ukw("CATCH", /catch(?![\p{L}\p{Nd}_])/u),
+  ukw("FINALLY", /finally(?![\p{L}\p{Nd}_])/u),
+  ukw("IN", /in(?![\p{L}\p{Nd}_])/u),
   // Numbers: NUMBER_UNIT > FLOAT > MONEY > DIGIT_LEADING_NAME > INT.
   NUMBER_UNIT,
   FLOAT,
@@ -566,39 +463,39 @@ export const tokens: TokenType[] = [
   CSTRING,
   USTRING,
   // Multi-char operators before their prefixes.
-  RETURN_ARROW,
-  ARROW,
-  SOPEN,
-  SCLOSE,
-  GTEQ,
-  LTEQ,
-  EQ,
-  NEQ,
-  OR,
-  AND,
+  createToken({ name: "RETURN_ARROW", pattern: "-->" }),
+  kw("ARROW", /->/),
+  kw("SOPEN", /<</),
+  kw("SCLOSE", />>/),
+  kw("GTEQ", />=/),
+  kw("LTEQ", /<=/),
+  kw("EQ", /==/),
+  kw("NEQ", /!=/),
+  kw("OR", /\|\|/),
+  kw("AND", /&&/),
   // Single-char operators / punctuation (FLOAT above already beat DOT).
-  GT,
-  LT,
-  PLUS,
-  MINUS,
-  MULT,
-  DIV,
-  MOD,
-  POW,
+  kw("GT", />/),
+  kw("LT", /</),
+  kw("PLUS", /\+/),
+  kw("MINUS", /-/),
+  kw("MULT", /\*/),
+  kw("DIV", /\//),
+  kw("MOD", /%/),
+  kw("POW", /\^/),
   // `!theme …` at column 0 (hidden) before the `!` NOT operator.
   THEME_DIRECTIVE,
-  NOT,
-  SCOL,
-  COMMA,
-  ASSIGN,
-  OPAR,
-  CPAR,
-  OBRACE,
-  CBRACE,
-  LBRACKET,
-  RBRACKET,
-  DOT,
-  COL,
+  kw("NOT", /!/),
+  kw("SCOL", /;/),
+  kw("COMMA", /,/),
+  kw("ASSIGN", /=/),
+  kw("OPAR", /\(/),
+  kw("CPAR", /\)/),
+  kw("OBRACE", /\{/),
+  kw("CBRACE", /\}/),
+  kw("LBRACKET", /\[/),
+  kw("RBRACKET", /\]/),
+  kw("DOT", /\./),
+  kw("COL", /:/),
   // Identifiers.
   ID,
   // Never-fail catch-all — must stay last.

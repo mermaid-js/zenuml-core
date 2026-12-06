@@ -40,7 +40,6 @@
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "audit:contrast": "node --no-warnings scripts/audit-theme-contrast.mjs",
     "theme:derive-dark": "node scripts/theme-contrast/derive-dark.mjs && node scripts/theme-contrast/apply-derived.mjs",
-    "parity:dualrun": "bun scripts/parity/dualrun-diff.mjs",
     "pw": "playwright test --reporter=list",
     "pw:ci": "playwright test",
     "pw:update": "playwright test --update-snapshots --reporter=list",
@@ -60,7 +59,8 @@
     "build-storybook": "bun run --bun storybook build",
     "worker:dev": "bun run build:site && bun run --bun wrangler dev",
     "worker:deploy": "bun run build:site && bun run --bun wrangler deploy -e production",
-    "worker:deploy:staging": "bun run build:site && bun run --bun wrangler deploy --env staging"
+    "worker:deploy:staging": "bun run build:site && bun run --bun wrangler deploy --env staging",
+    "oracle": "node scripts/oracle/run.mjs"
   },
   "bin": {
     "zenuml": "./dist/cli/zenuml.mjs"

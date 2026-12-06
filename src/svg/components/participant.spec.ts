@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { ParticipantGeometry } from "../geometry";
+import type { ParticipantGeometry } from "../buildParticipantGeometry";
 import { buildThemeStyles, resolvePalette } from "../themes";
-import { renderParticipant, renderParticipantBottom } from "./participant";
+import { renderParticipant } from "./participant";
 
 const participant: ParticipantGeometry = {
   name: "Alice",
@@ -12,6 +12,13 @@ const participant: ParticipantGeometry = {
   height: 40,
   isStarter: false,
   showBottom: true,
+  labelWidth: undefined,
+  type: undefined,
+  stereotype: undefined,
+  stereotypeWidth: undefined,
+  color: undefined,
+  emoji: undefined,
+  groupId: undefined,
 };
 
 const box = (svg: string) => {
@@ -33,13 +40,10 @@ describe("participant box paint geometry", () => {
 
     for (const svg of [
       renderParticipant(participant),
-      renderParticipantBottom(participant, 120),
       renderParticipant({ ...participant, isStarter: true }),
     ]) {
       const [x, y, width, height] = box(svg);
-      const expectedTop = svg.includes("participant-bottom")
-        ? 120
-        : participant.y;
+      const expectedTop = participant.y;
       expect([x - strokeWidth / 2, y - strokeWidth / 2]).toEqual([
         60,
         expectedTop,

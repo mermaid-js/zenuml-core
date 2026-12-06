@@ -15,13 +15,8 @@ export function initZenUml(
 ) {
   const zenUml = new ZenUml(element);
 
-  // Expose ZenUML version to window for easy access in developer console
-  // @ts-expect-error global variable
-  window.ZENUML_VERSION = ZenUml.version;
-  // @ts-expect-error global variable
-  window.zenUml = zenUml;
+  Object.assign(window, { ZENUML_VERSION: ZenUml.version, zenUml });
 
-  // Override the render method to always use our config
   const originalRender = zenUml.render.bind(zenUml);
   zenUml.render = (content: string, config = {}) => {
     return originalRender(

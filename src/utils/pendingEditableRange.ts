@@ -10,11 +10,7 @@ export function resolveAutoEditToken(
   start: number | undefined,
   end: number | undefined,
 ): number | undefined {
-  if (pending == null) {
-    return undefined;
-  }
-  if (pending.start === start && pending.end === end) {
-    return pending.token;
-  }
-  return undefined;
+  return pending && pending.start === start && pending.end === end
+    ? pending.token
+    : undefined;
 }

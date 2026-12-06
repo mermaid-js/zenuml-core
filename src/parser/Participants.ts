@@ -3,18 +3,38 @@ export type Position = [number, number];
 // Name of the implicit participant that owns top-level messages.
 export const _STARTER_ = "_STARTER_";
 
-interface ParticipantOptions {
-  isStarter?: boolean;
+/** What a declaration or an occurrence says about a participant. */
+interface ParticipantFields {
   stereotype?: string;
   width?: number;
   groupId?: number | string;
-  label?: string;
   explicit?: boolean;
+  isStarter?: boolean;
+  label?: string;
   type?: string;
   color?: string;
-  comment?: string;
+  // A declaration without a comment reads `null`.
+  comment?: string | null;
   assignee?: string;
   emoji?: string;
+}
+
+// The first value given for a field wins. `ToValue` lists them in this order.
+const FIELDS = [
+  "stereotype",
+  "width",
+  "groupId",
+  "explicit",
+  "isStarter",
+  "label",
+  "type",
+  "color",
+  "comment",
+  "assignee",
+  "emoji",
+] as const;
+
+interface ParticipantOptions extends ParticipantFields {
   position?: Position;
   // Range of the name token itself, even when `position` points at a label.
   namePosition?: Position;
@@ -38,23 +58,17 @@ export const blankParticipant = {
   assigneePositions: new Set<Position>(),
 };
 
+type FieldValues = {
+  [K in (typeof FIELDS)[number]]: ParticipantFields[K];
+};
+
+// The class below assigns each field from `FIELDS`.
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging, @typescript-eslint/no-empty-object-type
+export interface Participant extends FieldValues {}
+
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class Participant {
   name: string;
-  // Fields the renderer-facing ParticipantView (ir/contract.ts) exposes are
-  // public; they were already fully exposed via ToValue(), so the previous
-  // `private` was inconsistent encapsulation. `width` stays private — it is not
-  // part of ParticipantView.
-  stereotype: string | undefined;
-  private width: number | undefined;
-  groupId: number | string | undefined;
-  explicit: boolean | undefined;
-  isStarter: boolean | undefined;
-  label: string | undefined;
-  type: string | undefined;
-  color: string | undefined;
-  comment: string | undefined;
-  assignee: string | undefined;
-  emoji: string | undefined;
   positions: Set<Position> = new Set();
   assigneePositions: Set<Position> = new Set();
 
@@ -64,49 +78,29 @@ export class Participant {
   }
 
   public mergeOptions(options: ParticipantOptions) {
-    const {
-      stereotype,
-      width,
-      groupId,
-      label,
-      explicit,
-      isStarter,
-      type,
-      color,
-      comment,
-      assignee,
-      emoji,
-    } = options;
-    this.stereotype ||= stereotype;
-    this.width ||= width;
-    this.groupId ||= groupId;
-    this.explicit ||= explicit;
-    this.isStarter ||= isStarter;
-    this.label ||= label;
-    this.type ||= type;
-    this.color ||= color;
-    this.comment ||= comment;
-    this.assignee ||= assignee;
-    this.emoji ||= emoji;
+    this.stereotype ||= options.stereotype;
+    this.width ||= options.width;
+    this.groupId ||= options.groupId;
+    this.explicit ||= options.explicit;
+    this.isStarter ||= options.isStarter;
+    this.label ||= options.label;
+    this.type ||= options.type;
+    this.color ||= options.color;
+    this.comment ||= options.comment;
+    this.assignee ||= options.assignee;
+    this.emoji ||= options.emoji;
   }
+
   public AddPosition(position: Position) {
     this.positions.add(position);
   }
 
   public ToValue() {
+    const value = { name: this.name } as { name: string } & FieldValues;
+    for (const field of FIELDS)
+      (value as Record<string, unknown>)[field] = this[field];
     return {
-      name: this.name,
-      stereotype: this.stereotype,
-      width: this.width,
-      groupId: this.groupId,
-      explicit: this.explicit,
-      isStarter: this.isStarter,
-      label: this.label,
-      type: this.type,
-      color: this.color,
-      comment: this.comment,
-      assignee: this.assignee,
-      emoji: this.emoji,
+      ...value,
       positions: this.positions,
       assigneePositions: this.assigneePositions,
     };

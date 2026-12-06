@@ -1,3 +1,4 @@
+import { describeMessageEdit } from "@/utils/messageEdit";
 import CommentClass from "@/components/Comment/Comment";
 import { Comment } from "../Comment/Comment";
 import { cn } from "@/utils";
@@ -10,7 +11,6 @@ import { CodeRange } from "@/parser/CodeRange";
 import { SyntheticEvent } from "react";
 import { useArrow } from "../useArrow";
 import { syncMessageNormalizer } from "@/utils/messageNormalizers";
-import sequenceParser from "@/generated-parser/sequenceParser";
 
 export const Return = (props: {
   context: any;
@@ -32,14 +32,7 @@ export const Return = (props: {
   const target = ret?.ReturnTo() || _STARTER_;
 
   const messageContext = asyncMessage?.content() || ret?.expr();
-  let start = -1,
-    stop = -1;
-  if (messageContext instanceof sequenceParser.AtomExprContext) {
-    const ret = messageContext.atom();
-    [start, stop] = [ret?.start?.start, ret?.stop?.stop];
-  } else if (messageContext instanceof sequenceParser.ContentContext) {
-    [start, stop] = [messageContext.start.start, messageContext.stop.stop];
-  }
+  const edit = describeMessageEdit("return", messageContext);
 
   const { translateX, interactionWidth, rightToLeft, isSelf } = useArrow({
     context: props.context,
@@ -98,15 +91,14 @@ export const Return = (props: {
         <Message
           className={cn(props.commentObj?.messageClassNames)}
           textStyle={props.commentObj?.messageStyle}
-          context={messageContext}
-          selectionRange={[start, stop]}
+          edit={edit}
           rtl={rightToLeft}
           type="return"
           number={props.number}
         >
           <MessageLabel
             labelText={signature}
-            labelPosition={[start, stop]}
+            labelPosition={edit.inlineLabel}
             normalizeText={syncMessageNormalizer}
           />
         </Message>

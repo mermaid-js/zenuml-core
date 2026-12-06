@@ -1,3 +1,4 @@
+import type { SourceSpan } from "@/utils/messageEdit";
 import {
   EditableLabelField,
   useReselectSavedMessage,
@@ -6,7 +7,7 @@ import { cn } from "@/utils";
 
 export const MessageLabel = (props: {
   labelText: string;
-  labelPosition: [number, number];
+  labelPosition: SourceSpan;
   normalizeText?: (text: string) => string;
   className?: string;
 }) => {

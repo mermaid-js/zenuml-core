@@ -1,3 +1,4 @@
+import { groupScenes } from "@/parser/groupScene";
 /**
  * Builds DiagramGeometry from parser output + positioning engine.
  * Pure function — no DOM, no React, no side effects.
@@ -6,67 +7,52 @@
  * statements, and groups is delegated to focused modules.
  */
 import type { Coordinates } from "@/positioning/Coordinates";
-import type { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
+import { layoutOf } from "./walkStatements";
 import { FRAGMENT_PADDING_X } from "@/positioning/Constants";
 import {
   fragmentHeaderLabel,
-  fragmentHeaderWidth,
+  fragmentLabelMinimum,
 } from "@/positioning/FragmentHeaderWidth";
-import {
-  fragmentGuardKeyword,
-  fragmentGuardWidth,
-} from "@/positioning/FragmentGuardWidth";
 import { TextType } from "@/positioning/Coordinate";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
-import FrameBuilder from "@/parser/FrameBuilder";
-import FrameBorder from "@/positioning/FrameBorder";
-import type { DiagramGeometry, FragmentGeometry } from "./geometry";
+import { contextFrame } from "@/positioning/ContextFrame";
+import type { FragmentGeometry } from "./buildStatementGeometry";
 import type { RootContextNode } from "@/parser/AntlrTypes";
 import { PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
 import {
   buildParticipants,
   buildLifelines,
   buildGroups,
-  collectGroupSpecs,
 } from "./buildParticipantGeometry";
 import { buildMessages } from "./buildStatementGeometry";
 
 export interface BuildGeometryInput {
   rootContext: RootContextNode;
   coordinates: Coordinates;
-  verticalCoordinates: VerticalCoordinates;
   title?: string;
   measureText?: (text: string, type: TextType) => number;
   enableNumbering?: boolean;
 }
 
-export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
-  const { rootContext, coordinates, verticalCoordinates, title, measureText } =
-    input;
-  const participantModels = OrderedParticipants(rootContext);
-  const totalHeight = verticalCoordinates.getTotalHeight();
+export type DiagramGeometry = ReturnType<typeof buildGeometry>;
 
-  // Compute FrameBorder — extra left/right padding from fragment nesting depth.
-  // Matches HTML renderer's SeqDiagram.tsx frameBorderLeft calculation.
-  const allParticipantNames = coordinates.orderedParticipantNames();
-  const frameBuilder = new FrameBuilder(allParticipantNames as string[]);
-  const frame = frameBuilder.getFrame(rootContext);
-  const frameBorder = FrameBorder(frame);
+export function buildGeometry(input: BuildGeometryInput) {
+  const { rootContext, coordinates, title, measureText } = input;
+  const layout = layoutOf(rootContext);
+  const participantModels = OrderedParticipants(rootContext);
+  const totalHeight = layout.totalHeight;
+
+  const rootFrame = contextFrame(rootContext, coordinates);
+  const frameBorder = rootFrame.border;
 
   const participants = buildParticipants(
     participantModels,
     coordinates,
-    verticalCoordinates,
+    layout.creationTops,
     measureText,
   );
-  const buildResult = buildMessages(
-    rootContext,
-    coordinates,
-    verticalCoordinates,
-    participants,
-    measureText,
-  );
+  const buildResult = buildMessages(layout, coordinates, participants);
   const {
     messages,
     selfCalls,
@@ -97,20 +83,18 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   // and HTML's CSS adds ~60px of space below the last return. Empirically: +47 (= viewHeight
   // overhead) gives the right frame height matching HTML. Other content uses +13 (= SVG
   // bottom space = viewHeight_overhead(47) - headerLineY(34)).
-  let maxOccBottom = 0;
-  let maxOtherY = 0;
-  for (const o of occurrences)
-    maxOccBottom = Math.max(maxOccBottom, o.y + o.height);
-  for (const m of messages) maxOtherY = Math.max(maxOtherY, m.y);
-  for (const s of selfCalls) maxOtherY = Math.max(maxOtherY, s.y + s.height);
-  for (const c of creations)
-    maxOtherY = Math.max(maxOtherY, c.message.y + PARTICIPANT_VISUAL_HEIGHT);
-  for (const f of fragments) maxOtherY = Math.max(maxOtherY, f.y + f.height);
-  for (const d of dividers) maxOtherY = Math.max(maxOtherY, d.y);
+  // Reduced, not spread: a spread argument list overflows on large diagrams.
+  const bottoms = [
+    ...occurrences.map((o) => o.y + o.height),
+    ...messages.map((m) => m.y),
+    ...selfCalls.map((s) => s.y + s.height),
+    ...creations.map((c) => c.message.y + PARTICIPANT_VISUAL_HEIGHT),
+    ...fragments.map((f) => f.y + f.height),
+    ...dividers.map((d) => d.y),
+  ];
   const diagramHeight = Math.max(
     totalHeight + 28,
-    maxOccBottom + 13,
-    maxOtherY + 13,
+    13 + bottoms.reduce((max, y) => Math.max(max, y), 0),
     buildResult.maxReturnBottom,
   );
   const lifelineBottom = diagramHeight + PARTICIPANT_VISUAL_HEIGHT - 28;
@@ -126,7 +110,9 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   // TotalWidth as a flag — `frameBorder` above is built from exactly the same
   // (rootContext, orderedParticipantNames) pair TotalWidth uses internally.
   let diagramWidth =
-    TotalWidth(rootContext, coordinates) - frameBorder.left - frameBorder.right;
+    TotalWidth(rootContext, coordinates, rootFrame) -
+    frameBorder.left -
+    frameBorder.right;
 
   // Expand width to fit labels that extend beyond
   if (measureText) {
@@ -135,25 +121,17 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
     // The frame may expand via CSS whitespace-nowrap for very long titles, but the
     // old * 1.15 multiplier grossly over-corrected, causing 28px+ mismatches.
 
-    // Expand for message labels extending beyond diagram edge
-    const LABEL_PAD = 10;
-    for (const msg of messages) {
-      const labelW = measureText(msg.label, TextType.MessageContent);
-      const midX = (msg.fromX + msg.toX) / 2;
-      const rightExtent = midX + labelW / 2 + LABEL_PAD;
-      if (rightExtent > diagramWidth) diagramWidth = rightExtent;
-    }
-    for (const ret of returns) {
-      const labelW = measureText(ret.label, TextType.MessageContent);
-      const midX = (ret.fromX + ret.toX) / 2;
-      const rightExtent = midX + labelW / 2 + LABEL_PAD;
-      if (rightExtent > diagramWidth) diagramWidth = rightExtent;
-    }
-    for (const cr of creations) {
-      const labelW = measureText(cr.message.label, TextType.MessageContent);
-      const midX = (cr.message.fromX + cr.message.toX) / 2;
-      const rightExtent = midX + labelW / 2 + LABEL_PAD;
-      if (rightExtent > diagramWidth) diagramWidth = rightExtent;
+    // Expand for arrow labels extending beyond the diagram edge.
+    for (const arrow of [
+      ...messages,
+      ...returns,
+      ...creations.map((c) => c.message),
+    ]) {
+      const labelWidth = measureText(arrow.label, TextType.MessageContent);
+      diagramWidth = Math.max(
+        diagramWidth,
+        (arrow.fromX + arrow.toX) / 2 + labelWidth / 2 + 10,
+      );
     }
   }
 
@@ -198,28 +176,15 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   for (const inner of [...fragments].sort((a, b) => a.height - b.height)) {
     inner.width = Math.max(
       inner.width,
-      fragmentHeaderWidth(
+      fragmentLabelMinimum(
+        inner.kind,
         inner.headerLabel ?? fragmentHeaderLabel(inner.kind),
         inner.number,
+        inner.label,
+        inner.guardKeyword,
+        inner.sections,
       ),
     );
-    if (inner.label)
-      inner.width = Math.max(
-        inner.width,
-        fragmentGuardWidth(
-          inner.label,
-          fragmentGuardKeyword(inner.kind, inner.guardKeyword),
-        ),
-      );
-    // Only alt guard rows are padded boxes; catch/finally labels are sized
-    // by the renderer.
-    for (const section of inner.sections) {
-      if (inner.kind === "alt" && section.guardKeyword)
-        inner.width = Math.max(
-          inner.width,
-          fragmentGuardWidth(section.condition ?? "", section.guardKeyword),
-        );
-    }
     for (const outer of fragments) {
       if (
         outer.y < inner.y &&
@@ -242,7 +207,7 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   const groups = buildGroups(
     participants,
     diagramHeight,
-    collectGroupSpecs(rootContext?.head?.()),
+    groupScenes(rootContext?.head?.()),
   );
 
   return {

@@ -1,6 +1,5 @@
-import { FragmentAlt } from "./Fragment/FragmentAlt";
-import { FragmentSingleBlock } from "./Fragment/FragmentSingleBlock";
-import { FragmentTryCatchFinally } from "./Fragment/FragmentTryCatchFinally";
+import { FragmentBody } from "./Fragment/FragmentBody";
+import { statementScene } from "@/parser/statementScene";
 import { FragmentRef } from "./Fragment/FragmentRef";
 import { Creation } from "./Creation/Creation";
 import { Interaction } from "./Interaction/Interaction";
@@ -9,7 +8,6 @@ import { Divider } from "./Divider/Divider";
 import { Return } from "./Return/Return";
 import Comment from "../../../../../Comment/Comment";
 import { cn } from "@/utils";
-import { SINGLE_BLOCK_FRAGMENT_KINDS } from "@/positioning/vertical/StatementTypes";
 import { useMemo } from "react";
 
 export const Statement = (props: {
@@ -25,9 +23,10 @@ export const Statement = (props: {
     return { comment, commentObj: new Comment(comment) };
   }, [props.context]);
 
+  const scene = statementScene(props.context);
   const subProps = {
     className: cn("text-left text-sm text-skin-message", {
-      hidden: props.collapsed && !props.context.ret(),
+      hidden: props.collapsed && scene.kind !== "return",
     }),
     context: props.context,
     origin: props.origin,
@@ -36,29 +35,25 @@ export const Statement = (props: {
     number: props.number,
   };
 
-  const singleBlockKind = SINGLE_BLOCK_FRAGMENT_KINDS.find((kind) =>
-    props.context[kind](),
-  );
-  if (singleBlockKind) {
-    return <FragmentSingleBlock {...subProps} kind={singleBlockKind} />;
+  if (scene.kind === "fragment") {
+    const { fragment } = scene;
+    return fragment.kind === "ref" ? (
+      <FragmentRef {...subProps} />
+    ) : (
+      <FragmentBody key={fragment.kind} fragment={fragment} {...subProps} />
+    );
   }
 
-  switch (true) {
-    case Boolean(props.context.alt()):
-      return <FragmentAlt {...subProps} />;
-    case Boolean(props.context.tcf()):
-      return <FragmentTryCatchFinally {...subProps} />;
-    case Boolean(props.context.ref()):
-      return <FragmentRef {...subProps} />;
-    case Boolean(props.context.creation()):
+  switch (scene.kind) {
+    case "creation":
       return <Creation {...subProps} />;
-    case Boolean(props.context.message()):
+    case "sync":
       return <Interaction {...subProps} />;
-    case Boolean(props.context.asyncMessage()):
+    case "async":
       return <InteractionAsync {...subProps} />;
-    case Boolean(props.context.divider()):
+    case "divider":
       return <Divider {...subProps} />;
-    case Boolean(props.context.ret()):
+    case "return":
       return (
         <Return {...subProps} className="text-left text-sm text-skin-message" />
       );

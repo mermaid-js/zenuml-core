@@ -1,3 +1,5 @@
+@use "legacy-theme";
+
 $borderColor: #b94065;
 $backgroundColor: #fffec8;
 .zenuml .theme-star-uml {
@@ -12,15 +14,7 @@ $backgroundColor: #fffec8;
       }
     }
     .message {
-      border-bottom-color: $borderColor;
-      svg {
-        polyline {
-          stroke: $borderColor;
-        }
-        polyline.head {
-          fill: $borderColor;
-        }
-      }
+      @include legacy-theme.message-color($borderColor);
     }
     .occurrence {
       background-color: $backgroundColor;

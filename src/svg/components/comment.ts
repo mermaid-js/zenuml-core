@@ -1,6 +1,6 @@
 import type { marked } from "marked";
 import { lexComment } from "@/parser/commentMarkdown";
-import type { CommentGeometry } from "../geometry";
+import type { CommentGeometry } from "../buildStatementGeometry";
 import { esc, styleToAttr } from "./svgUtils";
 
 /**

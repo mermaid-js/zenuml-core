@@ -1,41 +1,42 @@
-/** Check mode: validate syntax without rendering. */
+/** Shared parse path for the CLI's check and AST output modes. */
 import Parser from "@/parser/index";
 import { readCode } from "./inputs";
 
-export interface FileCheckResult {
-  file: string;
-  pass: boolean;
-  errors: Array<{ line: number; column: number; msg: string }>;
-}
-
-/** Parse one file/input and return check result. Clears Parser.ErrorDetails before each parse. */
-export async function checkOne(input: string): Promise<FileCheckResult> {
-  const fileName = input === "-" ? "<stdin>" : input;
+export async function parseInput(input: string) {
   let code: string;
   try {
     code = await readCode(input);
   } catch (err: any) {
-    return {
-      file: fileName,
-      pass: false,
-      errors: [{ line: 0, column: 0, msg: err.message }],
-    };
+    return { kind: "read-failed", message: err.message as string } as const;
   }
-
-  // Clear accumulated errors before parsing
   Parser.ErrorDetails.length = 0;
-
-  Parser.RootContext(code);
-
-  const errors = Parser.ErrorDetails.map((e: any) => ({
-    line: e.line,
-    column: e.column,
-    msg: e.msg,
-  }));
-
+  const tree = Parser.RootContext(code);
   return {
-    file: fileName,
-    pass: errors.length === 0,
-    errors,
+    kind: "parsed" as const,
+    tree,
+    errors: Parser.ErrorDetails.map(({ line, column, msg }) => ({
+      line,
+      column,
+      msg,
+    })),
   };
+}
+
+export async function checkOne(input: string) {
+  const file = input === "-" ? "<stdin>" : input;
+  const result = await parseInput(input);
+  const errors =
+    result.kind === "read-failed"
+      ? [{ line: 0, column: 0, msg: result.message }]
+      : result.errors;
+  return { file, pass: errors.length === 0, errors };
+}
+
+export function printErrors(
+  errors: Array<{ line: number; column: number; msg: string }>,
+  prefix = "",
+) {
+  for (const { line, column, msg } of errors) {
+    process.stderr.write(`${prefix}line ${line}, col ${column}: ${msg}\n`);
+  }
 }

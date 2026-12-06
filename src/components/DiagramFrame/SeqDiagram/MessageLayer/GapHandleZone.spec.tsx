@@ -6,8 +6,7 @@ import {
   enableDividerInsertionAtom,
   enableMessageInsertionAtom,
   enableParticipantStyleEditingAtom,
-  messageReorderDragAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
   modeAtom,
   RenderMode,
   selectedAtom,
@@ -81,7 +80,11 @@ describe("GapHandleZone interaction policy", () => {
 
   it("does not offer a create handle while a message reorder drag runs", () => {
     const { view } = renderGaps((store) =>
-      store.set(messageReorderDragAtom, "1-2"),
+      store.set(messageReorderAtom, {
+        phase: "dragging",
+        key: "1-2",
+        drop: null,
+      }),
     );
     hoverFirstGap(view);
     expect(createHandle(view)).toBeNull();
@@ -102,7 +105,8 @@ describe("GapHandleZone interaction policy", () => {
     const handle = createHandle(view);
     expect(handle).toBeTruthy();
     act(() => {
-      store.set(messageReorderPendingAtom, {
+      store.set(messageReorderAtom, {
+        phase: "pending",
         key: "1-2",
         startX: 0,
         startY: 0,

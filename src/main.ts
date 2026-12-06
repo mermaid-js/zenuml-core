@@ -1,19 +1,15 @@
-import { initZenUml as initDemoZenUml } from "./demo-init";
+import { initZenUml as init } from "./demo-init";
 import { getStoredTheme } from "./config";
 
-// renderer.html and embed.html: start from the theme last picked in the
-// switcher (stored in localStorage); `?theme=` overrides it.
-export function initZenUml(element: HTMLElement) {
-  return initDemoZenUml(element, {
-    theme: getStoredTheme() || "theme-default",
-  });
-}
+const workbench = document.body.hasAttribute("data-workbench");
+const fromStoredTheme = (element: HTMLElement) =>
+  init(element, { theme: getStoredTheme() || "theme-default" });
 
-// find the first element with tag `pre` and class `zenuml`
-const elm = document.querySelector("pre.zenuml") as HTMLElement;
-if (elm) {
-  initZenUml(elm);
-}
+export const initZenUml = workbench ? init : fromStoredTheme;
 
-// @ts-expect-error global variable
-window.initZenUml = initZenUml;
+const element = document.querySelector<HTMLElement>("pre.zenuml");
+if (element) {
+  const app = initZenUml(element);
+  if (workbench) void app.render("", {});
+}
+Object.assign(window, { initZenUml });

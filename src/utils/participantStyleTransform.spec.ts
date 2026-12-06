@@ -3,11 +3,18 @@ import { RootContext } from "@/parser";
 import {
   readParticipantDeclaration,
   setParticipantStyleChecked,
-  setParticipantStyleInDsl,
 } from "./participantStyleTransform";
 
-const apply = (code: string, name: string, updates: any) =>
-  setParticipantStyleInDsl(code, RootContext(code), name, updates);
+const apply = (code: string, name: string, updates: any) => {
+  const result = setParticipantStyleChecked(
+    code,
+    RootContext(code),
+    name,
+    updates,
+  );
+  if ("error" in result) throw new Error(result.error);
+  return result.code;
+};
 
 describe("participantStyleTransform", () => {
   it("sets and removes a type", () => {

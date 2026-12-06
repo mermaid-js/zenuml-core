@@ -1,24 +1,48 @@
+import { statementScene } from "@/parser/statementScene";
 /**
- * Walks the ANTLR parse tree and extracts statement metadata
- * (from, to, label, kind) that the positioning engine doesn't store.
- *
- * Returns one entry per statement, keyed by the same key used in
- * VerticalCoordinates so they can be joined.
+ * One walk of the parse tree: statement metadata (from, to, label, number,
+ * activation depths) plus the vertical layout both the native SVG and the
+ * DOM's created lifelines read. The layout follows the HTML renderer's CSS
+ * flow; `adjust` and `inner` add the return gaps that flow includes.
  */
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
-import { _STARTER_ } from "@/parser/OrderedParticipants";
-import type { FragmentKind } from "./geometry";
-import { fragmentOf } from "@/parser/fragmentOf";
-import type { RootContextNode, BlockNode, StatNode } from "@/parser/AntlrTypes";
+import { invocationLayoutOf } from "@/parser/InvocationLayout";
+import type { Assignment } from "@/parser/Messages/Assignment";
+import { _STARTER_, OrderedParticipants } from "@/parser/OrderedParticipants";
+import { AllMessages } from "@/parser/MessageCollector";
+import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
+import { type FragmentView } from "@/parser/fragmentOf";
+import { lexComment } from "@/parser/commentMarkdown";
+import Comment from "@/components/Comment/Comment";
+import { isContext } from "@/parser/semantics";
+import type {
+  BlockNode,
+  RootContextNode,
+  RuleContext,
+  StatNode,
+} from "@/parser/AntlrTypes";
 
-export interface FragmentSectionInfo {
-  /** if / else if / else (alt); try / catch / finally (tcf). Unset for single-block fragments, whose guard lives on the fragment. */
-  guardKeyword?: string;
-  /** Guard text: the condition of if / else if, the exception of catch. */
-  condition?: string;
-  /** The parse tree block node for this section (used for inner statement key lookups) */
-  blockNode: BlockNode | undefined;
-}
+export const MESSAGE_HEIGHT = 16;
+export const SELF_MESSAGE_HEIGHT = 30;
+export const ASYNC_SELF_MESSAGE_HEIGHT = 44;
+export const CREATION_MESSAGE_HEIGHT = 40;
+export const COMMENT_LINE_HEIGHT = 20;
+export const FRAGMENT_BORDER_WIDTH = 1;
+export const FRAGMENT_GUARD_HEIGHT = 28;
+export const FRAGMENT_HEADER_HEIGHT = 25;
+export const SECTION_SEPARATOR_HEIGHT = 9;
+const STATEMENT_MARGIN = 16; // .statement-container .my-4
+const FRAGMENT_PADDING_BOTTOM = 10;
+const RETURN_HEIGHT = 16;
+
+/** Guard row height of a visible alt or try/catch section. */
+export const sectionGuardHeight = (kind: string, keyword?: string) =>
+  keyword === "try" ? 0 : kind === "alt" ? FRAGMENT_GUARD_HEIGHT : 20;
+
+/** An alt/tcf section is drawn when it has a block or a guard of its own. */
+export const sectionVisible = (section: FragmentView["sections"][number]) =>
+  Boolean(section.block) ||
+  (section.guardKeyword !== "else" && section.guardKeyword !== "finally");
 
 export interface StatementInfo {
   key: string;
@@ -29,387 +53,390 @@ export interface StatementInfo {
   isSelf: boolean;
   /** Whether this statement has a block body (creates an occurrence on the target) */
   hasBlock: boolean;
-  /** For fragments: specific fragment type */
-  fragmentKind?: FragmentKind;
-  /** For fragments: condition/label text */
-  fragmentLabel?: string;
-  fragmentHeaderLabel?: string;
-  guardKeyword?: string;
-  /** For fragments: section info (for alt/tcf with multiple sections) */
-  fragmentSections?: FragmentSectionInfo[];
+  assignment?: Assignment;
+  fragment?: FragmentView;
   /** Inline comment text (e.g. // String line) */
   comment?: string;
-  /** The ANTLR parse tree node — needed for local participant extraction */
   statNode?: StatNode;
-  /** Nesting depth of active occurrences on the sender (0 = none, 1 = one level, etc.) */
+  /** Active occurrences on the sender (0 = none) */
   senderOccurrenceDepth: number;
-  /** Whether the target (to) already has an active occurrence (new one will be nested) */
   targetHasOccurrence?: boolean;
-  /** Nesting depth of active occurrences on the target (0 = none, 1 = one level, etc.) */
   targetOccurrenceDepth?: number;
-  /** Sequence number (e.g. "1", "2.1") computed from block nesting and statement index */
-  number?: string;
-  /** Nesting depth (0 = root block, 1 = first nested block, etc.) */
+  /** Sequence number (e.g. "1", "2.1") */
+  number: string;
+  /** Nesting depth (0 = root block) */
   depth: number;
-  /** Kind of the parent block that contains this statement ("sync" | "creation" | null for root) */
   parentBlockKind?: "sync" | "creation" | null;
-  /** True on first statement of a non-first fragment section (else, catch, finally).
-   *  Used by computeReturnDebt to reset debt between independent CSS sections. */
-  sectionReset?: boolean;
+  top: number;
+  height: number;
+  /** Return gaps above this statement that the CSS flow adds. */
+  adjust: number;
+  /** Return gaps inside this statement's block. */
+  inner: number;
+  /** Highest direct child ordinal of this statement's block. */
+  children: number;
 }
 
-export function walkStatements(rootContext: RootContextNode): StatementInfo[] {
-  const block = rootContext?.block?.();
-  if (!block) return [];
-  return walkBlock(block, _STARTER_, new Map(), "", 0, null, 0);
+export interface Layout {
+  infos: StatementInfo[];
+  coordinates: Map<string, { top: number; height: number }>;
+  creationTops: Map<string, number>;
+  totalHeight: number;
 }
 
-const walkedOnce = new WeakMap<object, readonly StatementInfo[]>();
+interface Debt {
+  owner?: StatementInfo;
+  total: number;
+  direct: number;
+  shift: number;
+}
 
-/**
- * {@link walkStatements}, computed once per parse tree. The DOM renderer asks
- * for the list from every fragment of a diagram, so walking the tree each
- * time made a render quadratic in the number of statements.
- *
- * The result is shared between callers and must not be changed. A parse tree
- * is not changed after parsing, so the list stays valid for the tree's life.
- */
-export function statementInfosOf(
-  rootContext: RootContextNode | null | undefined,
-): readonly StatementInfo[] {
-  if (!rootContext) return [];
-  let infos = walkedOnce.get(rootContext);
-  if (!infos) {
-    infos = walkStatements(rootContext);
-    walkedOnce.set(rootContext, infos);
+const debt = (owner?: StatementInfo): Debt => ({
+  owner,
+  total: 0,
+  direct: 0,
+  shift: 0,
+});
+
+export const commentHeight = (node: any) => {
+  const text: string | undefined = node?.getComment?.();
+  if (!text?.trim() || !lexComment(new Comment(text).text ?? "").length)
+    return 0;
+  return text.trim().split("\n").length * COMMENT_LINE_HEIGHT;
+};
+
+// The final return in a block nested in an occurrence has a collapsing CSS margin.
+function collapsesReturn(stat: StatNode) {
+  const block = stat.parentCtx;
+  const siblings = isContext(block, "BlockContext") ? block.stat() : [];
+  if (siblings[siblings.length - 1] !== stat) return false;
+  for (let ctx = block?.parentCtx; ctx; ctx = ctx.parentCtx) {
+    if (
+      ("messageBody" in ctx && typeof ctx.messageBody === "function") ||
+      ("creationBody" in ctx && typeof ctx.creationBody === "function")
+    )
+      return true;
   }
-  return infos;
+  return false;
 }
 
-function normalizeLabel(label: string): string {
-  return label.trim();
+/** Where a block sits: the walk's sender, the layout's, and the activations. */
+interface Scope {
+  origin: string;
+  place: string;
+  active: Map<string, number>;
+  number: string;
+  depth: number;
+  kind: "sync" | "creation" | null;
 }
 
-function walkBlock(
-  block: BlockNode,
-  currentOrigin: string,
-  activeOccurrences: Map<string, number>,
-  parentNumber: string,
-  depth: number,
-  parentBlockKind: "sync" | "creation" | null,
-  indexOffset: number,
-): StatementInfo[] {
-  const statements = block?.stat?.() || [];
-  const results: StatementInfo[] = [];
-  let index = 0;
+class Walk {
+  readonly infos: StatementInfo[] = [];
+  readonly coordinates = new Map<string, { top: number; height: number }>();
+  readonly creationTops = new Map<string, number>();
+  private readonly debts = [debt()];
+  /** Highest numbered non-empty statement of the last block laid out. */
+  private last = 0;
+  constructor(private readonly participants: string[]) {}
 
-  for (const stat of statements) {
-    const key = createStatementKey(stat);
-    if (!key) continue;
+  private leftParticipant(node: RuleContext, origin: string) {
+    const local = getLocalParticipantNames(node) || [];
+    return (
+      this.participants.find((n) => local.includes(n)) || local[0] || origin
+    );
+  }
 
-    index++;
-    const ordinal = indexOffset + index;
-    const number = parentNumber
-      ? `${parentNumber}.${ordinal}`
-      : String(ordinal);
-    const comment = stat.getComment?.() || "";
-
-    const message = stat.message?.();
-    if (message) {
-      const from = message.From?.() || currentOrigin;
-      const to = message.Owner?.() || _STARTER_;
-      const label = normalizeLabel(message.SignatureText?.() || "");
-      const nestedBlock = message.braceBlock?.()?.block?.();
-      results.push({
-        key,
-        kind: "sync",
-        from,
-        to,
-        label,
-        isSelf: from === to,
-        hasBlock: !!nestedBlock,
-        comment,
-        statNode: stat,
-        senderOccurrenceDepth: activeOccurrences.get(from) || 0,
-        targetHasOccurrence: activeOccurrences.has(to),
-        targetOccurrenceDepth: activeOccurrences.get(to) || 0,
-        number,
-        depth,
-        parentBlockKind,
-      });
-
-      if (nestedBlock) {
-        const innerOccs = new Map(activeOccurrences);
-        innerOccs.set(to, (innerOccs.get(to) || 0) + 1);
-        results.push(
-          ...walkBlock(
-            nestedBlock,
-            to,
-            innerOccs,
-            number,
-            depth + 1,
-            "sync",
-            0,
-          ),
-        );
-      }
-      continue;
+  block(
+    block: BlockNode | undefined,
+    scope: Scope,
+    top: number,
+    offset = 0,
+    par = false,
+  ): number {
+    const statements = block?.stat?.() || [];
+    let last = 0;
+    let cursor = top + STATEMENT_MARGIN;
+    for (const [index, stat] of statements.entries()) {
+      if (par && index !== 0) cursor++;
+      const key = createStatementKey(stat);
+      const ordinal = key ? ++offset : 0;
+      const number = !key
+        ? ""
+        : scope.number
+          ? `${scope.number}.${ordinal}`
+          : `${ordinal}`;
+      const height = this.statement(stat, key, number, scope, cursor);
+      if (key && statementScene(stat).kind !== "empty") last = ordinal;
+      this.coordinates.set(key, { top: cursor, height });
+      cursor += height + STATEMENT_MARGIN;
     }
+    this.last = last;
+    return statements.length ? cursor : top;
+  }
 
-    const asyncMsg = stat.asyncMessage?.();
-    if (asyncMsg) {
-      const from =
-        asyncMsg.From?.() ||
-        asyncMsg.ProvidedFrom?.() ||
-        asyncMsg.Origin?.() ||
-        currentOrigin;
-      const to =
-        asyncMsg.Owner?.() || asyncMsg.to?.()?.getFormattedText?.() || from;
-      const label = normalizeLabel(
-        asyncMsg.content?.()?.getText?.() || asyncMsg.SignatureText?.() || "",
-      );
-      results.push({
-        key,
-        kind: "async",
-        from,
-        to,
-        label,
-        isSelf: from === to,
-        hasBlock: false,
-        comment,
-        senderOccurrenceDepth: activeOccurrences.get(from) || 0,
-        targetHasOccurrence: activeOccurrences.has(to),
-        number,
-        depth,
-      });
-      continue;
-    }
-
-    const creation = stat.creation?.();
-    if (creation) {
-      const from = creation.From?.() || currentOrigin;
-      const to = creation.Owner?.() || "";
-      const label = normalizeLabel(creation.SignatureText?.() || "«create»");
-      const creationBlock = creation.braceBlock?.()?.block?.();
-      results.push({
-        key,
-        kind: "creation",
-        from,
-        to,
-        label,
-        isSelf: false,
-        hasBlock: !!creationBlock,
-        comment,
-        statNode: stat,
-        senderOccurrenceDepth: activeOccurrences.get(from) || 0,
-        targetHasOccurrence: activeOccurrences.has(to),
-        number,
-        depth,
-        parentBlockKind,
-      });
-
-      if (creationBlock) {
-        const innerOccs = new Map(activeOccurrences);
-        innerOccs.set(to, (innerOccs.get(to) || 0) + 1);
-        results.push(
-          ...walkBlock(
-            creationBlock,
-            to || currentOrigin,
-            innerOccs,
-            number,
-            depth + 1,
-            "creation",
-            0,
-          ),
-        );
-      }
-      continue;
-    }
-
-    const ret = stat.ret?.();
-    if (ret) {
-      const label = normalizeLabel(ret.SignatureText?.() || "");
-      const asyncMessage = ret?.asyncMessage?.();
-      const from = asyncMessage?.From?.() || ret?.From?.() || currentOrigin;
-      const to =
-        asyncMessage?.to?.()?.getFormattedText?.() ||
-        ret?.ReturnTo?.() ||
-        _STARTER_;
-      results.push({
-        key,
-        kind: "return",
-        from,
-        to,
-        label,
-        isSelf: from === to,
-        hasBlock: false,
-        comment,
-        senderOccurrenceDepth: activeOccurrences.get(from) || 0,
-        targetOccurrenceDepth: activeOccurrences.get(to) || 0,
-        number,
-        depth,
-        parentBlockKind,
-      });
-      continue;
-    }
-
-    const divider = stat.divider?.();
-    if (divider) {
-      const label = normalizeLabel(
-        divider.getFormattedText?.() || divider.getText?.() || "",
-      );
-      results.push({
-        key,
-        kind: "divider",
-        from: "",
-        to: "",
-        label,
-        isSelf: false,
-        hasBlock: false,
-        senderOccurrenceDepth: 0,
-        number,
-        depth,
-      });
-      continue;
-    }
-
-    // Fragments — record with enriched metadata and recurse into their blocks.
-    // extractFragmentInfo returns null for statements that match no known
-    // fragment type (e.g. error-recovery artifacts from stray icon tokens like
-    // `[rocket]`). The HTML renderer drops these (Statement.tsx renders nothing),
-    // so the SVG walk skips them too instead of inventing a spurious Loop (#367).
-    const fragmentInfo = extractFragmentInfo(stat);
-    if (!fragmentInfo) continue;
-    results.push({
+  private statement(
+    stat: StatNode,
+    key: string,
+    number: string,
+    scope: Scope,
+    top: number,
+  ): number {
+    const { origin, place, active, depth } = scope;
+    const scene = statementScene(stat);
+    const depthAt = (participant: string) => active.get(participant) || 0;
+    // Do not invent a Loop for a recovery artifact such as a stray icon.
+    // The HTML renderer also omits these unrecognized statements (#367).
+    if (scene.kind === "empty") return 0;
+    const debts = this.debts;
+    while (debts.length <= depth) debts.push(debt());
+    const info = {
       key,
-      kind: "fragment",
-      from: currentOrigin,
-      to: "",
-      label: fragmentInfo.label,
-      isSelf: false,
+      number,
+      depth,
+      // A divider draws no comment, as in the HTML view.
+      comment: scene.kind === "divider" ? "" : stat.getComment?.() || "",
       hasBlock: false,
-      fragmentKind: fragmentInfo.fragmentKind,
-      fragmentLabel: fragmentInfo.label,
-      fragmentHeaderLabel: fragmentInfo.headerLabel,
-      guardKeyword: fragmentInfo.guardKeyword,
-      fragmentSections: fragmentInfo.sections,
-      comment,
+      isSelf: false,
+      top,
+      adjust: debts.reduce((sum, d) => sum + d.total + d.shift, 0),
+      inner: 0,
+      children: 0,
+      label: "",
+      from: "",
+      to: "",
+      senderOccurrenceDepth: 0,
+    } as StatementInfo;
+    this.infos.push(info);
+    if (scene.kind === "fragment")
+      return (info.height = this.fragment(info, stat, scene.fragment, scope));
+    const { kind, context } = scene;
+    const note = commentHeight(context);
+    const from = (info.from =
+      kind === "divider"
+        ? ""
+        : kind === "return"
+          ? context.asyncMessage?.()?.From?.() || context.From?.() || origin
+          : context.From?.() ||
+            (kind === "async" &&
+              (context.ProvidedFrom?.() || context.Origin?.())) ||
+            origin);
+    info.to =
+      kind === "sync" || kind === "creation"
+        ? context.Owner?.() || (kind === "sync" ? _STARTER_ : "")
+        : kind === "async"
+          ? context.Owner?.() || context.to?.()?.getFormattedText?.() || from
+          : kind === "return"
+            ? context.asyncMessage?.()?.to?.()?.getFormattedText?.() ||
+              context.ReturnTo?.() ||
+              _STARTER_
+            : "";
+    const label =
+      kind === "divider"
+        ? context.getFormattedText?.() || context.getText?.()
+        : kind === "async"
+          ? context.content?.()?.getText?.() || context.SignatureText?.()
+          : context.SignatureText?.() ||
+            (kind === "creation" ? "«create»" : "");
+    info.label = (label || "").trim();
+    info.kind = kind;
+    info.isSelf = kind !== "creation" && kind !== "divider" && from === info.to;
+    if (kind !== "divider") info.senderOccurrenceDepth = depthAt(from);
+    if (kind !== "return" && kind !== "divider")
+      info.targetHasOccurrence = active.has(info.to);
+    if (kind === "sync" || kind === "return")
+      info.targetOccurrenceDepth = depthAt(info.to);
+    if (kind === "sync" || kind === "creation" || kind === "return")
+      info.parentBlockKind = scope.kind;
+    switch (kind) {
+      case "sync":
+      case "creation": {
+        const { block, assignment } = invocationLayoutOf(context);
+        const owner = context.Owner?.();
+        const creation = kind === "creation";
+        const self =
+          !creation && (context.From?.() || _STARTER_) === (owner || _STARTER_);
+        if (creation && (owner || place))
+          this.creationTops.set(owner || place, top + note - 8);
+        Object.assign(info, {
+          statNode: stat,
+          assignment,
+          hasBlock: Boolean(block),
+        });
+        let end =
+          top +
+          note +
+          (creation
+            ? CREATION_MESSAGE_HEIGHT
+            : self
+              ? SELF_MESSAGE_HEIGHT
+              : MESSAGE_HEIGHT);
+        if (block) {
+          const blockDebt = debt(info);
+          debts.push(blockDebt);
+          const inner = {
+            origin: info.to || origin,
+            place: this.leftParticipant(context, place),
+            active: new Map(active).set(info.to, depthAt(info.to) + 1),
+            number,
+            depth: depth + 1,
+            kind,
+          };
+          end = this.block(block, inner, end) + 2;
+          info.children = this.last;
+          this.close(blockDebt);
+        } else end += 22;
+        if (assignment && !self) end += 12;
+        info.height = end - top;
+        break;
+      }
+      case "async": {
+        const source =
+          context.From?.() ||
+          context.ProvidedFrom?.() ||
+          context.Origin?.() ||
+          place;
+        const target =
+          context.Owner?.() || context.to?.()?.getFormattedText?.() || source;
+        info.height =
+          note +
+          (source === target ? ASYNC_SELF_MESSAGE_HEIGHT : MESSAGE_HEIGHT);
+        break;
+      }
+      case "return": {
+        // A comment above a non-self return takes a separate row (#721).
+        const source =
+          context.asyncMessage?.()?.From?.() || context.From?.() || _STARTER_;
+        info.height =
+          note + (source === info.to ? 20 : collapsesReturn(stat) ? 0 : 16);
+        const block = debts[depth];
+        if (!info.isSelf && !(info.height > 0)) {
+          // The first shifted sync return changes the gap from 15 to 16px.
+          if (!block.direct && info.adjust && scope.kind === "sync")
+            block.shift++;
+          block.direct += RETURN_HEIGHT;
+          block.total += RETURN_HEIGHT;
+        }
+        break;
+      }
+      case "divider":
+        info.height = 40;
+        break;
+    }
+    return info.height;
+  }
+
+  private close(block: Debt) {
+    while (this.debts.length && this.debts.pop() !== block);
+    const { owner, total, direct } = block;
+    // Child debt grows the parent activation. Only direct returns after the
+    // first extend it because the positioning engine budgets the first one.
+    const inner = total - direct + Math.max(direct - RETURN_HEIGHT, 0);
+    owner!.inner = Math.max(inner, 0);
+    if (owner!.kind === "sync") {
+      this.debts[this.debts.length - 1].total +=
+        inner + (owner!.assignment && !owner!.isSelf ? 4 : 0);
+    }
+  }
+
+  private fragment(
+    info: StatementInfo,
+    stat: StatNode,
+    view: FragmentView,
+    scope: Scope,
+  ): number {
+    const { kind, context, sections } = view;
+    const { origin, depth } = scope;
+    Object.assign(info, {
+      kind: "fragment",
+      from: origin,
+      label: view.label,
+      fragment: view,
       statNode: stat,
-      senderOccurrenceDepth: activeOccurrences.get(currentOrigin) || 0,
-      number,
-      depth,
+      senderOccurrenceDepth: scope.active.get(origin) || 0,
     });
-    walkFragmentBlocks(
-      stat,
-      currentOrigin,
-      results,
-      activeOccurrences,
-      number,
-      depth,
-    );
-  }
-
-  return results;
-}
-
-interface FragmentExtract {
-  headerLabel?: string;
-  fragmentKind: FragmentKind;
-  label: string;
-  guardKeyword?: string;
-  sections: FragmentSectionInfo[];
-}
-
-function extractFragmentInfo(stat: StatNode): FragmentExtract | null {
-  const view = fragmentOf(stat);
-  // No recognized fragment type. Rather than defaulting to a Loop fragment
-  // (which produced spurious stacked loops for stray icon tokens, issue #367),
-  // return null so the caller skips this statement — matching the HTML renderer.
-  if (!view) return null;
-
-  switch (view.kind) {
-    case "ref":
-      return {
-        fragmentKind: "ref",
-        label: view.context.getFormattedText?.() || "",
-        sections: [],
-      };
-
-    case "alt": {
-      // Guard keywords stay separate from the editable condition text.
-      const sections = view.sections.map(
-        (s): FragmentSectionInfo => ({
-          guardKeyword: s.guardKeyword,
-          condition: s.condition,
-          blockNode: s.block,
-        }),
-      );
-      const [first] = view.sections;
-      const firstLabel =
-        first?.guardKeyword === "if" ? (first.condition ?? "") : "";
-      return { fragmentKind: "alt", label: firstLabel, sections };
+    const note = commentHeight(context);
+    if (kind === "ref")
+      return note + FRAGMENT_HEADER_HEIGHT + FRAGMENT_PADDING_BOTTOM;
+    const multi = kind === "alt" || kind === "tcf";
+    const inner = {
+      ...scope,
+      place: this.leftParticipant(context, scope.place),
+      number: info.number,
+      depth: depth + 1,
+      kind: null,
+    };
+    let end = info.top + FRAGMENT_BORDER_WIDTH + FRAGMENT_HEADER_HEIGHT + note;
+    let offset = 0;
+    for (const section of multi ? sections : sections.slice(0, 1)) {
+      const statements = section.block?.stat?.() || [];
+      const sectionDebt = this.debts[depth + 1];
+      if (
+        !section.isLeading &&
+        sectionDebt &&
+        statements.some(
+          (s: StatNode) =>
+            createStatementKey(s) && statementScene(s).kind !== "empty",
+        )
+      ) {
+        sectionDebt.total = 0;
+        sectionDebt.direct = 0;
+      }
+      if (multi) {
+        if (!sectionVisible(section)) continue;
+        end +=
+          sectionGuardHeight(kind, section.guardKeyword) +
+          (section.isLeading ? 0 : SECTION_SEPARATOR_HEIGHT);
+      } else if (section.conditionContext) end += FRAGMENT_GUARD_HEIGHT;
+      end = this.block(section.block, inner, end, offset, kind === "par");
+      offset += statements.filter(
+        (s: StatNode) => !!createStatementKey(s),
+      ).length;
     }
-
-    case "tcf": {
-      const sections = view.sections.map(
-        (s): FragmentSectionInfo => ({
-          guardKeyword: s.guardKeyword,
-          condition: s.condition,
-          blockNode: s.block,
-        }),
-      );
-      return { fragmentKind: "tcf", label: "", sections };
-    }
-
-    default: {
-      const [section] = view.sections;
-      const label = section.condition ?? "";
-      return {
-        fragmentKind: view.kind,
-        headerLabel: view.context.atom?.()?.getFormattedText?.(),
-        label,
-        guardKeyword: section.guardKeyword,
-        sections: [{ blockNode: section.block }],
-      };
-    }
+    // A fragment's inner return gaps do not carry past it.
+    this.debts.length = depth + 1;
+    return end + FRAGMENT_PADDING_BOTTOM + FRAGMENT_BORDER_WIDTH - info.top;
   }
 }
 
-function blockLength(block: BlockNode): number {
-  return (block?.stat?.() || []).filter(
-    (stat: StatNode) => !!createStatementKey(stat),
-  ).length;
-}
+const layouts = new WeakMap<object, Layout>();
 
-/** Recurse into fragment inner blocks (loop, opt, alt, try/catch, etc.) */
-function walkFragmentBlocks(
-  stat: StatNode,
-  origin: string,
-  results: StatementInfo[],
-  activeOccurrences: Map<string, number>,
-  parentNumber: string,
-  depth: number,
-): void {
-  const view = fragmentOf(stat);
-  if (!view) return;
-
-  let sectionOffset = 0;
-  for (const section of view.sections) {
-    const block = section.block;
-    if (!block) continue;
-    const sectionStmts = walkBlock(
-      block,
-      origin,
-      activeOccurrences,
-      parentNumber,
-      depth + 1,
-      null,
-      sectionOffset,
-    );
-    if (!section.isLeading && sectionStmts.length > 0) {
-      sectionStmts[0].sectionReset = true;
-    }
-    results.push(...sectionStmts);
-    sectionOffset += blockLength(block);
+/** The layout of a parse tree, computed once; the result must not be changed. */
+export function layoutOf(
+  rootContext: RootContextNode | BlockNode | null | undefined,
+): Layout {
+  const empty = {
+    infos: [],
+    coordinates: new Map(),
+    creationTops: new Map(),
+    totalHeight: 56,
+  };
+  if (!rootContext) return empty;
+  let layout = layouts.get(rootContext);
+  if (!layout) {
+    const block = "block" in rootContext ? rootContext.block?.() : rootContext;
+    const messages = AllMessages(rootContext);
+    const origin = messages[0]?.from || _STARTER_;
+    const walk = new Walk(OrderedParticipants(rootContext).map((p) => p.name));
+    const scope = {
+      origin: _STARTER_,
+      place: origin,
+      active: new Map(),
+      number: "",
+      depth: 0,
+      kind: null,
+    };
+    const totalHeight = walk.block(block, scope, 56);
+    layout = {
+      infos: walk.infos,
+      coordinates: walk.coordinates,
+      creationTops: walk.creationTops,
+      totalHeight,
+    };
+    layouts.set(rootContext, layout);
   }
+  return layout;
 }
+
+export const statementInfosOf = (
+  rootContext: RootContextNode | null | undefined,
+): readonly StatementInfo[] => layoutOf(rootContext).infos;

@@ -9,14 +9,8 @@ mock.module("@/parser", () => ({
   },
 }));
 
-const { DECLARATION_KEYS, parseNotWorse, safeParse, sameDeclaration, squash } =
-  await import("./dslRoundTrip");
-
-const snap = (pass: boolean, errors: number) => ({
-  pass,
-  errors,
-  rootContext: null,
-});
+const { checkedDslEdit, squash } = await import("./dslRoundTrip");
+const { sameDeclaration } = await import("./participantStyleTransform");
 
 describe("squash", () => {
   it("removes all whitespace and treats null/undefined as empty", () => {
@@ -32,45 +26,54 @@ describe("sameDeclaration", () => {
       true,
     );
   });
-  it("detects a difference in a default key", () => {
-    for (const key of DECLARATION_KEYS) {
+  it("detects a difference in any declaration field", () => {
+    for (const key of [
+      "type",
+      "stereotype",
+      "emoji",
+      "width",
+      "label",
+      "color",
+    ]) {
       expect(sameDeclaration({ [key]: "x" }, { [key]: "y" })).toBe(false);
     }
   });
   it("does not compare name unless asked", () => {
     expect(sameDeclaration({ name: "A" }, { name: "B" })).toBe(true);
-    expect(sameDeclaration({ name: "A" }, { name: "B" }, ["name"])).toBe(false);
+    expect(sameDeclaration({ name: "A" }, { name: "B" }, true)).toBe(false);
   });
 });
 
-describe("safeParse", () => {
-  it("returns pass, error count and root context for valid code", () => {
-    const r = safeParse("A->B: hi");
-    expect(r).toMatchObject({ pass: true, errors: 0 });
-    expect(r?.rootContext).toBeTruthy();
-  });
-  it("reports errors for broken code", () => {
-    const r = safeParse("A.m(");
-    expect(r?.pass).toBe(false);
-    expect(r!.errors).toBeGreaterThan(0);
-  });
-  it("returns null when the parser throws", () => {
-    expect(safeParse("THROW-sentinel")).toBeNull();
-  });
-});
+describe("checkedDslEdit", () => {
+  const edit = (before: string, ...spellings: string[]) =>
+    checkedDslEdit(before, [[0, before.length]], spellings, (root) => root);
 
-describe("parseNotWorse", () => {
-  it("clean base requires a clean result", () => {
-    expect(parseNotWorse(snap(true, 0), snap(true, 0))).toBe(true);
-    expect(parseNotWorse(snap(true, 0), snap(false, 1))).toBe(false);
+  const clean = "A->B: hi";
+  const broken = "A.m(";
+  const worse = "A.m(\nB.m(";
+  const throwing = "THROW-sentinel";
+
+  it("returns a clean candidate and its parsed root", () => {
+    expect(edit(clean, clean)?.code).toEqual(clean);
+    expect(edit(clean, clean)?.value).toBeTruthy();
   });
-  it("broken base allows equal or fewer errors only", () => {
-    expect(parseNotWorse(snap(false, 2), snap(false, 2))).toBe(true);
-    expect(parseNotWorse(snap(false, 2), snap(true, 0))).toBe(true);
-    expect(parseNotWorse(snap(false, 2), snap(false, 3))).toBe(false);
+  it("rejects new errors on a clean base", () => {
+    expect(edit(clean, broken)).toBeNull();
   });
-  it("unparsable base accepts only an error-free result", () => {
-    expect(parseNotWorse(null, snap(true, 0))).toBe(true);
-    expect(parseNotWorse(null, snap(false, 1))).toBe(false);
+  it("keeps or reduces, but never increases, a broken base's error count", () => {
+    expect(actual.parse(worse).errorDetails.length).toBeGreaterThan(
+      actual.parse(broken).errorDetails.length,
+    );
+    expect(edit(broken, broken)?.code).toEqual(broken);
+    expect(edit(broken, clean)?.code).toEqual(clean);
+    expect(edit(broken, worse)).toBeNull();
+  });
+  it("discards throwing candidates and tries the next spelling", () => {
+    expect(edit(clean, throwing)).toBeNull();
+    expect(edit(clean, throwing, clean)?.code).toEqual(clean);
+  });
+  it("accepts only a clean result when the original parse throws", () => {
+    expect(edit(throwing, broken)).toBeNull();
+    expect(edit(throwing, clean)?.code).toEqual(clean);
   });
 });

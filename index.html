@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="/workbench.css" />
     <script src="/vendor/tailwindcss/tailwindcss.js"></script>
   </head>
-  <body>
+  <body data-workbench>
     <div class="app-shell">
       <header class="toolbar">
         <strong class="product-name">ZenUML</strong>
@@ -98,38 +98,28 @@
       const svgStats = document.getElementById("svg-stats");
       const workspace = document.getElementById("workspace");
       const editorResizer = document.getElementById("editor-resizer");
-      const viewButtons = {
-        svg: document.getElementById("view-svg"),
-        dom: document.getElementById("view-dom"),
-        split: document.getElementById("view-split"),
-      };
-      const minEditorWidth = 280;
-      const minEditorHeight = 80;
-      const minPreviewHeight = 160;
-      // Top bar + divider + status line, which match the heights in workbench.css.
-      const chromeHeight = 64;
+      const modes = ["svg", "dom", "split"];
+      const viewButtons = modes.map((mode) => document.getElementById("view-" + mode));
+      const indicator = document.querySelector(".render-indicator");
+      const savedState = document.querySelector(".saved-state");
       const stackedLayout = window.matchMedia("(max-width: 1024px)");
+      const editorSize = {
+        width: { min: 280, limit: () => window.innerWidth - 412 },
+        height: { min: 80, limit: () => window.innerHeight - 64 - 160 },
+      };
 
-      function clampEditorWidth(nextWidth) {
-        const maxEditorWidth = Math.max(minEditorWidth, window.innerWidth - 412);
-        return Math.min(Math.max(nextWidth, minEditorWidth), maxEditorWidth);
+      function setEditorSize(axis, size) {
+        const { min, limit } = editorSize[axis];
+        const clamped = Math.min(Math.max(size, min), Math.max(min, limit()));
+        document.documentElement.style.setProperty(`--editor-${axis}`, `${clamped}px`);
+        localStorage.setItem(`zenuml-workbench-editor-${axis}`, String(clamped));
       }
 
-      function setEditorWidth(nextWidth) {
-        const clampedWidth = clampEditorWidth(nextWidth);
-        document.documentElement.style.setProperty("--editor-width", `${clampedWidth}px`);
-        localStorage.setItem("zenuml-workbench-editor-width", String(clampedWidth));
-      }
-
-      function clampEditorHeight(nextHeight) {
-        const maxEditorHeight = Math.max(minEditorHeight, window.innerHeight - chromeHeight - minPreviewHeight);
-        return Math.min(Math.max(nextHeight, minEditorHeight), maxEditorHeight);
-      }
-
-      function setEditorHeight(nextHeight) {
-        const clampedHeight = clampEditorHeight(nextHeight);
-        document.documentElement.style.setProperty("--editor-height", `${clampedHeight}px`);
-        localStorage.setItem("zenuml-workbench-editor-height", String(clampedHeight));
+      function restoreEditorSize() {
+        for (const axis of Object.keys(editorSize)) {
+          const saved = Number(localStorage.getItem(`zenuml-workbench-editor-${axis}`));
+          if (saved) setEditorSize(axis, saved);
+        }
       }
 
       function syncResizerOrientation() {
@@ -181,12 +171,13 @@
       new ResizeObserver(() => editor.refresh()).observe(document.querySelector(".editor-body"));
 
       const overflowMenu = document.getElementById("overflow-menu");
-      overflowMenu.querySelectorAll("[data-closes-menu]").forEach((item) => {
-        item.addEventListener("click", () => overflowMenu.hidePopover());
-      });
+
+      function selectControl(button, selected, aria) {
+        button.classList.toggle("is-active", selected);
+        button.setAttribute(aria, String(selected));
+      }
 
       function setSavedState(message, failed = false) {
-        const savedState = document.querySelector(".saved-state");
         savedState.setAttribute("aria-label", message);
         savedState.title = message;
         savedState.classList.toggle("is-failed", failed);
@@ -194,66 +185,51 @@
       }
 
       function setViewMode(mode) {
-        const validMode = ["svg", "dom", "split"].includes(mode) ? mode : "svg";
-        workspace.classList.remove("mode-svg", "mode-dom", "mode-split");
+        const validMode = modes.includes(mode) ? mode : "svg";
+        workspace.classList.remove(...modes.map((value) => "mode-" + value));
         workspace.classList.add(`mode-${validMode}`);
 
-        Object.entries(viewButtons).forEach(([key, button]) => {
-          button.classList.toggle("is-active", key === validMode);
-          button.setAttribute("aria-pressed", String(key === validMode));
-        });
+        viewButtons.forEach((button, index) =>
+          selectControl(button, modes[index] === validMode, "aria-pressed"),
+        );
 
         localStorage.setItem("zenuml-workbench-view", validMode);
         applyZoom();
       }
 
-      const FLAG_KEYS = [
-        "enableParticipantInsertion",
-        "enableMessageInsertion",
-        "enableDividerInsertion",
-        "enableParticipantStyleEditing",
-      ];
-      const FLAG_STORAGE_PREFIX = "zenuml-workbench-flag-";
-
-      function readFlag(key) {
-        const stored = localStorage.getItem(FLAG_STORAGE_PREFIX + key);
-        // Default ON in the workbench so dev experience matches main.tsx.
-        return stored === null ? true : stored === "true";
-      }
-
-      function writeFlag(key, value) {
-        localStorage.setItem(FLAG_STORAGE_PREFIX + key, String(value));
-      }
-
-      function readFlags() {
-        return Object.fromEntries(FLAG_KEYS.map((k) => [k, readFlag(k)]));
-      }
-
-      function syncFlagButtons() {
-        document.querySelectorAll("[data-flag]").forEach((btn) => {
-          const enabled = readFlag(btn.dataset.flag);
-          btn.classList.toggle("is-active", enabled);
-          btn.setAttribute("aria-checked", String(enabled));
-        });
-      }
+      const flags = Array.from(overflowMenu.querySelectorAll("[data-flag]"), button => ({
+        button,
+        name: button.dataset.flag,
+        key: "zenuml-workbench-flag-" + button.dataset.flag,
+      }));
+      const enabled = ({ key }) => (localStorage.getItem(key) ?? "true") === "true";
+      const refreshFlags = () => flags.forEach(flag => selectControl(flag.button, enabled(flag), "aria-checked"));
+      refreshFlags();
 
       const updateHtmlPreview = debounce((content) => {
-        // main.tsx merges the demo config (theme, editing flags) into every render.
         window.zenUml.render(content, {
-          ...readFlags(),
+          ...Object.fromEntries(flags.map(flag => [flag.name, enabled(flag)])),
           onContentChange: (code) => editor.setValue(code),
         });
       }, 400);
 
-      document.querySelectorAll("[data-flag]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const key = btn.dataset.flag;
-          writeFlag(key, !readFlag(key));
-          syncFlagButtons();
+      overflowMenu.addEventListener("click", ({ target }) => {
+        const button = (target instanceof Element ? target : target?.parentElement)?.closest("button");
+        if (button?.hasAttribute("data-closes-menu")) overflowMenu.hidePopover();
+        const flag = flags.find(entry => entry.button === button);
+        if (flag) {
+          localStorage.setItem(flag.key, String(!enabled(flag)));
+          refreshFlags();
           updateHtmlPreview(editor.getValue());
-        });
+        }
       });
-      syncFlagButtons();
+
+      const reportSvg = (markup, stats, state) => {
+        svgContainer.innerHTML = markup;
+        svgStats.textContent = stats;
+        indicator.textContent = state;
+      };
+      const svgError = (message) => `<div class="svg-error">${message}</div>`;
 
       let svgPreviewSeq = 0;
       const updateSvgPreview = debounce(async (content) => {
@@ -266,33 +242,18 @@
           const dt = (performance.now() - t0).toFixed(1);
 
           if (!result.svg || result.width === 0 || result.height === 0) {
-            svgContainer.innerHTML = `
-              <div class="svg-error">
-                Native SVG output is empty for the current input.
-              </div>
-            `;
-            svgStats.textContent = "SVG: empty";
-            document.querySelector(".render-indicator").textContent = "Empty";
-            return;
+            reportSvg(svgError("Native SVG output is empty for the current input."), "SVG: empty", "Empty");
+          } else {
+            reportSvg(result.svg, `· ${result.width} × ${result.height} · ${dt} ms`, "Rendered");
           }
-
-          svgContainer.innerHTML = result.svg;
-          svgStats.textContent = `· ${result.width} × ${result.height} · ${dt} ms`;
-          document.querySelector(".render-indicator").textContent = "Rendered";
         } catch (error) {
           console.error("Failed to render native SVG preview:", error);
-          svgContainer.innerHTML = `
-            <div class="svg-error">
-              Native SVG preview failed. Check the console for details.
-            </div>
-          `;
-          svgStats.textContent = "SVG: error";
-          document.querySelector(".render-indicator").textContent = "Render failed";
+          reportSvg(svgError("Native SVG preview failed. Check the console for details."), "SVG: error", "Render failed");
         }
       }, 180);
 
-      Object.entries(viewButtons).forEach(([mode, button]) => {
-        button.addEventListener("click", () => setViewMode(mode));
+      viewButtons.forEach((button, index) => {
+        button.addEventListener("click", () => setViewMode(modes[index]));
       });
 
       editorResizer.addEventListener("pointerdown", (event) => {
@@ -300,37 +261,24 @@
         workspace.classList.add("is-resizing");
         editorResizer.setPointerCapture(event.pointerId);
 
-        const onPointerMove = (moveEvent) => {
+        const drag = new AbortController();
+        editorResizer.addEventListener("pointermove", (moveEvent) => {
           const origin = workspace.getBoundingClientRect();
           if (stackedLayout.matches) {
-            setEditorHeight(moveEvent.clientY - origin.top);
+            setEditorSize("height", moveEvent.clientY - origin.top);
           } else {
-            setEditorWidth(moveEvent.clientX - origin.left);
+            setEditorSize("width", moveEvent.clientX - origin.left);
           }
-        };
-
-        const stopResize = () => {
-          workspace.classList.remove("is-resizing");
-          editorResizer.removeEventListener("pointermove", onPointerMove);
-          editorResizer.removeEventListener("pointerup", stopResize);
-          editorResizer.removeEventListener("pointercancel", stopResize);
-        };
-
-        editorResizer.addEventListener("pointermove", onPointerMove);
-        editorResizer.addEventListener("pointerup", stopResize);
-        editorResizer.addEventListener("pointercancel", stopResize);
-      });
-
-      window.addEventListener("resize", () => {
-        const savedWidth = Number(localStorage.getItem("zenuml-workbench-editor-width"));
-        if (savedWidth) {
-          setEditorWidth(savedWidth);
-        }
-        const savedHeight = Number(localStorage.getItem("zenuml-workbench-editor-height"));
-        if (savedHeight) {
-          setEditorHeight(savedHeight);
+        }, { signal: drag.signal });
+        for (const event of ["pointerup", "pointercancel"]) {
+          editorResizer.addEventListener(event, () => {
+            workspace.classList.remove("is-resizing");
+            drag.abort();
+          }, { signal: drag.signal });
         }
       });
+
+      window.addEventListener("resize", restoreEditorSize);
 
       editor.on("change", function (cm) {
         const content = cm.getValue();
@@ -379,50 +327,31 @@ Database --> WebApp: Order created
 WebApp --> Customer: Order confirmation`,
       };
 
-      // Global functions
-      window.loadExample = function (type) {
-        editor.setValue(examples[type] || examples.basic);
-      };
-
-      window.clearEditor = function () {
-        editor.setValue("");
-      };
-
-      window.exportDiagram = async function () {
-        const element = workspace.classList.contains("mode-svg")
-          ? svgContainer.querySelector("svg")
-          : document.querySelector(".zenuml");
-        if (element) {
+      Object.assign(window, {
+        loadExample(type) {
+          editor.setValue(examples[type] || examples.basic);
+        },
+        clearEditor() {
+          editor.setValue("");
+        },
+        async exportDiagram() {
+          const element = workspace.classList.contains("mode-svg")
+            ? svgContainer.querySelector("svg")
+            : document.querySelector(".zenuml");
+          if (!element) return;
           try {
-            const dataUrl = await toPng(element);
+            const href = await toPng(element);
             const link = document.createElement("a");
-            link.download = "sequence-diagram.png";
-            link.href = dataUrl;
+            Object.assign(link, { download: "sequence-diagram.png", href });
             link.click();
           } catch (error) {
             console.error("Failed to export diagram:", error);
           }
-        }
-      };
+        },
+      });
 
-      // Load saved code from localStorage or default example
-      const savedCode = localStorage.getItem("zenuml-cm-code");
-      if (savedCode) {
-        editor.setValue(savedCode);
-      } else {
-        editor.setValue(examples.basic);
-      }
-
-      const savedEditorWidth = Number(localStorage.getItem("zenuml-workbench-editor-width"));
-      if (savedEditorWidth) {
-        setEditorWidth(savedEditorWidth);
-      }
-
-      const savedEditorHeight = Number(localStorage.getItem("zenuml-workbench-editor-height"));
-      if (savedEditorHeight) {
-        setEditorHeight(savedEditorHeight);
-      }
-
+      editor.setValue(localStorage.getItem("zenuml-cm-code") || examples.basic);
+      restoreEditorSize();
       setViewMode(localStorage.getItem("zenuml-workbench-view") || "svg");
     </script>
     <script type="module">
@@ -450,6 +379,6 @@ WebApp --> Customer: Order confirmation`,
         location.search = params.toString();
       });
     </script>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

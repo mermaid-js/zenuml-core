@@ -21,7 +21,13 @@
  * `createStatementKey` (character offsets) stays the position key for
  * editing and geometry; this is not a replacement for it.
  */
-import sequenceParser from "@/generated-parser/sequenceParser";
+import type {
+  BlockNode,
+  HeadNode,
+  RootContextNode,
+  StatNode,
+} from "@/parser/AntlrTypes";
+import { isContext, type Context, type RuleContext } from "@/parser/semantics";
 import ToCollector from "@/parser/ToCollector";
 import { fragmentOf } from "@/parser/fragmentOf";
 import { reconcileByName, reconcileList, type Signed } from "./reconcile";
@@ -53,17 +59,16 @@ const STAT_KINDS = [
   "tcf",
 ] as const;
 
-const statKind = (stat: any): string => {
-  for (const kind of STAT_KINDS) {
-    if (stat[kind]?.()) return kind;
-  }
-  return "stat";
-};
+const statKind = (stat: StatNode) =>
+  STAT_KINDS.find((kind) => stat[kind]()) ?? "stat";
 
-const firstBraceBlock = (ctx: any): any => {
-  for (const child of ctx?.children || []) {
-    if (child instanceof sequenceParser.BraceBlockContext) return child;
-    const nested = firstBraceBlock(child);
+const firstBraceBlock = (
+  ctx: RuleContext | null | undefined,
+): Context<"BraceBlockContext"> | undefined => {
+  for (const child of ctx?.children ?? []) {
+    if (isContext(child, "BraceBlockContext")) return child;
+    // A token has no children to search.
+    const nested = firstBraceBlock(child as RuleContext);
     if (nested) return nested;
   }
   return undefined;
@@ -74,7 +79,7 @@ const firstBraceBlock = (ctx: any): any => {
  * collapsed. Nested statements stay out of the label, so an edit inside an
  * `alt` leaves the `alt` itself unchanged.
  */
-export const headerLabel = (ctx: any): string => {
+export const headerLabel = (ctx: RuleContext | null | undefined): string => {
   const start = ctx?.start;
   const stop = ctx?.stop;
   if (!start || !stop) return "";
@@ -85,10 +90,10 @@ export const headerLabel = (ctx: any): string => {
   return (text ?? "").replace(/\s+/g, " ").trim();
 };
 
-const statNodes = (block: any): IdNode[] =>
-  ((block?.stat?.() as any[]) || []).map(statNode);
+const statNodes = (block: BlockNode | null | undefined): IdNode[] =>
+  (block?.stat() || []).map(statNode);
 
-const statNode = (stat: any): IdNode => {
+const statNode = (stat: StatNode): IdNode => {
   const kind = statKind(stat);
   const fragment = fragmentOf(stat);
   let children: IdNode[];
@@ -102,24 +107,26 @@ const statNode = (stat: any): IdNode => {
         children: statNodes(section.block),
       }));
   } else {
-    const inner = stat[kind]?.();
-    children = statNodes(inner?.braceBlock?.()?.block?.());
+    const inner = kind === "stat" ? undefined : stat[kind]();
+    children = statNodes(
+      inner && "braceBlock" in inner ? inner.braceBlock()?.block() : undefined,
+    );
   }
   return { ctx: stat, kind, label: headerLabel(stat), children };
 };
 
-const headNodes = (head: any) => {
+const headNodes = (head: HeadNode | null | undefined) => {
   const groups: IdNode[] = [];
   const participants: IdNode[] = [];
-  for (const child of (head?.children as any[]) || []) {
-    if (child instanceof sequenceParser.GroupContext) {
+  for (const child of head?.children ?? []) {
+    if (isContext(child, "GroupContext")) {
       groups.push({
         ctx: child,
         kind: "group",
-        label: (child as any).name?.()?.getText?.() ?? "",
+        label: child.name()?.getText() ?? "",
         children: [],
       });
-    } else if (child instanceof sequenceParser.ParticipantContext) {
+    } else if (isContext(child, "ParticipantContext")) {
       participants.push({
         ctx: child,
         kind: "participant",
@@ -132,8 +139,9 @@ const headNodes = (head: any) => {
 };
 
 /** The statement tree of a parse: kind, header label and nested statements. */
-export const statementTree = (root: any): IdNode[] =>
-  root ? statNodes(root.block?.()) : [];
+export const statementTree = (
+  root: RootContextNode | null | undefined,
+): IdNode[] => (root ? statNodes(root.block()) : []);
 
 interface Snapshot {
   root: object;
@@ -155,15 +163,15 @@ export function createIdentityTracker() {
   let seq = 0;
   const fresh = () => `k${++seq}`;
 
-  const update = (root: any): IdentityKeys => {
+  const update = (root: RootContextNode | null | undefined): IdentityKeys => {
     if (!root) {
       previous = null;
       return EMPTY;
     }
     if (previous && previous.root === root) return previous.keys;
 
-    const statements = statNodes(root.block?.());
-    const { groups, participants } = headNodes(root.head?.());
+    const statements = statNodes(root.block());
+    const { groups, participants } = headNodes(root.head());
     const ids = new WeakMap<object, string>();
     const oldIds = previous?.ids;
 

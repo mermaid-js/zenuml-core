@@ -8,7 +8,7 @@ import {
 import { useCommitCode } from "@/store/useCommitCode";
 import type { TrackedEdit } from "@/store/trackEvent";
 import { useTextEditingGuard } from "@/components/common/EditableSpan/useTextEditingGuard";
-import { cn } from "@/utils";
+import { replaceDslRange } from "@/utils/dslEdits";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback } from "react";
 import { formatText } from "@/utils/StringUtil";
@@ -98,7 +98,7 @@ export const EditableLabelField = ({
     }
 
     commitCode(
-      code.slice(0, start) + normalizedText + code.slice(end + 1),
+      replaceDslRange(code, start, end + 1, normalizedText),
       trackAs,
     );
     afterSave?.({ start, end: start + normalizedText.length - 1 });
@@ -111,7 +111,7 @@ export const EditableLabelField = ({
     <EditableSpan
       text={formattedText}
       isEditable={isEditable}
-      className={cn(className)}
+      className={className}
       onSave={handleSave}
       title={title}
       autoEditToken={shouldAutoEdit}
