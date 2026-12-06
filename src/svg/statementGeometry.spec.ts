@@ -255,3 +255,24 @@ describe("sync self-call height", () => {
     expect(layoutOf(RootContext(code)!).creationTops.get("B")).toBe(132);
   });
 });
+
+describe("self return closing an occurrence", () => {
+  // Chromium: the HTML view collapses the last return of an occurrence block
+  // by 16px and moves it 1px down (MessageLayer.scss), self returns included.
+  const code = "A B\nA.m() {\n  self {\n    return C\n  }\n}\nA->B.after()";
+
+  it("collapses like the HTML view and moves the next message up", () => {
+    const geometry = renderToSvg(code).geometry!;
+    expect(geometry.messages.find((m) => m.label === "after()")!.y).toBe(222.5);
+    const self = geometry.occurrences.find(
+      (o) => o.participantName === "A" && o.y === 133,
+    )!;
+    expect(self.height).toBe(40);
+    expect(geometry.returns[0].y).toBe(167.5);
+  });
+
+  it("keeps the HTML view's created participant top", () => {
+    const tops = layoutOf(RootContext(code + "\nnew D()")!).creationTops;
+    expect(tops.get("D")).toBe(268);
+  });
+});

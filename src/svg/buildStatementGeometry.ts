@@ -360,9 +360,12 @@ export function buildMessages(
         const from = new Anchor2(rawFromX, info.senderOccurrenceDepth);
         const to = new Anchor2(rawToX, info.targetOccurrenceDepth || 0);
         // A non-self return's comment takes its own row (#721). With it removed,
-        // a zero height marks the CSS margin collapse (16.5) from the rest (15.5).
+        // a zero height (4 for a self return) marks the CSS margin collapse
+        // (16.5) from the rest (15.5).
         const offset = info.isSelf ? 0 : noteHeight;
-        const collapsed = info.height - offset === 0;
+        const collapsed = info.isSelf
+          ? info.height - noteHeight === 4
+          : info.height - offset === 0;
         const y = top + (collapsed ? 16.5 : 15.5) + offset;
         out.returns.push(
           reply(

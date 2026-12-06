@@ -339,8 +339,13 @@ class Walk {
         // A comment above a non-self return takes a separate row (#721).
         const source =
           context.asyncMessage?.()?.From?.() || context.From?.() || _STARTER_;
+        const collapses = collapsesReturn(stat);
+        // A self return closing an occurrence collapses too (MessageLayer.scss);
+        // the HTML view places created participants without that collapse.
+        const selfCollapse = source === info.to && collapses ? 16 : 0;
+        this.legacyExcess -= selfCollapse;
         info.height =
-          note + (source === info.to ? 20 : collapsesReturn(stat) ? 0 : 16);
+          note + (source === info.to ? 20 - selfCollapse : collapses ? 0 : 16);
         const block = debts[depth];
         if (!info.isSelf && !(info.height > 0)) {
           // The first shifted sync return changes the gap from 15 to 16px.
