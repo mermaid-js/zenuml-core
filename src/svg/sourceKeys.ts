@@ -9,9 +9,18 @@ import type { DiagramGeometry } from "./buildGeometry";
 
 const keys = new WeakMap<object, string>();
 
+/**
+ * Only an SVG view that edits labels needs the keys; the library and CLI
+ * render path leaves them off and records nothing.
+ */
+let tracking = false;
+export const trackSourceKeys = (on: boolean) => {
+  tracking = on;
+};
+
 /** Records the statement key of a geometry object and returns the object. */
 export function tagSource<T extends object>(item: T, key: string): T {
-  if (key) keys.set(item, key);
+  if (tracking && key) keys.set(item, key);
   return item;
 }
 
@@ -67,12 +76,13 @@ const assignmentReturns = new WeakSet<object>();
 
 /** Marks the return an assignment draws, keyed by its statement. */
 export function tagAssignment<T extends object>(item: T, key: string): T {
-  assignmentReturns.add(item);
+  if (tracking) assignmentReturns.add(item);
   return tagSource(item, key);
 }
 
 /** Copies the key and assignment mark of `from` to its replacement. */
 export function retag<T extends object>(item: T, from: object): T {
+  if (!tracking) return item;
   if (assignmentReturns.has(from)) assignmentReturns.add(item);
   const key = keys.get(from);
   return key ? tagSource(item, key) : item;

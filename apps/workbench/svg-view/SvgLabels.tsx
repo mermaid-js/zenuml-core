@@ -10,13 +10,16 @@ import type { RootContextNode, StatNode } from "@/parser/AntlrTypes";
 import { statementScene } from "@/parser/statementScene";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { statementInfosOf } from "@/svg/walkStatements";
-import { labelTargets } from "@/svg/sourceKeys";
+import { labelTargets, trackSourceKeys } from "@/svg/sourceKeys";
 import { describeMessageEdit, type MessageEdit } from "@/utils/messageEdit";
 import {
   asyncMessageNormalizer,
   syncMessageNormalizer,
 } from "@/utils/messageNormalizers";
 import { identityKeysAtom } from "@/store/Store";
+
+// This view edits labels by statement key; the render path records them only now.
+trackSourceKeys(true);
 
 type Label = ReturnType<typeof mapLabels>[number];
 type Box = { left: number; top: number; width: number; height: number };

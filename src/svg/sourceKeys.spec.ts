@@ -1,8 +1,8 @@
-import { describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { RootContext } from "@/parser";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { renderToSvg } from "./renderToSvg";
-import { labelTargets, sourceKeyOf } from "./sourceKeys";
+import { labelTargets, sourceKeyOf, trackSourceKeys } from "./sourceKeys";
 import { CASES } from "../../scripts/oracle/svg-cases.mjs";
 
 const scene = (innerSvg: string) => {
@@ -27,7 +27,18 @@ function statements(code: string) {
   return out;
 }
 
+describe("SVG source keys off", () => {
+  // The library and CLI render path records nothing.
+  it("records no keys unless an SVG view asks for them", () => {
+    trackSourceKeys(false);
+    const { geometry } = renderToSvg("A B\nA->B: m\nB->A: r");
+    expect(sourceKeyOf(geometry!.messages[0])).toBeUndefined();
+  });
+});
+
 describe("SVG source keys", () => {
+  beforeAll(() => trackSourceKeys(true));
+  afterAll(() => trackSourceKeys(false));
   const code =
     "A B C\nA->B.m() {\n  B->C: hi\n  B.self()\n  r = new D()\n  return done\n}\nx = A->C.q()";
 
