@@ -144,13 +144,6 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
     ...g.participants
       .filter((p) => !created.has(p.name))
       .map(renderParticipant),
-    // A participant declared in a group and at top level is drawn again.
-    ...(g.repeated ?? []).flatMap((name) => [
-      ...g.lifelines
-        .filter((l) => l.participantName === name)
-        .map(renderLifeline),
-      ...g.participants.filter((p) => p.name === name).map(renderParticipant),
-    ]),
     ...g.occurrences.map(renderOccurrence),
     ...g.participants.filter((p) => created.has(p.name)).map(renderParticipant),
     ...g.messages.map(renderMessage),

@@ -1,6 +1,4 @@
 import { groupScenes } from "@/parser/groupScene";
-import { Participants } from "@/parser";
-import { isContext } from "@/parser/semantics";
 /**
  * Builds DiagramGeometry from parser output + positioning engine.
  * Pure function — no DOM, no React, no side effects.
@@ -215,20 +213,12 @@ export function buildGeometry(input: BuildGeometryInput) {
     );
   }
 
-  // The HTML view draws one participant per group member plus one per distinct
-  // top-level declaration, so a name in both places is drawn twice.
-  const groupScenesOfHead = groupScenes(rootContext?.head?.());
-  const declared = new Set(
-    (rootContext?.head?.()?.children ?? [])
-      .filter((node: unknown) => isContext(node, "ParticipantContext"))
-      .map((node: any) => Participants(node).First()?.name),
-  );
-  const repeated = groupScenesOfHead
-    .flatMap((group) => group.members.map((member) => member.name))
-    .filter((name) => declared.has(name));
-
   // One group per `group` block, named or not (as the HTML renderer draws them)
-  const groups = buildGroups(participants, diagramHeight, groupScenesOfHead);
+  const groups = buildGroups(
+    participants,
+    diagramHeight,
+    groupScenes(rootContext?.head?.()),
+  );
 
   return {
     width: diagramWidth,
@@ -247,7 +237,5 @@ export function buildGeometry(input: BuildGeometryInput) {
     returns,
     comments,
     groups,
-    // Kept out of the serialized geometry unless a name is repeated.
-    ...(repeated.length ? { repeated } : {}),
   };
 }
