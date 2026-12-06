@@ -27,13 +27,41 @@ export const headDeclarations = (root: any): { ctx: any; group?: any }[] => {
   ].sort((a, b) => a.ctx.start.start - b.ctx.start.start);
 };
 
-const participantContext = (root: any, name: string) =>
-  headDeclarations(root)
-    .map(({ ctx }) => ctx)
-    .find((node: any) => {
-      const identity = node?.name()?.getFormattedText();
-      return identity === name || identity === name.split(":")[1];
-    });
+/** Every header declaration of one participant, in source order. */
+const declarationsOf = (root: any, name: string) =>
+  headDeclarations(root).filter(({ ctx }) => {
+    const identity = ctx?.name()?.getFormattedText();
+    return identity === name || identity === name.split(":")[1];
+  });
+
+const declarationKeys = [
+  "type",
+  "stereotype",
+  "emoji",
+  "width",
+  "label",
+  "color",
+] as const;
+
+/**
+ * The declaration an edit of `keys` changes. The diagram takes each attribute
+ * from the first declaration that has it, so that one is edited. When no
+ * declaration has the attribute yet, it goes to the first top-level
+ * declaration (the only kind read before group members were), else to the
+ * first declaration.
+ */
+const targetOf = (
+  declarations: { ctx: any; group?: any }[],
+  keys: readonly (keyof ParticipantDeclaration)[],
+) => {
+  const holder = declarations.findIndex(({ ctx }) => {
+    const found = declaration(ctx);
+    return keys.some((key) => found?.[key]);
+  });
+  if (holder >= 0) return holder;
+  const topLevel = declarations.findIndex(({ group }) => !group);
+  return topLevel >= 0 ? topLevel : 0;
+};
 
 function declaration(ctx: any): ParticipantDeclaration | null {
   return ctx
@@ -51,10 +79,20 @@ function declaration(ctx: any): ParticipantDeclaration | null {
     : null;
 }
 
+/** A participant's declared attributes, each as the diagram shows it. */
 export const readParticipantDeclaration = (
   rootContext: any,
   participantName: string,
-) => declaration(participantContext(rootContext, participantName));
+): ParticipantDeclaration | null => {
+  const all = declarationsOf(rootContext, participantName).map(
+    ({ ctx }) => declaration(ctx)!,
+  );
+  if (!all.length) return null;
+  const read = { ...all[0] };
+  for (const key of declarationKeys)
+    read[key] = all.find((found) => found[key])?.[key] ?? read[key];
+  return read;
+};
 
 export const sameDeclaration = (
   before: Partial<ParticipantDeclaration>,
@@ -92,7 +130,12 @@ export const setParticipantStyleChecked = (
   participantName: string,
   updates: ParticipantUpdates,
 ): StyleResult => {
-  const ctx = participantContext(rootContext, participantName);
+  const declarations = declarationsOf(rootContext, participantName);
+  const index = targetOf(
+    declarations,
+    styleKeys.filter((key) => key in updates),
+  );
+  const ctx = declarations[index]?.ctx;
   const before = declaration(ctx);
   if (before) {
     const next = { ...before };
@@ -136,7 +179,7 @@ export const setParticipantStyleChecked = (
       (root) =>
         sameDeclaration(
           next,
-          readParticipantDeclaration(root, participantName),
+          declaration(declarationsOf(root, participantName)[index]?.ctx),
           true,
         ) || null,
     );

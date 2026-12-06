@@ -1,4 +1,4 @@
-import { lineBreaks, replaceDslRange, tokenRange } from "./dslEdits";
+import { replaceDslRange, tokenRange } from "./dslEdits";
 import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import { syncMessageNormalizer } from "./messageNormalizers";
 import { headDeclarations } from "./participantStyleTransform";
@@ -61,21 +61,23 @@ export const insertParticipantIntoDsl = ({
       label: label && label !== name ? printName(label) : undefined,
     });
   const head = rootContext?.head?.();
+  const br = lineBreakOf(code);
   if (head) {
     return editHead(code, head, headDeclarations(rootContext), current, {
       materialize: materializeExisting ? name : null,
       insert: materializeExisting ? null : { index: insertIndex, name },
       style,
       print,
+      br,
     });
   }
 
-  const lines = participants.map(print).join("\n");
+  const lines = participants.map(print).join(br);
   const block = rootContext?.block?.();
   const title = rootContext?.title?.();
   const offset = block?.start.start ?? (title ? tokenRange(title)[1] : 0);
-  const [before] = lineBreaks(code, offset, "");
-  return replaceDslRange(code, offset, offset, before + lines + "\n");
+  const before = offset > 0 && !/[\r\n]/.test(code[offset - 1]) ? br : "";
+  return replaceDslRange(code, offset, offset, before + lines + br);
 };
 
 type Model = Omit<ParticipantDeclaration, "width">;
@@ -85,31 +87,44 @@ const sameName = (ctx: any, name: string) => {
   return ctxName === name || ctxName === name.split(":")[1];
 };
 
+// The lexer ends a line at "\r\n", "\n" or a lone "\r".
+/** The document's first line break, used where no line has one to copy. */
+const lineBreakOf = (code: string) => /\r\n|\r|\n/.exec(code)?.[0] ?? "\n";
+/** Where the text of the line holding `pos` ends, before its line break. */
 const lineEnd = (code: string, pos: number) => {
-  const end = code.indexOf("\n", pos);
-  return end < 0 ? code.length : end;
+  const end = code.slice(pos).search(/[\r\n]/);
+  return end < 0 ? code.length : pos + end;
 };
+/** The line break that ends the line holding `pos`, or `fallback` at the end. */
+const breakAt = (code: string, pos: number, fallback: string) =>
+  /^(\r\n|\r|\n)/.exec(code.slice(lineEnd(code, pos)))?.[0] ?? fallback;
 const lineStart = (code: string, pos: number) =>
-  code.lastIndexOf("\n", pos - 1) + 1;
+  Math.max(code.lastIndexOf("\n", pos - 1), code.lastIndexOf("\r", pos - 1)) +
+  1;
 const blankBefore = (code: string, pos: number) =>
   /^[ \t]*$/.test(code.slice(lineStart(code, pos), pos));
 
 // On a new line when the rest of the line is blank or a comment, otherwise on
-// the same line after a space.
+// the same line after a space. A new line takes the line break of the line it
+// follows.
 const insertAfter = (
   code: string,
   pos: number,
   lines: string[],
+  br: string,
   indent = "",
-) =>
-  /^[ \t]*(\/\/.*)?$/.test(code.slice(pos, lineEnd(code, pos)))
+) => {
+  const end = lineEnd(code, pos);
+  const lineBreak = breakAt(code, pos, br);
+  return /^[ \t]*(\/\/.*)?$/.test(code.slice(pos, end))
     ? replaceDslRange(
         code,
-        lineEnd(code, pos),
-        lineEnd(code, pos),
-        lines.map((line) => `\n${indent}${line}`).join(""),
+        end,
+        end,
+        lines.map((line) => `${lineBreak}${indent}${line}`).join(""),
       )
     : replaceDslRange(code, pos, pos, ` ${lines.join(" ")}`);
+};
 
 /**
  * Writes the declarations the change needs into an existing header and keeps
@@ -128,6 +143,7 @@ function editHead(
     insert: { index: number; name: string } | null;
     style: Partial<Model>;
     print: (model: Model) => string;
+    br: string;
   },
 ) {
   const find = (name?: string) =>
@@ -167,9 +183,9 @@ function editHead(
             next,
             starter.start.start,
             starter.start.start,
-            `${appended.join("\n")}\n`,
+            `${appended.join(change.br)}${change.br}`,
           )
-        : insertAfter(next, after, appended);
+        : insertAfter(next, after, appended, change.br);
   }
   if (newcomer !== null) {
     const index = change.insert!.index;
@@ -182,18 +198,29 @@ function editHead(
         next,
         pos,
         pos,
-        blankBefore(code, pos) ? `${newcomer}\n${indent}` : `${newcomer} `,
+        blankBefore(code, pos)
+          ? `${newcomer}${breakAt(code, pos, change.br)}${indent}`
+          : `${newcomer} `,
       );
     } else if (left.group && left.group === right.group) {
       const pos = right.ctx.start.start;
       const indent = blankBefore(code, pos)
         ? code.slice(lineStart(code, pos), pos)
         : "";
-      next = insertAfter(next, left.ctx.stop.stop + 1, [newcomer], indent);
+      next = insertAfter(
+        next,
+        left.ctx.stop.stop + 1,
+        [newcomer],
+        change.br,
+        indent,
+      );
     } else {
-      next = insertAfter(next, (left.group ?? left.ctx).stop.stop + 1, [
-        newcomer,
-      ]);
+      next = insertAfter(
+        next,
+        (left.group ?? left.ctx).stop.stop + 1,
+        [newcomer],
+        change.br,
+      );
     }
   }
   return next;
