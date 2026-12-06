@@ -27,12 +27,21 @@ export const headDeclarations = (root: any): { ctx: any; group?: any }[] => {
   ].sort((a, b) => a.ctx.start.start - b.ctx.start.start);
 };
 
-/** Every header declaration of one participant, in source order. */
-const declarationsOf = (root: any, name: string) =>
-  headDeclarations(root).filter(({ ctx }) => {
+/**
+ * The header declarations of one participant that the diagram draws, in
+ * source order: each one inside a group, and the first at the top level.
+ * LifeLineLayer skips later top-level declarations of the same name.
+ */
+const declarationsOf = (root: any, name: string) => {
+  let topLevel = false;
+  return headDeclarations(root).filter(({ ctx, group }) => {
     const identity = ctx?.name()?.getFormattedText();
-    return identity === name || identity === name.split(":")[1];
+    if (identity !== name && identity !== name.split(":")[1]) return false;
+    if (group) return true;
+    if (topLevel) return false;
+    return (topLevel = true);
   });
+};
 
 const declarationKeys = [
   "type",
@@ -44,11 +53,10 @@ const declarationKeys = [
 ] as const;
 
 /**
- * The declaration an edit of `keys` changes. The diagram takes each attribute
- * from the first declaration that has it, so that one is edited. When no
- * declaration has the attribute yet, it goes to the first top-level
- * declaration (the only kind read before group members were), else to the
- * first declaration.
+ * The declaration an edit of `keys` changes: the first drawn declaration that
+ * has one of them, so the box that shows the attribute changes. When none has
+ * it yet, the first top-level declaration (the only kind read before group
+ * members were), else the first declaration.
  */
 const targetOf = (
   declarations: { ctx: any; group?: any }[],
@@ -79,7 +87,7 @@ function declaration(ctx: any): ParticipantDeclaration | null {
     : null;
 }
 
-/** A participant's declared attributes, each as the diagram shows it. */
+/** A participant's declared attributes, each from the first drawn declaration that has it. */
 export const readParticipantDeclaration = (
   rootContext: any,
   participantName: string,

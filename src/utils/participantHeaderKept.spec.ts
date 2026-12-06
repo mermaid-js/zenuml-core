@@ -130,9 +130,10 @@ describe("a participant declared inside a group", () => {
   });
 });
 
-// A participant can be declared more than once, for example inside a group and
-// again at the top level. The diagram takes each attribute from the first
-// declaration that has it, so an edit must change that declaration.
+// A participant can be declared inside a group and again at the top level.
+// The diagram draws a box for each, from its own declaration. An edit changes
+// the declaration that holds the attribute, so the box that shows it changes;
+// a new attribute goes on the top-level declaration, as before.
 describe("a participant declared both in a group and at the top level", () => {
   const style = (code: string, updates: Record<string, string | null>) =>
     setParticipantStyleChecked(code, RootContext(code), "A", updates);

@@ -114,9 +114,12 @@ export const ParticipantStylePanel = () => {
   const declaration = participantName
     ? readParticipantDeclaration(rootContext, participantName)
     : null;
-  const currentType = declaration?.type ?? ordered?.type ?? null;
+  // A declared participant shows its declaration only: the participant model
+  // also takes attributes from later top-level declarations, which the
+  // diagram does not draw.
+  const currentType = (declaration ? declaration.type : ordered?.type) ?? null;
   const currentColor =
-    (declaration?.color ?? ordered?.color)?.toLowerCase() ?? null;
+    (declaration ? declaration.color : ordered?.color)?.toLowerCase() ?? null;
   const currentStereotype = declaration?.stereotype ?? "";
 
   const currentLabel = declaration?.label ?? "";
