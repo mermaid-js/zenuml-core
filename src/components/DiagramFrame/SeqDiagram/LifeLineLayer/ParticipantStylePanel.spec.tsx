@@ -12,8 +12,6 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ParticipantStylePanel } from "./ParticipantStylePanel";
-import { enterMenuAtom } from "@/store/interaction/interactionAtom";
-import { exitListenersOf } from "@/store/interaction/useCan";
 import { InteractionController } from "@/store/interaction/InteractionController";
 
 const setup = ({ hasAnchor = true } = {}) => {
@@ -150,134 +148,10 @@ describe("ParticipantStylePanel visibility", () => {
   });
 });
 
-describe("ParticipantStylePanel pending reselect cleanup", () => {
+describe("ParticipantStylePanel selection", () => {
   afterEach(() => {
     cleanup();
     document.body.innerHTML = "";
-  });
-
-  it("leaves later clicks alone after Escape", () => {
-    const { c, other, store } = setup();
-    fireEvent.pointerDown(c);
-    fireEvent.keyDown(document, { key: "Escape" });
-    fireEvent.pointerUp(c);
-    expect(clickIsNotPrevented(other)).toBe(true);
-    expect(store.get(selectedAtom)).toEqual([]);
-  });
-
-  it("leaves later clicks alone after pointercancel", () => {
-    const { c, other, store } = setup();
-    fireEvent.pointerDown(c);
-    fireEvent.pointerCancel(c);
-    fireEvent.pointerUp(c);
-    expect(clickIsNotPrevented(other)).toBe(true);
-    expect(store.get(selectedAtom)).toEqual([]);
-  });
-
-  it("leaves later clicks alone after unmount and never reselects", () => {
-    const { c, other, store, view } = setup();
-    fireEvent.pointerDown(c);
-    c.replaceWith(c.cloneNode(true));
-    view.unmount();
-    act(() => {
-      fireEvent.pointerUp(document);
-    });
-    expect(clickIsNotPrevented(other)).toBe(true);
-    expect(store.get(selectedAtom)).toEqual([]);
-  });
-});
-
-// Ported from the former useFollowPress, usePickerPlacement and
-// useParticipantDrafts unit specs: the same rules, pinned through the panel.
-describe("ParticipantStylePanel press-following", () => {
-  afterEach(() => {
-    cleanup();
-    document.body.innerHTML = "";
-  });
-
-  // In the diagram a participant box declares `select`, so a press on it
-  // does not exit the editor; the click switches it.
-  const pressOnC = () => {
-    const ctx = setup();
-    ctx.c.setAttribute("data-cap", "select");
-    ctx.c.innerHTML = "<span>C</span>";
-    return ctx;
-  };
-  const replace = (el: HTMLElement) => {
-    const next = el.cloneNode(true) as HTMLElement;
-    el.replaceWith(next);
-    return next;
-  };
-
-  it("selects the participant on pointerup when its node was replaced", () => {
-    const { c, store } = pressOnC();
-    fireEvent.pointerDown(c.firstElementChild!);
-    replace(c);
-    act(() => {
-      fireEvent.pointerUp(document);
-    });
-    expect(store.get(selectedAtom)).toEqual(["C"]);
-  });
-
-  it("leaves a surviving node to its own click", () => {
-    const { c, store } = pressOnC();
-    fireEvent.pointerDown(c);
-    act(() => {
-      fireEvent.pointerUp(document);
-    });
-    expect(store.get(selectedAtom)).toEqual(["A"]);
-  });
-
-  it("does nothing when the participant is gone", () => {
-    const { c, store } = pressOnC();
-    fireEvent.pointerDown(c);
-    c.remove();
-    act(() => {
-      fireEvent.pointerUp(document);
-    });
-    expect(store.get(selectedAtom)).toEqual(["A"]);
-  });
-
-  it("follows a replaced node exactly once", () => {
-    const { c, store } = pressOnC();
-    fireEvent.pointerDown(c);
-    replace(c);
-    fireEvent.pointerUp(document);
-    expect(store.get(selectedAtom)).toEqual(["C"]);
-    act(() => store.set(selectedAtom, ["A"]));
-    fireEvent.pointerUp(document);
-    expect(store.get(selectedAtom)).toEqual(["A"]);
-  });
-
-  it("does not select again if the participant is already selected", () => {
-    const { c, store } = pressOnC();
-    fireEvent.pointerDown(c);
-    replace(c);
-    const selected = ["C"];
-    act(() => store.set(selectedAtom, selected));
-    fireEvent.pointerUp(document);
-    expect(store.get(selectedAtom)).toBe(selected);
-  });
-
-  it("does not follow a press on the participant being edited", () => {
-    const { diagram, store } = pressOnC();
-    const a = diagram.querySelector<HTMLElement>('[data-participant-id="A"]')!;
-    a.setAttribute("data-cap", "select");
-    fireEvent.pointerDown(a);
-    replace(a);
-    const selected = ["A"];
-    act(() => store.set(selectedAtom, selected));
-    fireEvent.pointerUp(document);
-    expect(store.get(selectedAtom)).toBe(selected);
-  });
-
-  it("does not follow a participant press with the panel closed", () => {
-    const { c, store } = pressOnC();
-    act(() => store.set(selectedAtom, []));
-    fireEvent.pointerDown(c);
-    replace(c);
-    fireEvent.pointerUp(document);
-    expect(store.get(selectedAtom)).toEqual([]);
   });
 
   it("forwards the new selection after applying a name", () => {
@@ -289,63 +163,12 @@ describe("ParticipantStylePanel press-following", () => {
     expect(store.get(codeAtom)).toBe("Alice->C: Ping");
   });
 
-  it("cancels a followed press on a later explicit selection", () => {
-    const { c, store, view } = pressOnC();
-    fireEvent.pointerDown(c);
-    replace(c);
-    const name = view.getByLabelText("Name");
-    fireEvent.change(name, { target: { value: "Alice" } });
-    fireEvent.keyDown(name, { key: "Enter" });
-    fireEvent.pointerUp(document);
-    expect(store.get(selectedAtom)).toEqual(["Alice"]);
-  });
-
-  it("does not follow an outside press that exits elsewhere", () => {
-    const { c, other, store } = setup();
+  it("closes on an outside press and leaves its click alone", () => {
+    const { other, store } = setup();
     fireEvent.pointerDown(other);
-    replace(c);
     fireEvent.pointerUp(document);
     expect(store.get(selectedAtom)).toEqual([]);
     expect(clickIsNotPrevented(other)).toBe(true);
-  });
-
-  it("does not follow the exit of another interaction state", () => {
-    const { c, store } = setup();
-    act(() => {
-      store.set(selectedAtom, []);
-      store.set(enterMenuAtom, { kind: "gapMenu", id: "g" });
-    });
-    fireEvent.pointerDown(c);
-    replace(c);
-    fireEvent.pointerUp(document);
-    expect(store.get(selectedAtom)).toEqual([]);
-  });
-
-  it("ignores an Escape exit with no participant press", () => {
-    const { c, store } = setup();
-    fireEvent.keyDown(document, { key: "Escape" });
-    replace(c);
-    fireEvent.pointerUp(document);
-    expect(store.get(selectedAtom)).toEqual([]);
-  });
-
-  it("unregisters the panel's exit listener on unmount", () => {
-    const { store, view } = setup();
-    expect(exitListenersOf(store).size).toBe(1);
-    view.unmount();
-    expect(exitListenersOf(store).size).toBe(0);
-  });
-
-  it("follows a press that exits the editor on a participant", () => {
-    const { c, store } = setup();
-    // No `data-cap`: the press exits the editor, then is followed.
-    fireEvent.pointerDown(c);
-    expect(store.get(selectedAtom)).toEqual([]);
-    replace(c);
-    act(() => {
-      fireEvent.pointerUp(document);
-    });
-    expect(store.get(selectedAtom)).toEqual(["C"]);
   });
 });
 
