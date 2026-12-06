@@ -19,7 +19,6 @@ import { renameParticipantInDsl } from "@/utils/participantRenameTransform";
 import { RootContext } from "@/parser";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
 import { cn } from "@/utils";
-import { usePopoverPresence } from "@/components/common/usePopoverPresence";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   useCallback,
@@ -94,19 +93,10 @@ export const ParticipantStylePanel = () => {
   const openFor =
     surface?.kind === "participantEditor" ? surface.participant : null;
   const isOpen = openFor !== null;
-  // P2: the editor stays mounted for its 120 ms exit animation.
-  const presence = usePopoverPresence(isOpen);
   // The selected participant's box, in viewport coordinates.
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const liveParticipantName = selected[0] ?? null;
-  const lastParticipantName = useRef<string | null>(null);
-  if (liveParticipantName) lastParticipantName.current = liveParticipantName;
-  // During the exit animation the selection may already be gone; the last
-  // name keeps every piece where it was.
-  const participantName =
-    liveParticipantName ??
-    (presence.mounted ? lastParticipantName.current : null);
+  const participantName = selected[0] ?? null;
 
   const ordered = participantName
     ? OrderedParticipants(rootContext).find((p) => p.name === participantName)
@@ -165,17 +155,13 @@ export const ParticipantStylePanel = () => {
         const { top, left, right, bottom } = el.getBoundingClientRect();
         setAnchor({ top, left, right, bottom });
       }
-    } else if (!presence.mounted) {
+    } else {
       setAnchor(null);
     }
     // `code` re-anchors the editor after an edit moves the participant box;
-    // `selected` after a reselect of the same name. The anchor outlives the
-    // open state by one exit animation.
-  }, [openFor, selected, diagramElement, code, presence.mounted]);
+    // `selected` after a reselect of the same name.
+  }, [openFor, selected, diagramElement, code]);
 
-  const typePresence = usePopoverPresence(openPicker === "type");
-  const colorPresence = usePopoverPresence(openPicker === "color");
-  const pickerMounted = typePresence.mounted || colorPresence.mounted;
   const [pickerPos, setPickerPos] = useState<{
     top: number;
     left: number;
@@ -185,12 +171,10 @@ export const ParticipantStylePanel = () => {
 
   // Pickers open below their slot.
   useLayoutEffect(() => {
-    if (!anchor || (!openPicker && !pickerMounted)) {
+    if (!anchor || !openPicker) {
       setPickerPos(null);
       return;
     }
-    // A closing picker keeps its last position for the exit frame.
-    if (!openPicker) return;
     setPickerPos({
       top: anchor.top + PICKER_TOP,
       left:
@@ -198,7 +182,7 @@ export const ParticipantStylePanel = () => {
           ? anchor.right - TYPE_PICKER_WIDTH
           : anchor.right + COLOR_PICKER_LEFT,
     });
-  }, [anchor, openPicker, pickerMounted]);
+  }, [anchor, openPicker]);
 
   // A newly opened picker takes focus: its first pressed item, else its
   // first control.
@@ -343,7 +327,7 @@ export const ParticipantStylePanel = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  if (!presence.mounted || !participantName || !anchor) {
+  if (!isOpen || !participantName || !anchor) {
     return null;
   }
 
@@ -497,7 +481,6 @@ export const ParticipantStylePanel = () => {
       value: currentType,
       label: typeName ? `Set icon (${typeName})` : "Set icon",
       clear: "Remove type",
-      presence: typePresence,
       style: {
         left: anchor.left + ICON_SLOT.dx,
         top: anchor.top + ICON_SLOT.dy,
@@ -520,7 +503,6 @@ export const ParticipantStylePanel = () => {
       value: currentColor,
       label: `Set color (${colorName ?? "none"})`,
       clear: "Remove colour",
-      presence: colorPresence,
       // The clear half grows into the participant, not away from it.
       style: {
         left: anchor.right + COLOR_SLOT.dx + COLOR_SLOT.size,
@@ -552,7 +534,6 @@ export const ParticipantStylePanel = () => {
           aria-label={`Edit participant ${participantName}`}
           className={cn(
             "participant-style-panel group fixed inset-0 pointer-events-none text-gray-700",
-            presence.state === "exit" && "[&_*]:!pointer-events-none",
             themeClasses,
           )}
           style={{ zIndex: 50 }}
@@ -571,10 +552,7 @@ export const ParticipantStylePanel = () => {
           <div
             aria-hidden="true"
             data-testid="participant-editor-mask"
-            className={cn(
-              "absolute inset-0 pointer-events-none bg-slate-900/[0.32]",
-              presence.state === "exit" && "zu-fade-exit",
-            )}
+            className="absolute inset-0 pointer-events-none bg-slate-900/[0.32]"
           />
           {showStereotypeInput ? (
             <div
@@ -629,71 +607,63 @@ export const ParticipantStylePanel = () => {
             </button>
           )}
 
-          {slots.map(
-            ({ picker, kind, value, label, clear, presence, style, glyph }) => {
-              const select = (value: string | null) =>
-                pick(picker, { [picker]: value });
-              const onClose = () => closePicker(picker);
-              return (
-                <div
-                  key={picker}
-                  data-editor-slot={picker}
-                  onKeyDown={(e) => {
-                    // Escape in a slot or its picker closes only the picker (D11).
-                    if (e.key === "Escape" && openPicker) {
-                      e.stopPropagation();
-                      closePicker(openPicker);
-                    }
-                  }}
+          {slots.map(({ picker, kind, value, label, clear, style, glyph }) => {
+            const select = (value: string | null) =>
+              pick(picker, { [picker]: value });
+            const onClose = () => closePicker(picker);
+            return (
+              <div
+                key={picker}
+                data-editor-slot={picker}
+                onKeyDown={(e) => {
+                  // Escape in a slot or its picker closes only the picker (D11).
+                  if (e.key === "Escape" && openPicker) {
+                    e.stopPropagation();
+                    closePicker(openPicker);
+                  }
+                }}
+              >
+                <SplitSlot
+                  kind={kind}
+                  filled={!!value}
+                  label={label}
+                  clearLabel={clear}
+                  expanded={openPicker === picker}
+                  onOpen={() =>
+                    setOpenPicker((open) => (open === picker ? null : picker))
+                  }
+                  onClear={() => select(null)}
+                  className="absolute pointer-events-auto"
+                  style={style}
                 >
-                  <SplitSlot
-                    kind={kind}
-                    filled={!!value}
-                    label={label}
-                    clearLabel={clear}
-                    expanded={openPicker === picker}
-                    onOpen={() =>
-                      setOpenPicker((open) => (open === picker ? null : picker))
-                    }
-                    onClear={() => select(null)}
-                    className="absolute pointer-events-auto"
-                    style={style}
+                  {glyph}
+                </SplitSlot>
+                {openPicker === picker && pickerPos && (
+                  <div
+                    ref={pickerRef}
+                    className="absolute z-10 pointer-events-auto zu-pop-enter"
+                    style={pickerPos}
                   >
-                    {glyph}
-                  </SplitSlot>
-                  {presence.mounted && pickerPos && (
-                    <div
-                      ref={(el) => {
-                        pickerRef.current = el;
-                        presence.ref(el);
-                      }}
-                      className={cn(
-                        "absolute z-10 pointer-events-auto",
-                        presence.className,
-                      )}
-                      style={pickerPos}
-                    >
-                      {picker === "type" ? (
-                        <TypePicker
-                          participantName={participantName}
-                          currentType={currentType}
-                          onPick={select}
-                          onClose={onClose}
-                        />
-                      ) : (
-                        <ColorPicker
-                          participantName={participantName}
-                          currentColor={currentColor}
-                          onPick={select}
-                          onClose={onClose}
-                        />
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            },
-          )}
+                    {picker === "type" ? (
+                      <TypePicker
+                        participantName={participantName}
+                        currentType={currentType}
+                        onPick={select}
+                        onClose={onClose}
+                      />
+                    ) : (
+                      <ColorPicker
+                        participantName={participantName}
+                        currentColor={currentColor}
+                        onPick={select}
+                        onClose={onClose}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
 
           {/* Hidden while a picker is open: the picker covers this spot. */}
           {!openPicker && (
@@ -708,15 +678,9 @@ export const ParticipantStylePanel = () => {
               }}
             >
               <div
-                ref={(el) => {
-                  attachNameRow(el);
-                  presence.ref(el);
-                }}
+                ref={attachNameRow}
                 data-testid="participant-name-row"
-                className={cn(
-                  "pointer-events-auto h-8 box-border flex items-center gap-1.5 px-1 bg-white rounded-zu-lg shadow-zu-pop-ring",
-                  presence.className,
-                )}
+                className="pointer-events-auto h-8 box-border flex items-center gap-1.5 px-1 bg-white rounded-zu-lg shadow-zu-pop-ring zu-pop-enter"
               >
                 <label htmlFor="zenuml-participant-name" className="sr-only">
                   Name

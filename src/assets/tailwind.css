@@ -78,10 +78,9 @@
   }
 }
 
-/* P2: popover enter / exit. Transform and opacity only, so the diagram canvas
-   never repaints for chrome motion. Enter 200 ms (--zu-dur-base), exit 120 ms
-   (--zu-dur-snap), both on --zu-ease-out; the exit is driven by
-   usePopoverPresence, which unmounts the popover when the animation ends. */
+/* P2: popover enter. Transform and opacity only, so the diagram canvas never
+   repaints for chrome motion. Enter 200 ms (--zu-dur-base) on --zu-ease-out.
+   A closing popover unmounts at once, with no exit animation. */
 @keyframes zu-pop-in {
   from {
     opacity: 0;
@@ -90,17 +89,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes zu-pop-out {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.96) translateY(4px);
   }
 }
 
@@ -118,21 +106,9 @@
   transform-origin: 50% 0;
 }
 
-.zenuml .zu-pop-exit {
-  animation: zu-pop-out var(--zu-dur-snap) var(--zu-ease-out) both;
-  transform-origin: 50% 0;
-  pointer-events: none;
-}
-
 /* For roots that already carry a transform (translate utilities): fade only. */
 .zenuml .zu-fade-enter {
   animation: zu-fade-in var(--zu-dur-base) var(--zu-ease-out) both;
-}
-
-.zenuml .zu-fade-exit {
-  opacity: 0;
-  transition: opacity var(--zu-dur-snap) var(--zu-ease-out);
-  pointer-events: none;
 }
 
 /* Press squish (P4). A pressed control scales to --zu-press-scale in 60 ms and
@@ -198,8 +174,7 @@
   transform: translate(var(--tw-translate-x, 0px), var(--tw-translate-y, 0px));
 }
 
-/* Every duration collapses to 0 under reduced motion; usePopoverPresence then
-   unmounts without an exit frame. A host can force the same with
+/* Every duration collapses to 0 under reduced motion. A host can force the same with
    data-reduce-motion="true" on an ancestor of the diagram (P3). The popovers
    render in their own .zenuml portal roots, so the attribute on the diagram
    root alone reaches only the controls inside the diagram. */

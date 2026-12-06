@@ -2,8 +2,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { clickMessageArrow } from "./clickMessageArrow";
 
 // P2 of ADR 0003: every popover root enters with `zu-pop-in` (200 ms,
-// --zu-dur-base) and leaves with `zu-pop-out` (120 ms, --zu-dur-snap). Under
-// reduced motion both durations are 0 and the root unmounts at once.
+// --zu-dur-base). A closing popover has no exit animation: it leaves the DOM
+// in the same tick as the close. Under reduced motion the enter duration is 0.
 
 type Animation = { name: string; duration: number | string | undefined };
 
@@ -52,7 +52,7 @@ const surfaces: Array<{
 
 test.describe("popover motion (P2)", () => {
   for (const surface of surfaces) {
-    test(`${surface.name} enters with zu-pop-in and exits with zu-pop-out`, async ({
+    test(`${surface.name} enters with zu-pop-in and unmounts at once on close`, async ({
       page,
     }) => {
       const root = await surface.open(page);
@@ -62,26 +62,20 @@ test.describe("popover motion (P2)", () => {
       expect(entering.map((a) => a.name)).toContain("zu-pop-in");
       expect(entering.find((a) => a.name === "zu-pop-in")?.duration).toBe(200);
 
-      // Capture the element, press Escape, and read it in the same tick: the
-      // exit class and animation must be on the still-attached node.
+      // Capture the element, press Escape, and read it right away: the node
+      // is already detached, with no exit frame left on screen.
       const handle = await root.elementHandle();
       expect(handle).toBeTruthy();
       await page.keyboard.press("Escape");
-      const exiting = await handle!.evaluate((el) => ({
-        connected: el.isConnected,
-        exit: el.classList.contains("zu-pop-exit"),
-        animations: el.getAnimations().map((a) => ({
-          name: (a as CSSAnimation).animationName,
-          duration: a.effect?.getTiming().duration,
-        })),
-      }));
-      expect(exiting.connected).toBe(true);
-      expect(exiting.exit).toBe(true);
-      expect(exiting.animations.map((a) => a.name)).toContain("zu-pop-out");
-      expect(
-        exiting.animations.find((a) => a.name === "zu-pop-out")?.duration,
-      ).toBe(120);
+      expect(await handle!.evaluate((el) => el.isConnected)).toBe(false);
       await expect(root).toHaveCount(0);
+
+      // Reopening plays the enter animation again from the start.
+      const again = await surface.open(page);
+      await expect(again).toHaveClass(/zu-pop-enter/);
+      expect((await animationsOf(again)).map((a) => a.name)).toContain(
+        "zu-pop-in",
+      );
     });
 
     test(`${surface.name} has no motion and unmounts at once under reduced motion`, async ({
@@ -128,7 +122,7 @@ test.describe("popover motion (P2)", () => {
     });
   }
 
-  test("type and colour pickers enter and exit inside the participant panel", async ({
+  test("type and colour pickers enter and close at once inside the participant panel", async ({
     page,
   }) => {
     await openParticipantPanel(page);
@@ -140,12 +134,12 @@ test.describe("popover motion (P2)", () => {
     await expect(wrapper).toHaveClass(/zu-pop-enter/);
     const handle = await wrapper.elementHandle();
     await page.keyboard.press("Escape");
-    expect(
-      await handle!.evaluate(
-        (el) => el.isConnected && el.classList.contains("zu-pop-exit"),
-      ),
-    ).toBe(true);
+    expect(await handle!.evaluate((el) => el.isConnected)).toBe(false);
     await expect(picker).toHaveCount(0);
+    // Focus returns to the slot that opened the picker.
+    await expect(
+      panel.getByRole("button", { name: /^Set color/ }),
+    ).toBeFocused();
     // The panel itself is still open after closing a picker.
     await expect(panel).toBeVisible();
   });
