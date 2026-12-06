@@ -16,35 +16,47 @@ import {
   timeoutAnswer,
 } from "./trial-flow";
 import { Recorder, armOrder } from "./trial";
+import { uniformBelow, type FillRandom } from "./uniform";
 
-// A tiny seeded generator, so a distribution test is repeatable.
-const lcg = (seed: number) => () => {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  return seed / 2 ** 32;
-};
+// A tiny seeded generator of 32-bit words, so a distribution test is
+// repeatable.
+const lcgFill =
+  (seed: number): FillRandom =>
+  (words) => {
+    for (let i = 0; i < words.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      words[i] = seed;
+    }
+    return words;
+  };
 
 describe("drawArmOrder", () => {
-  it("maps the random number to one of the three Latin-square rows", () => {
+  it("maps the drawn index to one of the three Latin-square rows", () => {
     expect(drawArmOrder(() => 0)).toEqual(["A", "B", "C"]);
-    expect(drawArmOrder(() => 0.3333)).toEqual(["A", "B", "C"]);
-    expect(drawArmOrder(() => 0.3334)).toEqual(["B", "C", "A"]);
-    expect(drawArmOrder(() => 0.6666)).toEqual(["B", "C", "A"]);
-    expect(drawArmOrder(() => 0.6667)).toEqual(["C", "A", "B"]);
-    expect(drawArmOrder(() => 0.999999)).toEqual(["C", "A", "B"]);
+    expect(drawArmOrder(() => 1)).toEqual(["B", "C", "A"]);
+    expect(drawArmOrder(() => 2)).toEqual(["C", "A", "B"]);
+  });
+
+  it("asks for an index below 3", () => {
+    const asked: number[] = [];
+    drawArmOrder((n) => (asked.push(n), 0));
+    expect(asked).toEqual([3]);
   });
 
   it("only ever returns a row of armOrder", () => {
     const rows = [1, 2, 3].map((n) => armOrder(n).join(""));
-    const random = lcg(7);
+    const fill = lcgFill(7);
     for (let i = 0; i < 200; i++)
-      expect(rows).toContain(orderCode(drawArmOrder(random)));
+      expect(rows).toContain(
+        orderCode(drawArmOrder((n) => uniformBelow(n, fill))),
+      );
   });
 
   it("draws the three rows about equally often", () => {
-    const random = lcg(42);
+    const fill = lcgFill(42);
     const counts: Record<string, number> = {};
     for (let i = 0; i < 3000; i++) {
-      const code = orderCode(drawArmOrder(random));
+      const code = orderCode(drawArmOrder((n) => uniformBelow(n, fill)));
       counts[code] = (counts[code] ?? 0) + 1;
     }
     expect(Object.keys(counts).sort()).toEqual(["ABC", "BCA", "CAB"]);

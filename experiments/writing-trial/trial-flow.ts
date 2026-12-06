@@ -5,18 +5,21 @@
  * is in `trial-page.ts`.
  */
 import { armOrder, type Arm } from "./trial";
+import { uniformBelow } from "./uniform";
 
 export type Device = "desktop" | "touch";
 
-const cryptoRandom = () =>
-  crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+/** The three rows of the Latin square. */
+const ARM_ORDERS: readonly Arm[][] = [armOrder(1), armOrder(2), armOrder(3)];
 
 /**
  * One row of the Latin square, drawn uniformly. The collector keeps no
  * counter, so each session draws its own order (ADR 0009, "Sample").
+ * `below(n)` returns a uniform integer in `[0, n)`.
  */
-export const drawArmOrder = (random: () => number = cryptoRandom): Arm[] =>
-  armOrder(1 + Math.floor(random() * 3));
+export const drawArmOrder = (
+  below: (n: number) => number = uniformBelow,
+): Arm[] => ARM_ORDERS[below(ARM_ORDERS.length)];
 
 /** "BCA": the order as the collector's `order` field. */
 export const orderCode = (order: Arm[]): string => order.join("");
