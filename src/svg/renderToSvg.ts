@@ -37,8 +37,6 @@ export interface RenderOptions {
   backingColor?: string;
   /** Show sequence references and their badges; defaults to true. */
   enableNumbering?: boolean;
-  /** Optional emoji shortcode-to-Unicode cache (for future use by Task 8) */
-  emojiCache?: Map<string, string>;
 }
 
 export interface RenderResult {
@@ -50,7 +48,7 @@ export interface RenderResult {
   width: number;
   height: number;
   viewBox: string;
-  /** The geometry IR used to produce this SVG (undefined for empty input) */
+  /** @internal The geometry IR behind this SVG (undefined for empty input) */
   geometry?: DiagramGeometry;
 }
 

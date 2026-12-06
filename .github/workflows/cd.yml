@@ -56,6 +56,9 @@ jobs:
         # files and always exits 0. `-b` builds tsconfig.app.json (src) and
         # tsconfig.node.json (vite.config.ts), which is the real check.
         run: bun run typecheck
+      - name: Public API
+        # Declarations built from source must match api/*.d.ts.
+        run: bun run check:api
       # The browser depends on the Playwright version only. Keyed on bun.lock,
       # any dependency change missed the cache in every job that needs a
       # browser (runs 45325437572 and 45322747638, 2026-11-24: 30 to 59 s of

@@ -18,11 +18,8 @@ import {
   keepBlocksWithOwners,
 } from "./BlockOwnership";
 
-export interface ErrorDetail {
-  line: number;
-  column: number;
-  msg: string;
-}
+import type { ErrorDetail, ParseResult } from "./ParseResult";
+export type { ErrorDetail, ParseResult };
 
 // ANTLR-generated parser internals (`_interp`, `_errHandler`, `parser`) are not
 // declared by the JS-inferred types, so they are accessed through `any`.
@@ -272,11 +269,7 @@ function rootContext(code: string): Root {
  *
  * @param code ZenUML DSL source
  */
-export function parse(code: string): {
-  rootContext: Root;
-  pass: boolean;
-  errorDetails: ErrorDetail[];
-} {
+export function parse(code: string): ParseResult & { rootContext: Root } {
   const lexerListener = new CollectingErrorListener();
   const chars = new antlr4.InputStream(code);
   const lexer = new HeaderRecoveringLexer(chars);
@@ -298,10 +291,7 @@ export function parse(code: string): {
  *
  * @param code ZenUML DSL source
  */
-export function validate(code: string): {
-  pass: boolean;
-  errorDetails: ErrorDetail[];
-} {
+export function validate(code: string): ParseResult {
   const { pass, errorDetails } = parse(code);
   return { pass, errorDetails };
 }

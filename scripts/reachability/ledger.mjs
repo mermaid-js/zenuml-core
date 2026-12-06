@@ -125,13 +125,6 @@ for (const [file, generated, via] of [
   if (!consumers?.size) throw new Error("Generated consumer not found: " + generated);
   for (const artifact of consumers) record(file, artifact, `generator: ${via} → ${generated} (release uses checked-in output)`);
 }
-for (const [file, artifact, proof] of [
-  ["types/index.d.ts", "npm-main", "package exports . import/require types"],
-  ["types/parser/index.d.ts", "parser", "package exports ./parser import/require types"],
-]) {
-  if (!packed.has(file)) throw new Error("Missing package declaration: " + file);
-  record(file, artifact, "npm pack + " + proof);
-}
 if (!packed.has("dist/fonts/IBMPlexSans-Regular-Latin1.woff2")) throw new Error("Missing package font");
 record("src/svg/fonts/packageFontFiles.ts", "npm-fonts", "vite.config.lib.ts packageFonts closeBundle → packed dist/fonts/*");
 record("src/svg/fonts/ibmPlexSans.ts", "npm-fonts", "packageFontFiles.ts decodes base64 → packed dist/fonts/IBMPlexSans-Regular-Latin1.woff2");

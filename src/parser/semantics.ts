@@ -51,7 +51,7 @@ type Lifted<K extends ContextName> = Omit<Base, keyof TreeLinks> & {
     ? TokenAccessor<Raw<K>[M]>
     : Accessor<Raw<K>[M], RuleOf<M>>;
 };
-interface TreeLinks {
+export interface TreeLinks {
   parentCtx: RuleContext | null;
   children:
     | (RuleContext | InstanceType<typeof antlr4.tree.TerminalNode>)[]

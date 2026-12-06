@@ -62,7 +62,9 @@ interface DocumentSymbol {
 
 function analyse(doc: TextDocument) {
   const text = doc.getText();
-  const { rootContext, errorDetails } = parse(text);
+  const { rootContext, errorDetails } = parse(text) as ReturnType<
+    typeof parse
+  > & { rootContext: Ctx };
   const positionAt = (offset: number) => {
     const { character, line } = doc.positionAt(offset);
     return { character, line };

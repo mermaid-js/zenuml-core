@@ -208,8 +208,6 @@ async function main() {
       try {
         result[key] = await capture(browser, listener.origin);
         result[key].siteCss = siteCss(site);
-        result[key].types = Object.fromEntries(["types/index.d.ts", "types/parser/index.d.ts"].map(file =>
-          [file, hash(fs.readFileSync(path.join(root, file)))]));
       } finally {
         listener.close();
       }
@@ -217,7 +215,7 @@ async function main() {
     const differences = Object.keys(result.candidate).filter(key =>
       JSON.stringify(result.candidate[key]) !== JSON.stringify(result.baseline[key]));
     save("site", { differences, result });
-    assert.deepEqual(differences, [], "Deployed page, CSS, or declaration differs from the baseline");
+    assert.deepEqual(differences, [], "Deployed page or CSS differs from the baseline");
   } finally {
     await browser.close();
   }
