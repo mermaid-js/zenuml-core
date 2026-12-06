@@ -276,12 +276,14 @@ export const ParticipantStylePanel = () => {
         const missed = !(
           up.target instanceof Node && node?.contains(up.target)
         );
+        // A kept node may carry a new name by now (a rename during the press).
+        const name = node?.getAttribute("data-participant-id");
         if (
-          node &&
-          selected[0] !== id &&
+          name &&
+          selected[0] !== name &&
           (!pressed.isConnected || (missed && moved))
         )
-          setSelected([id]);
+          setSelected([name]);
       };
       document.addEventListener("pointerup", onUp, options);
       document.addEventListener("pointercancel", () => done.abort(), options);
