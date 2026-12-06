@@ -16,11 +16,60 @@ export type StyleResult = { code: string } | { error: string };
 type DeclarationDraft = Omit<ParticipantDeclaration, keyof ParticipantUpdates> &
   ParticipantUpdates;
 
-const participantContext = (root: any, name: string) =>
-  (root?.head?.()?.participant?.() ?? []).find((node: any) => {
-    const identity = node?.name()?.getFormattedText();
-    return identity === name || identity === name.split(":")[1];
+/** Header declarations in source order, each with its group (if any). */
+export const headDeclarations = (root: any): { ctx: any; group?: any }[] => {
+  const head = root?.head?.();
+  return [
+    ...(head?.participant?.() ?? []).map((ctx: any) => ({ ctx })),
+    ...(head?.group?.() ?? []).flatMap((group: any) =>
+      (group.participant?.() ?? []).map((ctx: any) => ({ ctx, group })),
+    ),
+  ].sort((a, b) => a.ctx.start.start - b.ctx.start.start);
+};
+
+/**
+ * The header declarations of one participant that the diagram draws, in
+ * source order: each one inside a group, and the first at the top level.
+ * LifeLineLayer skips later top-level declarations of the same name.
+ */
+const declarationsOf = (root: any, name: string) => {
+  let topLevel = false;
+  return headDeclarations(root).filter(({ ctx, group }) => {
+    const identity = ctx?.name()?.getFormattedText();
+    if (identity !== name && identity !== name.split(":")[1]) return false;
+    if (group) return true;
+    if (topLevel) return false;
+    return (topLevel = true);
   });
+};
+
+const declarationKeys = [
+  "type",
+  "stereotype",
+  "emoji",
+  "width",
+  "label",
+  "color",
+] as const;
+
+/**
+ * The declaration an edit of `keys` changes: the first drawn declaration that
+ * has one of them, so the box that shows the attribute changes. When none has
+ * it yet, the first top-level declaration (the only kind read before group
+ * members were), else the first declaration.
+ */
+const targetOf = (
+  declarations: { ctx: any; group?: any }[],
+  keys: readonly (keyof ParticipantDeclaration)[],
+) => {
+  const holder = declarations.findIndex(({ ctx }) => {
+    const found = declaration(ctx);
+    return keys.some((key) => found?.[key]);
+  });
+  if (holder >= 0) return holder;
+  const topLevel = declarations.findIndex(({ group }) => !group);
+  return topLevel >= 0 ? topLevel : 0;
+};
 
 function declaration(ctx: any): ParticipantDeclaration | null {
   return ctx
@@ -38,10 +87,20 @@ function declaration(ctx: any): ParticipantDeclaration | null {
     : null;
 }
 
+/** A participant's declared attributes, each from the first drawn declaration that has it. */
 export const readParticipantDeclaration = (
   rootContext: any,
   participantName: string,
-) => declaration(participantContext(rootContext, participantName));
+): ParticipantDeclaration | null => {
+  const all = declarationsOf(rootContext, participantName).map(
+    ({ ctx }) => declaration(ctx)!,
+  );
+  if (!all.length) return null;
+  const read = { ...all[0] };
+  for (const key of declarationKeys)
+    read[key] = all.find((found) => found[key])?.[key] ?? read[key];
+  return read;
+};
 
 export const sameDeclaration = (
   before: Partial<ParticipantDeclaration>,
@@ -79,7 +138,12 @@ export const setParticipantStyleChecked = (
   participantName: string,
   updates: ParticipantUpdates,
 ): StyleResult => {
-  const ctx = participantContext(rootContext, participantName);
+  const declarations = declarationsOf(rootContext, participantName);
+  const index = targetOf(
+    declarations,
+    styleKeys.filter((key) => key in updates),
+  );
+  const ctx = declarations[index]?.ctx;
   const before = declaration(ctx);
   if (before) {
     const next = { ...before };
@@ -123,7 +187,7 @@ export const setParticipantStyleChecked = (
       (root) =>
         sameDeclaration(
           next,
-          readParticipantDeclaration(root, participantName),
+          declaration(declarationsOf(root, participantName)[index]?.ctx),
           true,
         ) || null,
     );
