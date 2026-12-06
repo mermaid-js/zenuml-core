@@ -28,10 +28,7 @@ import {
   useState,
 } from "react";
 import { FloatingPortal } from "@floating-ui/react";
-import {
-  useActiveSurface,
-  useInteractionExit,
-} from "@/store/interaction/useCan";
+import { useActiveSurface } from "@/store/interaction/useCan";
 import { ARCHETYPES, PRESET_COLORS } from "./participantEditor/palette";
 import { SplitSlot } from "./participantEditor/SplitSlot";
 import { ColorPicker } from "./participantEditor/ColorPicker";
@@ -81,7 +78,7 @@ export const ParticipantStylePanel = () => {
   const commitCode = useCommitCode();
   const rootContext = useAtomValue(rootContextAtom);
   const participants = useAtomValue(insertableParticipantsAtom);
-  const [selected, setSelectedRaw] = useAtom(selectedAtom);
+  const [selected, setSelected] = useAtom(selectedAtom);
   const diagramElement = useAtomValue(diagramElementAtom);
   const themeClasses = Array.from(diagramElement?.classList ?? [])
     .filter((name) => name.startsWith("theme-"))
@@ -245,92 +242,55 @@ export const ParticipantStylePanel = () => {
     return () => observer.disconnect();
   }, [nameRowEl]);
 
-  // Outside click on a participant: the panel may re-render the diagram and
-  // detach the clicked node before its click event fires, so the reselection
-  // is deferred to pointerup and cancelled by any later interaction.
-  const pending = useRef<AbortController | null>(null);
-  const latest = useRef({ selected, diagramElement, participantName });
-  latest.current = { selected, diagramElement, participantName };
-  const cancelPending = () => {
-    pending.current?.abort();
-    pending.current = null;
-  };
-  const setSelected = (next: string[]) => {
-    cancelPending();
-    setSelectedRaw(next);
-  };
-  useEffect(() => () => pending.current?.abort(), []);
-
-  // A press on a participant box can commit a focused draft (the focus
-  // change blurs the field), and the commit can re-render the diagram and
-  // replace the node under the pointer, which drops the click that would
-  // select it. Follow that one press to its end and select the participant
-  // on pointerup when its node was replaced; a node that survived gets its
-  // own click, and selecting here too would toggle it back off.
-  const followPress = (target: Element | null, hit: string) => {
-    cancelPending();
-    const controller = new AbortController();
-    pending.current = controller;
-    const options = { capture: true, signal: controller.signal };
-    document.addEventListener(
-      "pointerup",
-      () => {
-        if (controller.signal.aborted) return;
-        cancelPending();
-        const { selected, diagramElement } = latest.current;
-        if (
-          selected[0] !== hit &&
-          !target?.isConnected &&
-          diagramElement?.querySelector(`[data-participant-id="${hit}"]`)
-        ) {
-          setSelectedRaw([hit]);
-        }
-      },
-      options,
-    );
-    document.addEventListener("pointercancel", cancelPending, options);
-    document.addEventListener(
-      "keydown",
-      (event) => {
-        if (event.key === "Escape") cancelPending();
-      },
-      options,
-    );
-  };
-  const participantOf = (target: Element | null) =>
-    target
-      ?.closest?.("[data-participant-id]")
-      ?.getAttribute("data-participant-id") ?? null;
-
-  // Click-away and Escape are the interaction state's (ADR 0002, P3): it
-  // blurs a focused draft here first, so the draft commits for the
-  // participant it belongs to, then clears the selection. A draft that fails
-  // validation is discarded: closing the panel resets every draft and error
-  // from the committed declaration.
-  useInteractionExit((state, cause) => {
-    if (state.kind !== "participantEditor" || cause.type !== "press") return;
-    cancelPending();
-    const hit = participantOf(cause.target);
-    if (hit) followPress(cause.target, hit);
-  });
-
-  // A press on another participant no longer exits the editor (ADR 0002,
-  // 2026-10-20): the click switches it. The press still needs following for
-  // the replaced-node case above.
+  // A press on a participant can commit a focused draft, and the host can
+  // replace the code during a press. The re-render can move the pressed
+  // participant away from the pointer (a longer name widens its neighbour) or
+  // give it a new node, and the browser then fires no click on it. On the
+  // release, select the participant the press started on in those two cases.
+  // A release on the unmoved node, or away from it, is left to the browser.
+  const latest = useRef({ selected, diagramElement });
+  latest.current = { selected, diagramElement };
   useEffect(() => {
     if (!isOpen) return;
-    const onDown = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target : null;
-      const hit = participantOf(target);
-      if (!hit || hit === latest.current.participantName) return;
-      if (!latest.current.diagramElement?.contains(target)) return;
-      followPress(target, hit);
+    let pending: AbortController | undefined;
+    const onDown = ({ target, button }: PointerEvent) => {
+      pending?.abort();
+      const pressed =
+        target instanceof Element && target.closest("[data-participant-id]");
+      const id = pressed && pressed.getAttribute("data-participant-id");
+      if (button || !id || !latest.current.diagramElement?.contains(pressed))
+        return;
+      const before = pressed.getBoundingClientRect();
+      const done = (pending = new AbortController());
+      const options = { capture: true, signal: done.signal };
+      const onUp = (up: PointerEvent) => {
+        done.abort();
+        const { selected, diagramElement } = latest.current;
+        const node = pressed.isConnected
+          ? pressed
+          : diagramElement?.querySelector(
+              `[data-participant-id="${CSS.escape(id)}"]`,
+            );
+        const after = node?.getBoundingClientRect();
+        const moved = after && (after.x !== before.x || after.y !== before.y);
+        const missed = !(
+          up.target instanceof Node && node?.contains(up.target)
+        );
+        // A kept node may carry a new name by now (a rename during the press).
+        const name = node?.getAttribute("data-participant-id");
+        if (
+          name &&
+          selected[0] !== name &&
+          (!pressed.isConnected || (missed && moved))
+        )
+          setSelected([name]);
+      };
+      document.addEventListener("pointerup", onUp, options);
+      document.addEventListener("pointercancel", () => done.abort(), options);
     };
     document.addEventListener("pointerdown", onDown, true);
     return () => document.removeEventListener("pointerdown", onDown, true);
-    // followPress reads refs only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, [isOpen, setSelected]);
 
   if (!isOpen || !participantName || !anchor) {
     return null;

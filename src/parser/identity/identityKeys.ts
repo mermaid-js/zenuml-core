@@ -11,7 +11,9 @@
  * - statements, reconciled per block, then recursively inside paired
  *   statements (a message's brace block, each fragment section);
  * - fragment sections, reconciled per fragment;
- * - the explicit groups and participants of the header (`LifeLineLayer`).
+ * - the explicit groups and participants of the header, and the implicit
+ *   participants after them, paired by name (`LifeLineLayer`), so a
+ *   participant keeps its key when an edit declares it.
  *
  * Known limits (documented in the unit tests):
  * - The tracker compares with the previous parse only. A statement that
@@ -21,12 +23,7 @@
  * `createStatementKey` (character offsets) stays the position key for
  * editing and geometry; this is not a replacement for it.
  */
-import type {
-  BlockNode,
-  HeadNode,
-  RootContextNode,
-  StatNode,
-} from "@/parser/AntlrTypes";
+import type { BlockNode, RootContextNode, StatNode } from "@/parser/AntlrTypes";
 import { isContext, type Context, type RuleContext } from "@/parser/semantics";
 import ToCollector from "@/parser/ToCollector";
 import { fragmentOf } from "@/parser/fragmentOf";
@@ -40,6 +37,8 @@ export interface IdNode extends Signed {
 export interface IdentityKeys {
   /** The identity key of a statement, section, group or participant context. */
   get(ctx: unknown): string | undefined;
+  /** The identity key of a top-level participant, explicit or implicit. */
+  name(name: string): string | undefined;
 }
 
 /** The `stat` alternatives, probed in grammar order. */
@@ -115,10 +114,12 @@ const statNode = (stat: StatNode): IdNode => {
   return { ctx: stat, kind, label: headerLabel(stat), children };
 };
 
-const headNodes = (head: HeadNode | null | undefined) => {
+const headNodes = (root: RootContextNode) => {
   const groups: IdNode[] = [];
   const participants: IdNode[] = [];
-  for (const child of head?.children ?? []) {
+  const participant = (ctx: object, label: string) =>
+    participants.push({ ctx, kind: "participant", label, children: [] });
+  for (const child of root.head()?.children ?? []) {
     if (isContext(child, "GroupContext")) {
       groups.push({
         ctx: child,
@@ -127,14 +128,14 @@ const headNodes = (head: HeadNode | null | undefined) => {
         children: [],
       });
     } else if (isContext(child, "ParticipantContext")) {
-      participants.push({
-        ctx: child,
-        kind: "participant",
-        label: ToCollector.getParticipants(child).First()?.name ?? "",
-        children: [],
-      });
+      participant(
+        child,
+        ToCollector.getParticipants(child).First()?.name ?? "",
+      );
     }
   }
+  for (const { name } of ToCollector.getParticipants(root).ImplicitArray())
+    participant({}, name);
   return { groups, participants };
 };
 
@@ -152,7 +153,7 @@ interface Snapshot {
   keys: IdentityKeys;
 }
 
-const EMPTY: IdentityKeys = { get: () => undefined };
+const EMPTY: IdentityKeys = { get: () => undefined, name: () => undefined };
 
 /**
  * One tracker per diagram instance (per Jotai store): two diagrams on one
@@ -171,7 +172,7 @@ export function createIdentityTracker() {
     if (previous && previous.root === root) return previous.keys;
 
     const statements = statNodes(root.block());
-    const { groups, participants } = headNodes(root.head());
+    const { groups, participants } = headNodes(root);
     const ids = new WeakMap<object, string>();
     const oldIds = previous?.ids;
 
@@ -196,8 +197,10 @@ export function createIdentityTracker() {
     assignList(previous?.groups ?? [], groups, reconcileList);
     assignList(previous?.participants ?? [], participants, reconcileByName);
 
+    const byName = new Map(participants.map((p) => [p.label, ids.get(p.ctx)]));
     const keys: IdentityKeys = {
       get: (ctx) => (ctx && typeof ctx === "object" ? ids.get(ctx) : undefined),
+      name: (name) => byName.get(name),
     };
     previous = { root, statements, groups, participants, ids, keys };
     return keys;
