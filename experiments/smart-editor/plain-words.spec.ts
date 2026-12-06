@@ -42,4 +42,21 @@ describe("plainWords", () => {
     const text = "Duplicate participant declaration: 'Alice'.";
     expect(plainWords(text)).toBe(text);
   });
+  test("the ANTLR language server's wording reads the same", () => {
+    expect(plainWords("mismatched input '}' expecting <EOF>")).toBe(
+      "This } has no matching {. Remove it, or add the { it belongs to.",
+    );
+    expect(
+      plainWords("extraneous input 'else' expecting {<EOF>, TITLE, '<<'}"),
+    ).toBe("`else` only works right after an if { ... } block.");
+    expect(plainWords("mismatched input '?' expecting <EOF>")).toBe(
+      "I did not expect `?` here. Check the line above, or delete it.",
+    );
+    expect(plainWords("missing '}' at '<EOF>'")).toBe(
+      "A closing } is missing. Every { needs a matching }.",
+    );
+    expect(plainWords("missing ')' for the '(' of this call")).toBe(
+      "A closing ) is missing here.",
+    );
+  });
 });

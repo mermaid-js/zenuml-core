@@ -15,6 +15,7 @@ const sections = {
   "svg-generated": [["build:lib"], [[node, "svg-generated.cjs"]]],
   cli: [["build:cli"], [["python3", "cli-package.py"], ["python3", "watch-package.py"]]],
   lsp: [["build:lsp"], [[node, "lsp.cjs"]]],
+  "lsp-speed": [["build:lsp"], [[node, "lsp-speed.cjs"]]],
   browser: [["build:lib"], [[node, "editor-contract.cjs"], [node, "dom-serialization.cjs"], [node, "menu-package.cjs"], [node, "dsl-commands.cjs"], [node, "playwright-suite.mjs"]]],
   site: [["build:lib"], [[node, "site.cjs"]]],
   "render-speed": [["build:lib", "build:parser"], [[node, "render-speed.cjs"]]],
@@ -26,7 +27,7 @@ let output;
 for (let i = 2; i < process.argv.length; i++) {
   const key = process.argv[i];
   if (key === "--help") {
-    console.log("bun run oracle [--only parser,svg,svg-generated,cli,lsp,browser,site,size,render-speed] [--output /path/report.json]");
+    console.log("bun run oracle [--only parser,svg,svg-generated,cli,lsp,lsp-speed,browser,site,size,render-speed] [--output /path/report.json]");
     process.exit(0);
   }
   const value = process.argv[++i];
@@ -98,7 +99,7 @@ async function cacheBaseline() {
 }
 
 const evidenceNames = {
-  parser: ["parser"], svg: ["svg"], "svg-generated": ["svg-generated"], cli: ["cli", "watch"], lsp: ["lsp"],
+  parser: ["parser"], svg: ["svg"], "svg-generated": ["svg-generated"], cli: ["cli", "watch"], lsp: ["lsp"], "lsp-speed": ["lsp-speed"],
   browser: ["editor", "dom-serialization", "menu", "dsl-commands", "playwright"], site: ["site"], size: ["size"], "render-speed": ["render-speed"],
 };
 
@@ -111,6 +112,7 @@ function evidenceFor(section) {
     // Keep full captures and traces separate from the single report.
     if (name === "svg") delete json.output;
     if (name === "render-speed") delete json.samples;
+    if (name === "lsp-speed") for (const item of json.result) delete item.samples;
     if (name === "editor") data[name] = { flows: json.baseline.length, images: json.images };
     else if (name === "menu" || name === "dsl-commands") data[name] = { actions: json.actions };
     else if (name === "playwright") data[name] = json.stats;
@@ -155,9 +157,10 @@ const coverage = {
   svg: "159 cases × 3 themes, complete render result",
   "svg-generated": "seeded generated documents (ORACLE_SVG_GENERATED, default 1,000), SVG and serialized geometry",
   cli: "26 invocations + DSL/Markdown watch",
-  lsp: "99 documents, including 87 lexical boundaries, on both transports",
+  lsp: "99 documents and incremental/navigation requests on both transports",
   browser: "6 editor flows, 4 menu actions, 16 DSL commands, serialized HTML + Playwright",
   site: "deployed page flows, exact CSS and declaration hashes",
+  "lsp-speed": "stdio edit diagnostics and hover after an edit burst, paired bootstrap +10% gate",
   "render-speed": "paired wall and CPU median, grouped-bootstrap 95% interval above +10%, with p95 reported",
   size: "gzip-9 bytes + paired 400 kbps / 1.5 Mbps cold starts",
 };

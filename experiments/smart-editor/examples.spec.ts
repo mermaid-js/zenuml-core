@@ -1,13 +1,13 @@
-import { EmptyFileSystem } from "langium";
-import { validationHelper } from "langium/test";
 import { describe, expect, test } from "bun:test";
-import { createZenUmlLspServices } from "@/parser-langium/lsp/zenuml-lsp-module";
+import { parse } from "@/parser/public";
 import { CHEAT_SHEET } from "./cheatsheet";
 import { EXAMPLES } from "./examples";
 
-const validate = validationHelper<any>(
-  createZenUmlLspServices(EmptyFileSystem).ZenUml,
-);
+// The language server (src/parser-langium/lsp/server.ts) reports the
+// parser's errors as its diagnostics.
+const validate = async (text: string) => ({
+  diagnostics: parse(text).errorDetails.map(({ msg }) => ({ message: msg })),
+});
 
 describe("EXAMPLES", () => {
   test("offers three generic samples with distinct names", () => {
