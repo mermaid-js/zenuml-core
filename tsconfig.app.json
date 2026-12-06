@@ -27,5 +27,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "apps", "cli"]
+  "include": ["src", "apps", "cli", "experiments"]
 }

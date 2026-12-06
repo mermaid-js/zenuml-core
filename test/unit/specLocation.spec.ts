@@ -1,9 +1,16 @@
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 
-// `bun run test` only scans `src`, `test/unit`, `apps` and `cli`. A unit spec
-// anywhere else never runs in CI, so fail when one is added there.
-const RUN_BY_BUN_TEST = [/^src\//, /^test\/unit\//, /^apps\//, /^cli\//];
+// `bun run test` only scans `src`, `test/unit`, `apps`, `cli` and
+// `experiments`. A unit spec anywhere else never runs in CI, so fail when one
+// is added there.
+const RUN_BY_BUN_TEST = [
+  /^src\//,
+  /^test\/unit\//,
+  /^apps\//,
+  /^cli\//,
+  /^experiments\//,
+];
 // Playwright owns these folders; `scripts/` holds manual benchmark specs.
 const RUN_ELSEWHERE = [/^tests\//, /^e2e\//, /^scripts\//];
 

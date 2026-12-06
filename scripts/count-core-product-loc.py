@@ -10,7 +10,8 @@ import subprocess
 
 ROOT_FILES = {"tailwind.config.js"}
 # The site pages and the CLI are not the core library, so no commit counts them.
-# Listed at their old paths; their new homes, apps/ and cli/, sit outside src/.
+# The same holds for experiment tooling. Listed at their old paths; their new
+# homes, apps/, cli/ and experiments/, sit outside src/.
 OUTSIDE_CORE_DIRS = {
     "src/cli/",  # the CLI, still shipped in the package as dist/cli/zenuml.mjs
     "src/workbench/",  # Workbench page code
@@ -22,6 +23,7 @@ OUTSIDE_CORE_FILES = {
     "src/utils/urlParams.ts", "src/pako.d.ts",  # renderer's URL decoding
     "src/main.ts", "src/main.tsx",  # entry shared by the site pages
     "src/demo-init.ts", "src/config.ts",  # site page setup
+    "src/writing/trial.ts",  # tooling of the writing-animation typing trial
 }
 # Exclusions are by provenance or use, not by suffix. A new source asset
 # counts even if neither TypeScript nor the stylesheet compiler reads it.

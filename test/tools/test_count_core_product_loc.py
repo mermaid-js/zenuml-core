@@ -33,11 +33,13 @@ class CoreScopeTest(unittest.TestCase):
             "src/main.tsx", "src/demo-init.ts", "src/config.ts",
             "src/cli/zenuml.ts", "apps/workbench/index.html",
             "apps/shared/config.ts", "cli/src/zenuml.ts",
+            "src/writing/trial.ts", "experiments/writing-trial/trial.ts",
         ):
             with self.subTest(path=path):
                 self.assertIsNone(counter.module(path))
         self.assertEqual(counter.module("src/parser-langium/lsp/main.ts"), "parser-langium")
         self.assertEqual(counter.module("src/utils.ts"), "core and entry points")
+        self.assertEqual(counter.module("src/writing/motion.ts"), "writing")
 
     def test_physical_lines_are_partitioned(self):
         text = b'// why\nconst x = "/*"; // why\n\n/* explanation\n * detail\n */ const y = 0;\n'

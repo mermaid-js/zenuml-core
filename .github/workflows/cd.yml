@@ -81,7 +81,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install chromium
       - name: Lint
-        run: bunx eslint src apps cli
+        run: bunx eslint src apps cli experiments
       - name: Chrome token gates (ADR 0003)
         run: bun run check:tokens
       - name: Run tests
