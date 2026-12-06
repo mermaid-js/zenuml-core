@@ -47,3 +47,59 @@ test.describe("a participant edit keeps the rest of the header", () => {
       .toBe("group G { A as Alice }\nB\nA->B: x");
   });
 });
+
+// The diagram draws a participant declared twice at the top level from the
+// first declaration. The panel shows that declaration and an edit changes it,
+// so what the panel says, the code and the picture agree.
+test.describe("a participant declared twice at the top level", () => {
+  const box = (page: Page) =>
+    page.locator('.participant[data-participant-id="A"]');
+  const slot = (page: Page, name: "color" | "icon") =>
+    panel(page).getByRole("button", { name: new RegExp(`^Set ${name}`) });
+  const open = async (page: Page) => {
+    const bounds = await box(page).boundingBox();
+    expect(bounds).toBeTruthy();
+    await box(page).click({ position: { x: 3, y: bounds!.height - 3 } });
+  };
+
+  test("a colour set on the panel colours the drawn box", async ({ page }) => {
+    await load(page, "A\nB\nA #ff0000\nA->B: x");
+    await open(page);
+    await expect(slot(page, "color")).toHaveAttribute(
+      "aria-label",
+      "Set color (none)",
+    );
+    await slot(page, "color").click();
+    await page
+      .getByRole("dialog", { name: "Participant colour", exact: true })
+      .getByRole("button", { name: "Blue", exact: true })
+      .click();
+    await expect
+      .poll(() => lastCode(page))
+      .toBe("A #93c5fd\nB\nA #ff0000\nA->B: x");
+    await expect(box(page)).toHaveCSS("background-color", "rgb(147, 197, 253)");
+    await expect(slot(page, "color")).toHaveAttribute(
+      "aria-label",
+      "Set color (Blue)",
+    );
+  });
+
+  test("an icon set on the panel is drawn", async ({ page }) => {
+    await load(page, "A\nB\n@Database A\nA->B: x");
+    await open(page);
+    await expect(slot(page, "icon")).toHaveAttribute("aria-label", "Set icon");
+    await slot(page, "icon").click();
+    await page
+      .getByRole("dialog", { name: "Participant type", exact: true })
+      .getByRole("button", { name: "Database", exact: true })
+      .click();
+    await expect
+      .poll(() => lastCode(page))
+      .toBe("@Database A\nB\n@Database A\nA->B: x");
+    await expect(box(page).locator("svg")).toHaveCount(1);
+    await expect(slot(page, "icon")).toHaveAttribute(
+      "aria-label",
+      "Set icon (Database)",
+    );
+  });
+});

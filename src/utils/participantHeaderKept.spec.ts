@@ -183,6 +183,46 @@ describe("a participant declared both in a group and at the top level", () => {
   });
 });
 
+// A participant declared twice at the top level is drawn from the first of
+// those declarations only; the later one changes nothing on the diagram. The
+// panel reads the first one and an edit changes it.
+describe("a participant declared twice at the top level", () => {
+  const style = (code: string, updates: Record<string, string | null>) =>
+    setParticipantStyleChecked(code, RootContext(code), "A", updates);
+
+  it.each([
+    [
+      "sets a colour on the first declaration",
+      "A\nB\nA #ff0000\nA->B: x",
+      { color: "#93c5fd" },
+      "A #93c5fd\nB\nA #ff0000\nA->B: x",
+    ],
+    [
+      "sets a type on the first declaration",
+      "A\nB\n@Database A\nA->B: x",
+      { type: "Database" },
+      "@Database A\nB\n@Database A\nA->B: x",
+    ],
+    [
+      "removes a colour from the first declaration",
+      "A #ff0000\nB\nA\nA->B: x",
+      { color: null },
+      "A\nB\nA\nA->B: x",
+    ],
+  ])("%s", (_, code, updates, expected) => {
+    expect(style(code, updates)).toEqual({ code: expected });
+  });
+
+  it("is read from the first declaration only", () => {
+    const code = "A as Alice\nB\n<<Svc>> @Database A #ff0000\nA->B: x";
+    const read = readParticipantDeclaration(RootContext(code), "A");
+    expect(read).toMatchObject({ name: "A", label: "Alice" });
+    expect(read?.type).toBeUndefined();
+    expect(read?.stereotype).toBeFalsy();
+    expect(read?.color).toBeUndefined();
+  });
+});
+
 // A new declaration goes on its own line and uses the line break of the line
 // it follows, so a CRLF document stays CRLF.
 describe("line endings", () => {
