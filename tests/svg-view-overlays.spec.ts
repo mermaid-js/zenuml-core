@@ -55,6 +55,34 @@ for (const page of ["fixture", "workbench"] as const) {
     for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 8) changed++;
     expect(changed).toBe(0);
   });
+
+  // The arrow's hit strip straddles the overlay's bottom edge, where the
+  // drawn arrow is. The HTML view's `.message` rule must not shrink it.
+  test(`each arrow hit lies on its drawn arrow: ${page}`, async ({
+    page: p,
+  }) => {
+    if (page === "fixture") await p.goto("/e2e/fixtures/editable-label.html");
+    else {
+      await p.addInitScript(
+        (code) => localStorage.setItem("zenuml-cm-code", code),
+        workbenchCode,
+      );
+      await p.goto("/");
+      await p.getByRole("button", { name: "DOM", exact: true }).click();
+    }
+    await expect(p.locator(".svg-message-overlay").first()).toBeVisible();
+    const gaps = await p.evaluate(() =>
+      [...document.querySelectorAll(".svg-message-overlay")].map((overlay) => {
+        const arrow = overlay.querySelector(".svg-arrow-hit")!;
+        return Math.abs(
+          arrow.getBoundingClientRect().bottom -
+            (overlay.getBoundingClientRect().bottom + 4),
+        );
+      }),
+    );
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1);
+  });
 }
 
 for (const [name, field, drawn] of [
