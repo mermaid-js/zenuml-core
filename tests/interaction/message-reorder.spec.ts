@@ -400,4 +400,35 @@ test.describe("Message Reorder", () => {
 
     await page.mouse.up();
   });
+
+  // The drop line is drawn 8 px outside the row, in the gap between rows.
+  // Releasing there, where the line shows, must drop there.
+  for (const [name, source, edge, expected] of [
+    ["below the last message", 0, "bottom", "A->C: second\nA->B: first"],
+    ["above the first message", 1, "top", "A->C: second\nA->B: first"],
+  ] as const) {
+    test(`a release in the gap ${name} drops there`, async ({ page }) => {
+      await page.goto("/e2e/fixtures/reorder-message.html");
+      const rows = page.locator(".statement-container");
+      await expect(rows).toHaveCount(2);
+      const message = rows.nth(source).locator(".message");
+      await message.hover();
+      await message
+        .getByRole("button", { name: "Drag to reorder message" })
+        .hover();
+      await page.mouse.down();
+      const target = (await rows.nth(1 - source).boundingBox())!;
+      const y = edge === "bottom" ? target.y + target.height + 8 : target.y - 8;
+      await page.mouse.move(target.x + target.width / 2, y, { steps: 12 });
+      await expect(
+        page.locator(".statement-container > .bg-sky-500"),
+      ).toHaveCount(1);
+      await page.mouse.up();
+      await expect
+        .poll(() =>
+          page.evaluate(() => (window as any).__lastContentChange ?? null),
+        )
+        .toContain(expected);
+    });
+  }
 });

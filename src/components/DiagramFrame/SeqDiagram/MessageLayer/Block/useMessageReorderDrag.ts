@@ -24,7 +24,7 @@ const DRAG_THRESHOLD = 4;
 export const rowUnderPointer = (
   event: PointerEvent,
   diagramElement: HTMLElement | null | undefined,
-): MessageDrop | null => {
+): (MessageDrop & { gap?: true }) | null => {
   const hit =
     event.pointerType === "touch"
       ? document.elementFromPoint(event.clientX, event.clientY)
@@ -33,6 +33,17 @@ export const rowUnderPointer = (
     event.pointerType === "touch" && !diagramElement?.contains(hit)
       ? null
       : hit;
+  // A gap between rows names the drop its line is drawn for.
+  const gap = target?.closest?.("[data-drop-key]");
+  const gapKey = gap?.getAttribute("data-drop-key");
+  if (gapKey) {
+    const place = gap!.getAttribute("data-drop-place");
+    return {
+      key: gapKey,
+      place: place === "before" ? "before" : "after",
+      gap: true,
+    };
+  }
   const row = target?.closest?.(
     ".statement-container[data-statement-key]",
   ) as HTMLElement | null;
@@ -86,16 +97,25 @@ export const useMessageReorderDrag = () => {
 
         const row = rowUnderPointer(event, store.get(diagramElementAtom));
         // Mouse rows publish the drop through their bubbling handler. Touch
-        // cannot, because its handle captured the pointer at press time.
-        const touch = event.pointerType === "touch";
-        const drop = row?.key !== session.key && touch ? row : null;
+        // cannot, because its handle captured the pointer at press time; nor
+        // can the gaps between rows, which are not rows.
+        const publish = event.pointerType === "touch" || Boolean(row?.gap);
+        const drop =
+          row && row.key !== session.key && publish
+            ? { key: row.key, place: row.place }
+            : null;
         if (
           session.phase === "pending" ||
-          touch ||
+          publish ||
           !row ||
           row.key === session.key
         ) {
-          if (session.phase === "pending" || session.drop !== drop)
+          const previous = session.phase === "dragging" ? session.drop : null;
+          if (
+            session.phase === "pending" ||
+            previous?.key !== drop?.key ||
+            previous?.place !== drop?.place
+          )
             store.set(messageReorderAtom, {
               phase: "dragging",
               key: session.key,
