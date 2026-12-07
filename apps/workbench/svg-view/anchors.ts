@@ -186,6 +186,8 @@ export function fragmentAnchors(
 }
 
 export type OccurrenceAnchor = {
+  /** The statement key of the message. */
+  key: string;
   participant: string;
   /** The sync message whose block the bar draws. */
   message: any;
@@ -207,9 +209,10 @@ export function occurrenceAnchors(
     const key = sourceKeyOf(occurrence);
     const stat = key ? statements.get(key) : undefined;
     const scene = stat ? statementScene(stat) : undefined;
-    if (scene?.kind !== "sync" || !bars[index]) return [];
+    if (!key || scene?.kind !== "sync" || !bars[index]) return [];
     return [
       {
+        key,
         participant: occurrence.participantName,
         message: scene.context,
         box: measure(bars[index]),
