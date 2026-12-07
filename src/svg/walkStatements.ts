@@ -497,10 +497,14 @@ export function layoutOf(
     layout = {
       infos: walk.infos,
       coordinates: walk.coordinates,
-      // The HTML view starts created lifelines where the expanded layout
-      // puts them, whatever the viewer collapsed.
+      // A creation the viewer collapsed away keeps the top the expanded
+      // layout gives it, as in the HTML view; a drawn one moves with its
+      // «create» arrow.
       creationTops: collapsed.size
-        ? layoutOf(rootContext, { firstGapClearance }).creationTops
+        ? new Map([
+            ...layoutOf(rootContext, { firstGapClearance }).creationTops,
+            ...walk.creationTops,
+          ])
         : walk.creationTops,
       totalHeight,
     };
