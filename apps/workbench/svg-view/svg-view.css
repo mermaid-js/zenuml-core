@@ -51,6 +51,18 @@
   padding: 0;
   border-width: 0;
 }
+/* The HTML view's message layer: rows take presses as the HTML rows do. */
+.svg-message-layer,
+.svg-message-layer > .block {
+  position: absolute;
+  inset: 0;
+}
+.svg-row {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  pointer-events: auto;
+}
 .svg-message-overlay {
   position: absolute;
   pointer-events: none;
@@ -64,7 +76,7 @@
    label's box reaches down to it. */
 .svg-arrow-hit {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   pointer-events: auto;
   inset: auto 0 -4px;
   height: 8px;
@@ -78,6 +90,7 @@
 }
 .svg-label-overlay {
   position: absolute;
+  z-index: 1;
   pointer-events: auto;
   white-space: pre;
   font:
@@ -143,6 +156,25 @@
 .svg-gap {
   position: absolute;
   pointer-events: none;
+}
+/* The native layout draws the first statement 12 px higher than HTML, so
+   its row overlaps the first gap's zone. The zone stays above the row's
+   empty area, under the message's label and arrow. */
+.svg-gap-first {
+  z-index: 1;
+}
+/* So the pointer leaves the first row's hover before it reaches the row's
+   hidden reorder handle. The handle takes the pointer itself, and hovering
+   it reveals it, as hovering the row does in the HTML view. It stays under
+   the participants, which come later at the same level. */
+.svg-message-layer
+  > .block
+  > .svg-row:nth-child(1 of .svg-row):not([data-hover-reveal="off"])
+  > .interaction
+  > .message
+  > .message-reorder-handle {
+  z-index: 2;
+  pointer-events: auto;
 }
 .svg-occurrence-hit {
   position: absolute;

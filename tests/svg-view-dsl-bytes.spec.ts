@@ -273,6 +273,55 @@ for (const view of ["html", "svg"] as const) {
       [["prompt", (p) => p.getByTestId("empty-diagram-prompt").click(), 1]],
       '[data-testid="empty-diagram-prompt"]',
     );
+    /** The row of the message labelled `text`, innermost first. */
+    const rowOf = (p: Page, text: string) =>
+      p
+        .locator(".statement-container .message")
+        .filter({ hasText: text })
+        .first()
+        .locator(
+          "xpath=ancestor::div[contains(@class,'statement-container')][1]",
+        );
+    const reorder =
+      (text: string, target: string, place: "before" | "after") =>
+      async (p: Page) => {
+        const message = p
+          .locator(".statement-container .message")
+          .filter({ hasText: text })
+          .first();
+        await message.hover();
+        await message
+          .getByRole("button", { name: "Drag to reorder message" })
+          .hover();
+        await p.mouse.down();
+        const row = (await rowOf(p, target).boundingBox())!;
+        const y = place === "before" ? row.y + 2 : row.y + row.height - 2;
+        await p.mouse.move(row.x + row.width / 2, y, { steps: 12 });
+        await p.mouse.up();
+      };
+    const divider = (gap: number) => async (p: Page) => {
+      await p.getByTestId(`message-gap-hover-${gap}`).first().click({
+        button: "right",
+        force: true,
+      });
+      await p.getByTestId(`divider-insert-${gap}`).click();
+    };
+    const reorderCode = `A->B: first
+if(ok) {
+  A->B: second
+  A->C: third
+}
+A->C: last`;
+    await steps(
+      "reorder",
+      `creation.html?dsl=${encodeURIComponent(reorderCode)}`,
+      [
+        ["within a fragment", reorder("third", "second", "before"), 1],
+        ["out of a fragment", reorder("second", "last", "after"), 2],
+        ["into a fragment", reorder("first", "third", "after"), 3],
+        ["divider from the gap menu", divider(1), 4],
+      ],
+    );
     if (recording)
       writeFileSync(recordingFile, JSON.stringify(recorded, null, 2) + "\n");
     await page.close();

@@ -127,5 +127,23 @@
   ],
   "empty/prompt": [
     "A"
+  ],
+  "reorder/within a fragment": [
+    "A->B: first\nif(ok) {\n  A->C: third\n  A->B: second\n}\nA->C: last"
+  ],
+  "reorder/out of a fragment": [
+    "A->B: first\nif(ok) {\n  A->C: third\n  A->B: second\n}\nA->C: last",
+    "A->B: first\nif(ok) {\n  A->C: third\n}\nA->C: last\nA->B: second\n"
+  ],
+  "reorder/into a fragment": [
+    "A->B: first\nif(ok) {\n  A->C: third\n  A->B: second\n}\nA->C: last",
+    "A->B: first\nif(ok) {\n  A->C: third\n}\nA->C: last\nA->B: second\n",
+    "if(ok) {\n  A->C: third\n  A->B: first\n}\nA->C: last\nA->B: second\n"
+  ],
+  "reorder/divider from the gap menu": [
+    "A->B: first\nif(ok) {\n  A->C: third\n  A->B: second\n}\nA->C: last",
+    "A->B: first\nif(ok) {\n  A->C: third\n}\nA->C: last\nA->B: second\n",
+    "if(ok) {\n  A->C: third\n  A->B: first\n}\nA->C: last\nA->B: second\n",
+    "if(ok) {\n  A->C: third\n  A->B: first\n}\n==Divider==\nA->C: last\nA->B: second\n"
   ]
 }

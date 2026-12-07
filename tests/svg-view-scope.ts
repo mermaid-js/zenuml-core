@@ -9,10 +9,7 @@ export const SVG_VIEW_SPECS = [/interaction\/.*\.spec\.ts$/];
 const HTML_DRAWING = "checks the HTML view's drawing";
 /** The native SVG draws this differently today; not an editing gap. */
 const SVG_DRAWING_GAP = "native SVG drawing gap";
-const REORDER = "not ported yet: message reorder, gap menu and divider";
 const COLLAPSE = "not ported yet: collapse";
-/** Group 3 adds the HTML view's statement rows with reorder. */
-const ROWS = "not ported yet: statement rows (.statement-container)";
 
 const notPorted: Record<string, string> = {
   // diagram-strokes.spec.ts
@@ -33,34 +30,17 @@ const notPorted: Record<string, string> = {
   "message toolbar keeps its styles and applies bold to the selected message":
     SVG_DRAWING_GAP,
 
-  "gap insert menu": REORDER,
-  "gap menu": REORDER,
-  "a press on a participant only closes an open gap menu": REORDER,
-  "a press on a message only closes an open gap menu": REORDER,
-  "a right-click on another gap only closes the open gap menu": REORDER,
-  "only the selected message offers a reorder handle": REORDER,
-  "the open message menu and the participant editor keep their own controls":
-    REORDER,
-  "message-reorder.spec.ts": REORDER,
-  "message-reorder-fragment.spec.ts": REORDER,
-  "message-reorder-touch.spec.ts": REORDER,
-
-  // These find a message through its `.statement-container` row.
-  "restores normal cursors after a message creation drop": ROWS,
-  "uses crosshair cursors for message creation and restores them on Escape":
-    ROWS,
+  // interaction-gate.spec.ts: the native layout draws the first message
+  // 12 px closer to the headers than HTML (no first-gap clearance), so its
+  // label covers the middle of the first gap's zone, where this presses.
+  "a right-click on another gap only closes the open gap menu": SVG_DRAWING_GAP,
+  // message-create.spec.ts: measures that same clearance.
   "fits the first insert handle inside the existing space before the message":
-    ROWS,
-  "gap handles do not offer message creation while the message menu is open":
-    ROWS,
-  "participant editing hides insertion and blocks message drag until editing ends":
-    ROWS,
-  "message editing hides insertion and restores it after save": ROWS,
-  "participant selection hides insertion; the message menu hides it until closed":
-    ROWS,
-  "message text selection cannot start reorder": ROWS,
-  "dragging editable message text selects text and never starts reorder": ROWS,
-  "dragging an idle message label does not reorder it": ROWS,
+    SVG_DRAWING_GAP,
+  // message-reorder.spec.ts: the first message's hidden reorder handle sits
+  // in the first gap's zone, which takes the hover that would reveal it.
+  "a handle click and an invalid drop leave the menu closed and content unchanged":
+    SVG_DRAWING_GAP,
 
   "collapse button": COLLAPSE,
   "expand icon": COLLAPSE,

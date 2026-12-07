@@ -24,7 +24,8 @@ import { trackSourceKeys } from "@/svg/sourceKeys";
 import type { SvgTheme } from "@/svg/themes";
 import { renderParticipant } from "@/svg/components/participant";
 import { ensureDiagramIconsLoaded } from "@/svg/icons";
-import { SvgLabels } from "./SvgLabels";
+import { useLabels } from "./labels";
+import { SvgMessageLayer } from "./SvgRows";
 import {
   fragmentAnchors,
   measurer,
@@ -39,13 +40,12 @@ import {
 import {
   SvgGapHandles,
   SvgMessageCreate,
-  SvgOccurrences,
   SvgParticipantInsert,
   type Origin,
 } from "./SvgInsertion";
 import { EmptyDiagramPrompt } from "@/components/DiagramFrame/SeqDiagram/EmptyDiagramPrompt";
 import { SvgParticipants } from "./SvgParticipants";
-import { SvgFragments, SvgTitle } from "./SvgTextFields";
+import { SvgTitle } from "./SvgTextFields";
 import "./svg-view.css";
 
 type Anchors = {
@@ -172,6 +172,7 @@ export function SvgView({ naked }: { naked: boolean }) {
     };
   }, [preview, result]);
 
+  const labels = useLabels(scene, result, root);
   const editable = mode !== RenderMode.Static;
   const dynamic = mode === RenderMode.Dynamic;
   const participantsBottom = anchors.participants.reduce(
@@ -204,10 +205,15 @@ export function SvgView({ naked }: { naked: boolean }) {
               headersBottom={participantsBottom}
             />
           )}
+          <SvgMessageLayer
+            root={root}
+            origin={anchors.origin}
+            width={result.geometry?.width ?? 0}
+            labels={labels}
+            fragments={anchors.fragments}
+            occurrences={anchors.occurrences}
+          />
           <SvgParticipants anchors={anchors.participants} />
-          <SvgFragments anchors={anchors.fragments} />
-          <SvgOccurrences anchors={anchors.occurrences} />
-          <SvgLabels scene={scene} result={result} root={root} />
           {dynamic && (
             <SvgParticipantInsert
               key={anchors.revision}

@@ -20,7 +20,7 @@ import { statementInfosOf } from "@/svg/walkStatements";
 import { clientToLocal, rectToLocal } from "@/utils/diagramCoords";
 import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { cn } from "@/utils";
-import type { Box, OccurrenceAnchor } from "./anchors";
+import { within, type Box, type OccurrenceAnchor } from "./anchors";
 
 /** Where the drawing's content group starts, in the overlays' units. */
 export type Origin = { x: number; y: number };
@@ -110,7 +110,7 @@ export function SvgGapHandles({
   return gaps.map((top, index) => (
     <div
       key={index}
-      className="svg-gap"
+      className={cn("svg-gap", index === 0 && "svg-gap-first")}
       style={place(
         index ? origin.y + top : headersBottom - FIRST_GAP_CLEARANCE,
       )}
@@ -125,16 +125,15 @@ export function SvgGapHandles({
   ));
 }
 
-/** A drag target over each drawn activation bar a message can start from. */
-export function SvgOccurrences({ anchors }: { anchors: OccurrenceAnchor[] }) {
-  return anchors.map((anchor, index) => (
-    <OccurrenceTarget key={index} {...anchor} />
-  ));
-}
-
 // Occurrence.tsx: a press on the bar starts a message from its participant
 // into the block the bar draws, after its last statement.
-function OccurrenceTarget({ participant, message, box }: OccurrenceAnchor) {
+export function OccurrenceTarget({
+  anchor: { participant, message, box },
+  parent,
+}: {
+  anchor: OccurrenceAnchor;
+  parent: Box;
+}) {
   const enabled = useAtomValue(enableMessageInsertionAtom);
   const canCreate = useCan("createMessage");
   const canHover = useCan("hoverAffordance");
@@ -170,7 +169,7 @@ function OccurrenceTarget({ participant, message, box }: OccurrenceAnchor) {
   return (
     <div
       className={cn("svg-occurrence-hit", showHint && "cursor-crosshair")}
-      style={box}
+      style={within(box, parent)}
       data-el-type="occurrence"
       data-belongs-to={participant}
       data-cap={enabled ? "createMessage" : undefined}

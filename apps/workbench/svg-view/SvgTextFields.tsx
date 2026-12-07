@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DiagramTitle } from "@/components/DiagramFrame/DiagramTitle";
 import { ConditionLabel } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Fragment/ConditionLabel";
 import type { RootContextNode } from "@/parser/AntlrTypes";
@@ -36,21 +37,30 @@ export function SvgTitle({
 }
 
 /**
- * A box over each drawn fragment, classed as the HTML view's, holding the
- * HTML view's condition editor over each drawn condition.
+ * A box over a drawn fragment, classed as the HTML view's, holding the HTML
+ * view's condition editor over each drawn condition and the fragment's
+ * statement rows.
  */
-export function SvgFragments({ anchors }: { anchors: FragmentAnchor[] }) {
-  return anchors.map(({ key, kind, box, conditions }) => (
+export function FragmentOverlay({
+  anchor: { kind, box, conditions },
+  parent,
+  children,
+}: {
+  anchor: FragmentAnchor;
+  parent: Box;
+  children?: ReactNode;
+}) {
+  return (
     <div
-      key={key}
       className={`fragment svg-fragment ${kind === "opt" ? "opt" : `fragment-${kind} ${kind}`}`}
-      style={box}
+      style={within(box, parent)}
     >
       {conditions.map((condition, i) => (
         <ConditionField key={i} {...condition} parent={box} />
       ))}
+      {children}
     </div>
-  ));
+  );
 }
 
 function ConditionField({
