@@ -110,9 +110,7 @@ describe("participant row layout", () => {
 describe("participant box width with an emoji", () => {
   it("reserves the HTML view's 18px emoji plus 4px margin", async () => {
     const { renderToSvg } = await import("../renderToSvg");
-    const geometry = renderToSvg(
-      "@Database [lock] Gateway\nA",
-    ).geometry!;
+    const geometry = renderToSvg("@Database [lock] Gateway\nA").geometry!;
     const p = geometry.participants.find((q) => q.emoji)!;
     expect(p.width - p.labelWidth!).toBeCloseTo(16 + 28 + 22, 5);
   });

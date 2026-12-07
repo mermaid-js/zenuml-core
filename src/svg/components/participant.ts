@@ -13,7 +13,6 @@ import { participantTextColor } from "@/utils/Color";
  * stroke edge aligns with the CSS border outer edge.
  */
 const STROKE_WIDTH = 1;
-const HALF_STROKE = STROKE_WIDTH / 2; // 0.5px inset
 const ICON_SIZE = 24;
 const ICON_MARGIN_RIGHT = 4;
 /** The label span's px-1 inline padding. */
@@ -85,10 +84,12 @@ function participantBox(
   p: ParticipantGeometry,
   top: number,
   fillStyle = "",
+  border = STROKE_WIDTH,
 ): string {
-  const x = p.x - p.width / 2 + HALF_STROKE;
-  const y = top + HALF_STROKE;
-  return `<rect x="${x}" y="${y}" width="${p.width - STROKE_WIDTH}" height="${p.height - STROKE_WIDTH}" rx="${4 - HALF_STROKE}" class="participant-box"${fillStyle}/>`;
+  const half = border / 2;
+  const x = p.x - p.width / 2 + half;
+  const y = top + half;
+  return `<rect x="${x}" y="${y}" width="${p.width - border}" height="${p.height - border}" rx="${4 - half}" class="participant-box"${fillStyle}/>`;
 }
 
 function participantIcon(
@@ -105,8 +106,12 @@ function participantIcon(
   </g>`;
 }
 
-export function renderParticipant(p: ParticipantGeometry): string {
-  if (p.isStarter) return renderStarterParticipant(p);
+/** `border` is the theme's border width; the stroke stays inside the box. */
+export function renderParticipant(
+  p: ParticipantGeometry,
+  border = STROKE_WIDTH,
+): string {
+  if (p.isStarter) return renderStarterParticipant(p, border);
 
   // Icon positioning (if present)
   const icon = getIcon(p.type);
@@ -149,7 +154,7 @@ export function renderParticipant(p: ParticipantGeometry): string {
   const { fillStyle, textStyle } = colorAttrs(p.color);
 
   return `<g class="participant" data-participant="${esc(p.name)}">
-  ${participantBox(p, p.y, fillStyle)}
+  ${participantBox(p, p.y, fillStyle, border)}
   ${iconSvg}
   ${emojiIconSvg}
   ${stereotypeSvg}
@@ -157,7 +162,10 @@ export function renderParticipant(p: ParticipantGeometry): string {
 </g>`;
 }
 
-function renderStarterParticipant(p: ParticipantGeometry): string {
+function renderStarterParticipant(
+  p: ParticipantGeometry,
+  border: number,
+): string {
   const icon = getIcon("actor");
   if (!icon) {
     return "";
@@ -167,7 +175,7 @@ function renderStarterParticipant(p: ParticipantGeometry): string {
   const iconX = p.x - ICON_SIZE / 2 - 2;
   const iconY = p.y + (p.height - ICON_SIZE) / 2;
   return `<g class="participant participant-starter" data-participant="${esc(p.name)}">
-  ${participantBox(p, p.y)}
+  ${participantBox(p, p.y, "", border)}
   ${participantIcon(icon, iconX, iconY)}
 </g>`;
 }

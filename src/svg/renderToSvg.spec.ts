@@ -830,3 +830,48 @@ describe("omitEmptyTitleBand", () => {
     }
   });
 });
+
+describe("Web Sequence templates (theme-ws-*)", () => {
+  const code = "A->B.m()\n==div==";
+  const rect = (svg: string, cls: string) =>
+    new RegExp(`<rect ([^>]*)class="${cls}"`).exec(svg)![1];
+
+  it("keeps a 2px border inside the participant box and the bar", () => {
+    const plain = renderToSvg(code).svg;
+    const ws = renderToSvg(code, { theme: "theme-ws-blue" }).svg;
+    // The 1px stroke is inset by 0.5, the 2px stroke by 1.
+    expect(rect(plain, "participant-box")).toContain(
+      'width="79" height="39" rx="3.5"',
+    );
+    expect(rect(ws, "participant-box")).toContain(
+      'width="78" height="38" rx="3"',
+    );
+    expect(rect(plain, "occurrence")).toContain('rx="1.5"');
+    expect(rect(ws, "occurrence")).toContain('rx="1"');
+    expect(ws).toContain("stroke-width: 2px");
+  });
+
+  it("pads Blue and Black & White divider names 2px 6px", () => {
+    const width = (svg: string) =>
+      Number(/width="([\d.]+)"/.exec(rect(svg, "divider-bg"))![1]);
+    const textY = (svg: string) =>
+      Number(
+        /<text x="[\d.]+" y="([\d.]+)"[^>]*class="divider-label"/.exec(svg)![1],
+      );
+    const plain = renderToSvg(code).svg;
+    for (const theme of ["theme-ws-blue", "theme-ws-black-white"] as const) {
+      const ws = renderToSvg(code, { theme }).svg;
+      expect(width(ws)).toBe(width(plain) - 4);
+      expect(textY(ws)).toBe(textY(plain) + 2);
+    }
+    const star = renderToSvg(code, { theme: "theme-ws-star-uml" }).svg;
+    expect(width(star)).toBe(width(plain));
+  });
+
+  it("leaves every other theme's geometry alone", () => {
+    for (const theme of ["theme-default", "theme-blue", "blue-river"] as const)
+      expect(
+        rect(renderToSvg(code, { theme }).svg, "participant-box"),
+      ).toContain('rx="3.5"');
+  });
+});

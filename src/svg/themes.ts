@@ -22,7 +22,10 @@ export type SvgTheme =
   | "theme-black-white"
   | "theme-star-uml"
   | "blue-river"
-  | "theme-blue-river";
+  | "theme-blue-river"
+  | "theme-ws-blue"
+  | "theme-ws-black-white"
+  | "theme-ws-star-uml";
 
 export interface SvgPalette {
   /** Outer frame rule and the header separator line. */
@@ -138,6 +141,19 @@ const legacy = (overrides: Partial<SvgPalette>): SvgPalette => ({
   ...overrides,
 });
 
+/**
+ * Web Sequence's bundled templates (web/src/domain/templates.ts) are user CSS
+ * over theme-default: 2px borders, underlined names and their own colours.
+ */
+const webSequence = (overrides: Partial<SvgPalette>): SvgPalette => ({
+  ...DEFAULT_PALETTE,
+  ...overrides,
+});
+const WS_BORDER = 2;
+const WS_SHAPES = `
+  .participant-box, .occurrence { stroke-width: 2px; }
+  .participant-label { text-decoration: underline; }`;
+
 export const THEME_PALETTES: Record<SvgTheme, SvgPalette> = {
   "theme-default": DEFAULT_PALETTE,
   "theme-mermaid": paletteFor("theme-mermaid"),
@@ -178,6 +194,51 @@ export const THEME_PALETTES: Record<SvgTheme, SvgPalette> = {
   }),
   // The HTML view's SCSS selects `.blue-river`; this name draws the base.
   "theme-blue-river": BASE_PALETTE,
+  // Web Sequence's bundled templates: user CSS over theme-default.
+  "theme-ws-blue": webSequence({
+    participantBg: "rgba(146, 192, 240, 0.3)",
+    participantBorder: "#032c72",
+    participantText: "#032c72",
+    lifeline: "#032c72",
+    messageArrow: "#032c72",
+    messageText: "#032c72",
+    occurrenceBg: "#fff",
+    occurrenceBorder: "#032c72",
+    fragmentBorder: "rgba(4, 46, 110, 0.3)",
+    // The theme-default band (#dedede at 0.498) under the label's tint
+    // (#042e6e at 0.1), as one fill.
+    fragmentHeaderBg: "#b6beca",
+    fragmentHeaderOpacity: "0.548",
+    fragmentHeaderText: "#032c72",
+    dividerText: "#e28553",
+  }),
+  "theme-ws-black-white": webSequence({
+    participantBorder: "#000",
+    participantText: "#000",
+    lifeline: "rgba(0, 0, 0, 0.4)",
+    messageArrow: "#000",
+    messageText: "#000",
+    occurrenceBg: "#f5f5f5",
+    occurrenceBorder: "#000",
+    fragmentBorder: "rgba(0, 0, 0, 0.3)",
+    // The theme-default band under the label's #000 at 0.07, as one fill.
+    fragmentHeaderBg: "#c1c1c1",
+    fragmentHeaderOpacity: "0.533",
+    fragmentHeaderText: "#000",
+    fragmentText: "#000",
+  }),
+  "theme-ws-star-uml": webSequence({
+    participantBg: "#fffec8",
+    participantBorder: "#b94065",
+    participantText: "#000",
+    lifeline: "#b94065",
+    messageArrow: "#b94065",
+    messageText: "#000",
+    occurrenceBg: "#fff",
+    occurrenceBorder: "#b94065",
+    fragmentHeaderText: "#000",
+    fragmentText: "#000",
+  }),
 };
 
 /** Legacy theme rules beyond colour: corners and hard shadows. */
@@ -187,7 +248,24 @@ const THEME_SHAPES: Partial<Record<SvgTheme, string>> = {
   "blue-river": `
   .participant-box { rx: 8.5px; filter: drop-shadow(4px 4px 0 #83c4f8); }
   .occurrence { filter: drop-shadow(4px 4px 0 #93c69b); }`,
+  "theme-ws-blue": `${WS_SHAPES}
+  .divider-bg { stroke: #e28553; rx: 4px; }`,
+  "theme-ws-black-white": `${WS_SHAPES}
+  .participant-box { filter: drop-shadow(2px 2px 0 #000); }
+  .fragment-border { rx: 0; }
+  .divider-bg { stroke: #000; rx: 0; filter: drop-shadow(2px 2px 0 #000); }`,
+  "theme-ws-star-uml": WS_SHAPES,
 };
+
+/** Border width of participant boxes and occurrences; 1 unless a theme says. */
+export const themeBorderWidth = (theme?: string): number =>
+  theme?.startsWith("theme-ws-") && theme in THEME_PALETTES ? WS_BORDER : 1;
+
+/** Divider name padding, [top, left/right]; Blue and Black & White set 2px 6px. */
+export const themeDividerPadding = (theme?: string): [number, number] =>
+  theme === "theme-ws-blue" || theme === "theme-ws-black-white"
+    ? [2, 6]
+    : [0, 8];
 
 /** A theme's rules beyond its palette; empty for every token theme. */
 export const themeShapeStyles = (theme?: string): string =>
