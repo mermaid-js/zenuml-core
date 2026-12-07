@@ -55,6 +55,23 @@ export default defineConfig<{ view: View }>({
         view: "svg",
       },
     },
+    // WebKit places SVG text differently under a CSS transform; the text
+    // fields of the editable SVG view must still line up there, and keep
+    // the focus. Opt-in: CI installs Chromium only. Run with
+    // `PW_WEBKIT=1 bunx playwright test --project=webkit` after
+    // `bunx playwright install webkit`.
+    ...(process.env.PW_WEBKIT
+      ? [
+          {
+            name: "webkit",
+            testMatch: /svg-view-(field-scale|focus)\.spec\.ts$/,
+            use: {
+              ...devices["Desktop Safari"],
+              viewport: { width: 1200, height: 800 },
+            },
+          },
+        ]
+      : []),
   ],
   webServer: {
     command: `bun run dev -- --port=${PORT} --strictPort`,
