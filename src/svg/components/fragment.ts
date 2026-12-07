@@ -88,6 +88,13 @@ export function renderFragment(f: FragmentGeometry): string {
     `<text x="${labelX}" y="${labelY}" dominant-baseline="central" class="fragment-label">${esc(kindLabel)}</text>`,
   );
 
+  // A collapsed fragment shows the HTML view's 16px expand icon at the
+  // header's right end.
+  if (f.collapsed)
+    parts.push(
+      `<g class="collapse-icon" transform="translate(${headerX + headerW - 20}, ${headerY + 4}) scale(${16 / 24})"><polyline points="3 17.3 3 21 6.7 21"/><line x1="10" x2="3.8" y1="14" y2="20.2"/><line x1="14" x2="20.2" y1="10" y2="3.8"/><polyline points="21 6.7 21 3 17.3 3"/></g>`,
+    );
+
   // Padded guard row shares a baseline across its keyword and editable condition.
   if (f.label) {
     parts.push(

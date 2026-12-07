@@ -16,7 +16,14 @@ import { useHideWhileEditing, within, type ParticipantAnchor } from "./anchors";
  * One HTML box over each drawn participant: the hit target, the selection
  * ring and the name editor, laid out as the HTML view's `.participant`.
  */
-export function SvgParticipants({ anchors }: { anchors: ParticipantAnchor[] }) {
+export function SvgParticipants({
+  anchors,
+  sticky,
+}: {
+  anchors: ParticipantAnchor[];
+  /** How far each participant moves to stay in view (Participant.tsx). */
+  sticky: Map<string, number>;
+}) {
   // The HTML view nests each participant in its lifeline; selectors such
   // as `[data-lifeline-id=A] .participant` reach the overlay the same way.
   return anchors.map((anchor) => (
@@ -25,7 +32,7 @@ export function SvgParticipants({ anchors }: { anchors: ParticipantAnchor[] }) {
       className="svg-lifeline"
       data-lifeline-id={anchor.name}
     >
-      <ParticipantOverlay {...anchor} />
+      <ParticipantOverlay {...anchor} offset={sticky.get(anchor.name)} />
     </div>
   ));
 }
@@ -36,7 +43,8 @@ function ParticipantOverlay({
   label,
   text,
   color,
-}: ParticipantAnchor) {
+  offset,
+}: ParticipantAnchor & { offset?: number }) {
   const mode = useAtomValue(modeAtom);
   const participants = useAtomValue(participantsAtom);
   const selected = useAtomValue(selectedAtom);
@@ -69,7 +77,7 @@ function ParticipantOverlay({
       ]
         .filter(Boolean)
         .join(" ")}
-      style={box}
+      style={offset ? { ...box, transform: `translateY(${offset}px)` } : box}
       data-participant-id={name}
       data-cap="select"
       data-selected={isSelected}

@@ -161,3 +161,35 @@
   position: absolute;
   pointer-events: auto;
 }
+/* Collapse controls (ADR 0002: view-only, live in every mode). The fragment
+   header's control sits where the drawing puts its expand icon: 4 px in
+   from the bar's top and right. */
+.svg-view .svg-fragment > .svg-fragment-header {
+  position: absolute;
+  right: auto;
+  box-sizing: border-box;
+  padding: 4px 4px 0;
+  line-height: 16px;
+}
+/* While collapsed, the drawing shows the expand icon; the control over it
+   takes the press but does not paint. */
+.svg-fragment-header .collapsible-header > span:not(.collapse-button),
+.svg-occurrence-hit .occurrence-collapsible-header > span {
+  opacity: 0;
+}
+/* Above the call's statement rows, which lie over the bar. */
+.svg-view .svg-occurrence-hit > .occurrence-collapsible-header {
+  z-index: 1;
+  top: 2px;
+  left: -4px;
+}
+/* The HTML view reveals the collapse control while its `.occurrence`
+   group is hovered, its statements included. The hit box is not classed
+   `.occurrence`, which the themes paint. */
+:is(
+    .svg-occurrence-hit:hover,
+    .svg-row:has(> .svg-row:hover) > .svg-occurrence-hit
+  )
+  [class~="group-[.occurrence]:group-hover:block"] {
+  display: block;
+}

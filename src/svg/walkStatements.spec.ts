@@ -100,7 +100,7 @@ B->C: async`;
   it("opens the first-gap clearance above the first root statement only", () => {
     const root = RootContext("A.m()\nif(x) {\n  B.n()\n}") as any;
     const plain = layoutOf(root);
-    const open = layoutOf(root, 12);
+    const open = layoutOf(root, { firstGapClearance: 12 });
     expect(open.infos.map((i) => i.top)).toEqual(
       plain.infos.map((i) => i.top + 12),
     );
@@ -110,7 +110,42 @@ B->C: async`;
 
   it("opens no clearance in a document without statements", () => {
     const root = RootContext("A") as any;
-    expect(layoutOf(root, 12).totalHeight).toBe(layoutOf(root).totalHeight);
+    expect(layoutOf(root, { firstGapClearance: 12 }).totalHeight).toBe(
+      layoutOf(root).totalHeight,
+    );
+  });
+
+  it("keeps only the header of a collapsed fragment (HTML: 1 + 25 + 10 + 1)", () => {
+    const root = RootContext("if(x) {\n  A->B: in\n}\nA->B: after") as any;
+    const plain = layoutOf(root);
+    const [alt, , after] = plain.infos;
+    const folded = layoutOf(root, { collapsed: new Set([alt.key]) });
+    const [shut, next] = folded.infos;
+    expect(shut).toMatchObject({ key: alt.key, collapsed: true, height: 37 });
+    expect(next.key).toBe(after.key);
+    expect(plain.infos[2].top - next.top).toBe(alt.height - 37);
+    expect(layoutOf(root, { collapsed: new Set([alt.key]) })).toBe(folded);
+  });
+
+  it("keeps the margins and returns of a collapsed call's statements", () => {
+    const root = RootContext(
+      "A->B.m() {\n  B->C: one\n  B->C: two\n  return r\n}\nA->B: after",
+    ) as any;
+    const plain = layoutOf(root);
+    const call = plain.infos[0];
+    const folded = layoutOf(root, { collapsed: new Set([call.key]) });
+    // The two messages keep their 16 px margins at height 0; the return stays.
+    expect(folded.infos.map((i) => i.kind)).toEqual([
+      "sync",
+      "return",
+      "async",
+    ]);
+    expect(folded.infos[0]).toMatchObject({ collapsed: true });
+    const one = plain.infos[1];
+    const two = plain.infos[2];
+    expect(plain.totalHeight - folded.totalHeight).toBe(
+      one.height + two.height,
+    );
   });
 
   it("has no statements for an empty document", () => {

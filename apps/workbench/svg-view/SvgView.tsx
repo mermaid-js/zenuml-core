@@ -25,7 +25,8 @@ import type { SvgTheme } from "@/svg/themes";
 import { renderParticipant } from "@/svg/components/participant";
 import { ensureDiagramIconsLoaded } from "@/svg/icons";
 import { useLabels } from "./labels";
-import { firstRootGapClearanceAtom } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
+import { svgLayoutAtom } from "./layout";
+import { useStickyDrawing, useStickyOffsets } from "./sticky";
 import { SvgMessageLayer } from "./SvgRows";
 import {
   fragmentAnchors,
@@ -109,19 +110,18 @@ export function SvgView({ naked }: { naked: boolean }) {
       valid = false;
     };
   }, [code, preview?.type]);
-  // The HTML view's editing mode opens space above the first statement.
-  const firstGapClearance = useAtomValue(firstRootGapClearanceAtom);
+  const layout = useAtomValue(svgLayoutAtom);
   const result = useMemo(
     () =>
       renderToSvg(code, {
         theme: theme as SvgTheme,
         palette,
         enableNumbering: true,
-        firstGapClearance,
+        layout,
       }),
     // iconRevision redraws once the icons the code names have loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [code, theme, palette, iconRevision, firstGapClearance],
+    [code, theme, palette, iconRevision, layout],
   );
   // React rewrites innerHTML whenever this object changes, which would
   // detach every drawn element the overlays measured and hide.
@@ -177,7 +177,12 @@ export function SvgView({ naked }: { naked: boolean }) {
   }, [preview, result]);
 
   const labels = useLabels(scene, result, root);
-  const editable = mode !== RenderMode.Static;
+  const sticky = useStickyOffsets(
+    anchors.participants,
+    anchors.origin,
+    result.height,
+  );
+  useStickyDrawing(scene, sticky, drawing);
   const dynamic = mode === RenderMode.Dynamic;
   const participantsBottom = anchors.participants.reduce(
     (bottom, { box }) => Math.max(bottom, box.top + box.height),
@@ -189,44 +194,44 @@ export function SvgView({ naked }: { naked: boolean }) {
       ref={container}
       data-numbering={enableNumbering}
     >
-      {editable && (
-        <div className="svg-overlays">
-          {!naked && (
-            <div className="header">
-              <SvgTitle
-                root={root}
-                box={anchors.title?.box}
-                text={anchors.title?.text}
-              />
-            </div>
-          )}
-          {dynamic && (
-            <SvgGapHandles
+      {/* Static mode keeps them: collapse is live there (ADR 0002), and the
+          policy turns every other control off. */}
+      <div className="svg-overlays">
+        {!naked && (
+          <div className="header">
+            <SvgTitle
               root={root}
-              origin={anchors.origin}
-              width={result.geometry?.width ?? 0}
-              emptyTop={participantsBottom + 8}
-              headersBottom={participantsBottom}
+              box={anchors.title?.box}
+              text={anchors.title?.text}
             />
-          )}
-          <SvgMessageLayer
+          </div>
+        )}
+        {dynamic && (
+          <SvgGapHandles
             root={root}
             origin={anchors.origin}
             width={result.geometry?.width ?? 0}
-            labels={labels}
-            fragments={anchors.fragments}
-            occurrences={anchors.occurrences}
+            emptyTop={participantsBottom + 8}
+            headersBottom={participantsBottom}
           />
-          <SvgParticipants anchors={anchors.participants} />
-          {dynamic && (
-            <SvgParticipantInsert
-              key={anchors.revision}
-              boxes={anchors.participants.map((p) => p.box)}
-            />
-          )}
-          <SvgMessageCreate />
-        </div>
-      )}
+        )}
+        <SvgMessageLayer
+          root={root}
+          origin={anchors.origin}
+          width={result.geometry?.width ?? 0}
+          labels={labels}
+          fragments={anchors.fragments}
+          occurrences={anchors.occurrences}
+        />
+        <SvgParticipants anchors={anchors.participants} sticky={sticky} />
+        {dynamic && (
+          <SvgParticipantInsert
+            key={anchors.revision}
+            boxes={anchors.participants.map((p) => p.box)}
+          />
+        )}
+        <SvgMessageCreate />
+      </div>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width={result.width}

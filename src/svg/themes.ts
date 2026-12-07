@@ -149,6 +149,11 @@ export function resolvePalette(theme?: string): SvgPalette {
  * slots, so every palette carries the theme-default literals for them until a
  * theme sets the slot.
  */
+/** The expand icons of a collapsed fragment or call; only drawn then. */
+export const collapseIconStyles = (p: SvgPalette) => `
+  .collapse-icon { fill: none; stroke: ${p.fragmentHeaderText}; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+  .occurrence-icon { stroke: ${p.messageText}; stroke-linejoin: miter; }`;
+
 export function buildThemeStyles(p: SvgPalette): string {
   return `
   ${IBM_PLEX_SANS_FONT_FACE_CSS}

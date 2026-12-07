@@ -121,6 +121,7 @@ export function buildMessages(
       height: number;
       width: number;
       participantName: string;
+      collapsed?: boolean;
     }[],
     creations: [] as {
       participant: ParticipantGeometry;
@@ -193,6 +194,7 @@ export function buildMessages(
             width: OCCURRENCE_WIDTH,
             height,
             participantName: info.to,
+            ...(info.collapsed && { collapsed: true }),
           },
           info.key,
         ),
@@ -485,8 +487,9 @@ function fragmentGeometry(
     conditionWidth?: number;
     contentInsetLeft?: number;
   }[] = [];
-  // Hidden sections (an else or finally without a block) are not drawn.
-  const shown = fragment.sections.filter(sectionVisible);
+  // Hidden sections (an else or finally without a block) are not drawn, nor
+  // any section of a collapsed fragment.
+  const shown = info.collapsed ? [] : fragment.sections.filter(sectionVisible);
   if (shown.length > 1) {
     // A later section starts 8px below where the layout stood before it.
     const ends = info.sectionEnds ?? [];
@@ -509,7 +512,12 @@ function fragmentGeometry(
   // Par separators: HTML draws a 1px border-top above each later statement.
   // The renderer skips sections[0] and draws a line at each later section.y.
   const parStatements = fragment.sections[0]?.block?.stat?.() || [];
-  if (fragment.kind === "par" && !sections.length && parStatements.length > 1) {
+  if (
+    fragment.kind === "par" &&
+    !info.collapsed &&
+    !sections.length &&
+    parStatements.length > 1
+  ) {
     sections.push({ y: top, height: 0 });
     for (const stat of parStatements.slice(1)) {
       const inner = coordinateOf(stat);
@@ -535,7 +543,7 @@ function fragmentGeometry(
   return {
     kind: fragment.kind,
     headerLabel: fragment.heading,
-    label: ref ? "" : fragment.label || "",
+    label: ref || info.collapsed ? "" : fragment.label || "",
     guardKeyword:
       fragment.kind === "loop" ? fragment.sections[0]?.guardKeyword : undefined,
     labelWidth:
@@ -554,6 +562,7 @@ function fragmentGeometry(
     sections,
     number: info.number as string | undefined,
     depth: info.depth,
+    ...(info.collapsed && { collapsed: true }),
     ...ref,
   };
 }
