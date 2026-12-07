@@ -67,7 +67,8 @@
   position: absolute;
   pointer-events: none;
 }
-.svg-message-overlay > .message {
+/* `.zenuml .message` (0,2,0) loads after this file in the workbench. */
+.svg-view .svg-message-overlay > .message {
   position: absolute;
   inset: 0;
 }

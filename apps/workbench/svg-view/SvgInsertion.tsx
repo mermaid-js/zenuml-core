@@ -52,7 +52,7 @@ export function SvgMessageCreate() {
  * The HTML view's gap handles of the root block: one zone above each root
  * statement and one after the last. Each zone sits where the HTML view puts
  * it, at the top of the statement below it or 16 px under the last one.
- * Blocks nested in fragments and calls get theirs with the statement rows.
+ * Nested blocks have none, as in the HTML view.
  */
 export function SvgGapHandles({
   root,
