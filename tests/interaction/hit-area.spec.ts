@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 
 // ADR 0003, P4 (hit areas): the painted circle stays 12 / 16 px, the pointer
 // target is at least 24 x 24 (the insert button's whole 36 x 36 reveal

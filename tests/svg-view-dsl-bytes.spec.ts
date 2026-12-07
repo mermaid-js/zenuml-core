@@ -1,85 +1,22 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The workbench's editable SVG view must emit the same onContentChange bytes
  * as the HTML view. Each step's expected sequence was recorded from the HTML
- * view; both views must reproduce it byte for byte.
+ * view (svg-view-dsl-bytes.json); both views must reproduce it byte for byte.
  */
-const RECORDED: Record<string, string[]> = {
-  "participant/select A": [],
-  "participant/empty none colour": [],
-  "participant/empty none icon": [],
-  "participant/set Blue": ["A #93c5fd\nC\nA->C: Ping"],
-  "participant/set Database": [
-    "A #93c5fd\nC\nA->C: Ping",
-    "@Database A #93c5fd\nC\nA->C: Ping",
-  ],
-  "participant/display name UTF-8": [
-    "A #93c5fd\nC\nA->C: Ping",
-    "@Database A #93c5fd\nC\nA->C: Ping",
-    '@Database A as "支付 Gateway" #93c5fd\nC\nA->C: Ping',
-  ],
-  "participant/rename": [
-    "A #93c5fd\nC\nA->C: Ping",
-    "@Database A #93c5fd\nC\nA->C: Ping",
-    '@Database A as "支付 Gateway" #93c5fd\nC\nA->C: Ping',
-    '@Database Billing as "支付 Gateway" #93c5fd\nC\nBilling->C: Ping',
-  ],
-  "participant/clear icon": [
-    "A #93c5fd\nC\nA->C: Ping",
-    "@Database A #93c5fd\nC\nA->C: Ping",
-    '@Database A as "支付 Gateway" #93c5fd\nC\nA->C: Ping',
-    '@Database Billing as "支付 Gateway" #93c5fd\nC\nBilling->C: Ping',
-    'Billing as "支付 Gateway" #93c5fd\nC\nBilling->C: Ping',
-  ],
-  "participant/clear colour": [
-    "A #93c5fd\nC\nA->C: Ping",
-    "@Database A #93c5fd\nC\nA->C: Ping",
-    '@Database A as "支付 Gateway" #93c5fd\nC\nA->C: Ping',
-    '@Database Billing as "支付 Gateway" #93c5fd\nC\nBilling->C: Ping',
-    'Billing as "支付 Gateway" #93c5fd\nC\nBilling->C: Ping',
-    'Billing as "支付 Gateway"\nC\nBilling->C: Ping',
-  ],
-  "labels/sync Enter": [
-    'title Editable label\nA."renamed()"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-  ],
-  "labels/self Enter": [
-    'title Editable label\nA."renamed()"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-  ],
-  "labels/async blur UTF-8": [
-    'title Editable label\nA."renamed()"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you',
-  ],
-  "labels/creation Enter": [
-    'title Editable label\nA."renamed()"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you',
-  ],
-  "labels/return Enter": [
-    'title Editable label\nA."renamed()"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C:"response ok"\nC->D: Good to see you',
-  ],
-  "labels/Escape": [
-    'title Editable label\nA."renamed()"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C:"response ok"\nC->D: Good to see you',
-  ],
-  "labels/empty no-op": [
-    'title Editable label\nA."renamed()"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you',
-    'title Editable label\nA."renamed()"{\n  "SelfMessage n"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C:"response ok"\nC->D: Good to see you',
-  ],
-};
+// Playwright runs from the repository root (playwright.config.ts).
+const recordingFile = "tests/svg-view-dsl-bytes.json";
+const RECORDED: Record<string, string[]> = JSON.parse(
+  readFileSync(recordingFile, "utf8"),
+);
+/**
+ * RECORD_DSL_BYTES=1 replays the HTML view only and writes what it emits to
+ * the recording, instead of checking it. The SVG view never writes it.
+ */
+const recording = process.env.RECORD_DSL_BYTES === "1";
+const recorded: Record<string, string[]> = {};
 
 const fixture = "/e2e/fixtures/";
 const capture = async (page: Page) => {
@@ -135,6 +72,7 @@ for (const view of ["html", "svg"] as const) {
   test(`${view} view emits the recorded callback bytes`, async ({
     browser,
   }) => {
+    test.skip(recording && view === "svg", "recording takes the HTML view");
     const page = await browser.newPage();
     await capture(page);
     const steps = async (
@@ -152,6 +90,10 @@ for (const view of ["html", "svg"] as const) {
       for (const [action, perform, committed] of actions) {
         await perform(page, view === "svg");
         await expect.poll(() => emits(page)).toHaveLength(committed);
+        if (recording) {
+          recorded[`${scenario}/${action}`] = await emits(page);
+          continue;
+        }
         const hex = (list: string[]) =>
           list.map((s) => Buffer.from(s, "utf8").toString("hex"));
         expect(hex(await emits(page)), action).toEqual(
@@ -181,6 +123,19 @@ for (const view of ["html", "svg"] as const) {
         ".svg-message-overlay.return .editable-span-base",
       ],
     } as const;
+    /** Edits a field both views draw under the same selector. */
+    const textEdit =
+      (selector: string, draftText: string, how = "Enter") =>
+      async (p: Page) => {
+        const field = p.locator(selector).first();
+        await field.click();
+        await expect(field).toHaveAttribute("contenteditable", "true");
+        await p.keyboard.press("ControlOrMeta+A");
+        await p.keyboard.insertText(draftText);
+        if (how === "blur") await p.mouse.click(900, 550);
+        else await p.keyboard.press(how);
+        await expect(p.locator('[contenteditable="true"]')).toHaveCount(0);
+      };
     const labelEdit =
       (
         kind: keyof typeof selectors,
@@ -234,6 +189,22 @@ for (const view of ["html", "svg"] as const) {
       ],
       ["empty no-op", labelEdit("async", "Good to see you", ""), 5],
     ]);
+    const title = ".title .editable-span-base";
+    const condition = ".condition.editable-span-base";
+    const name = (id: string) =>
+      `.participant[data-participant-id="${id}"] .participant-name`;
+    await steps("text", "condition-title-guard.html", [
+      ["title Enter UTF-8", textEdit(title, "Plan 计划 🚀"), 1],
+      ["condition Enter", textEdit(condition, "is ready"), 2],
+      ["condition blur", textEdit(condition, "ok", "blur"), 3],
+      ["participant Enter", textEdit(name("A"), "Alpha Ω"), 4],
+      ["participant Escape", textEdit(name("B"), "Beta", "Escape"), 4],
+    ]);
+    await steps("title", "insert-participant.html", [
+      ["add title", textEdit(title, "New title"), 1],
+    ]);
+    if (recording)
+      writeFileSync(recordingFile, JSON.stringify(recorded, null, 2) + "\n");
     await page.close();
   });
 }

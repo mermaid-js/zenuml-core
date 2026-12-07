@@ -1,4 +1,4 @@
-import { test, expect } from "../fixtures";
+import { drawn, test, expect } from "../fixtures";
 import { clickMessageArrow } from "./clickMessageArrow";
 
 test.describe("style panel application", () => {
@@ -50,6 +50,7 @@ test.describe("style panel application", () => {
 
   test("participant toolbar keeps its styles and applies color to an implicit participant", async ({
     page,
+    view,
   }) => {
     await page.goto("/e2e/fixtures/insert-participant.html");
     const participant = page.locator('.participant[data-participant-id="A"]');
@@ -76,10 +77,8 @@ test.describe("style panel application", () => {
         page.evaluate(() => (window as any).__lastContentChange ?? ""),
       )
       .toMatch(/^A #fda4af\nC\nA->C: Ping/);
-    await expect(participant).toHaveCSS(
-      "background-color",
-      "rgb(253, 164, 175)",
-    );
+    const { box: drawnBox, fill } = drawn(page, view);
+    await expect(drawnBox("A")).toHaveCSS(fill, "rgb(253, 164, 175)");
 
     await participant.click({ position: { x: 3, y: box!.height - 3 } });
     await panel.getByRole("button", { name: /^Set icon/ }).click();

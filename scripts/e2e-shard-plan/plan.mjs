@@ -6,7 +6,8 @@
  *
  * High-level flow:
  * 1. flattenInventory: walk the JSON reporter tree into one row per test
- *    (file relative to the Playwright rootDir, line, describe titles + title).
+ *    (file relative to the Playwright rootDir, line, describe titles + title,
+ *    project).
  * 2. estimateDurations: look every test up in the timings; a test without a
  *    timing gets the median of the known ones (1 s when nothing is known).
  * 3. planShards: longest-processing-time-first greedy binning. Every tie is
@@ -26,16 +27,22 @@ export const DEFAULT_ESTIMATE_MS = 1000;
 
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Flatten a Playwright JSON report into [{ file, line, titlePath }]. */
+/**
+ * Flatten a Playwright JSON report into [{ file, line, titlePath, project }],
+ * one row per test: a spec that runs in several projects gives one row each.
+ */
 export function flattenInventory(report) {
   const rows = [];
   const walk = (suite, titles) => {
     for (const spec of suite.specs ?? []) {
-      rows.push({
+      const row = {
         file: spec.file ?? suite.file,
         line: Number.isFinite(spec.line) ? spec.line : 0,
         titlePath: [...titles, spec.title],
-      });
+      };
+      const projects = (spec.tests ?? []).map((test) => test.projectName);
+      if (!projects.length) rows.push(row);
+      for (const project of projects) rows.push({ ...row, project });
     }
     for (const child of suite.suites ?? []) {
       walk(child, [...titles, child.title]);
@@ -49,7 +56,10 @@ export function flattenInventory(report) {
   return rows;
 }
 
-/** The key used in the timings file: "file › describe › title". */
+/**
+ * The key used in the timings file: "file › describe › title". It leaves the
+ * project out, so every project's run of a test shares one timing.
+ */
 export function testKey(test) {
   return [test.file, ...test.titlePath].join(DELIMITER);
 }
@@ -90,7 +100,10 @@ export function estimateDurations(tests, timings) {
 }
 
 const byPosition = (a, b) =>
-  compare(a.file, b.file) || a.line - b.line || compare(testKey(a), testKey(b));
+  compare(a.file, b.file) ||
+  a.line - b.line ||
+  compare(testKey(a), testKey(b)) ||
+  compare(a.project ?? "", b.project ?? "");
 
 /**
  * Longest-processing-time-first greedy binning into `total` shards.
@@ -142,7 +155,9 @@ export function formatTestList(tests, { project } = {}) {
         );
       }
     }
-    const prefix = project ? `[${project}]${DELIMITER}` : "";
+    // Without a project a line selects the test in every project.
+    const name = project ?? test.project;
+    const prefix = name ? `[${name}]${DELIMITER}` : "";
     lines.push(prefix + testKey(test));
   }
   return lines.length ? `${lines.join("\n")}\n` : "";

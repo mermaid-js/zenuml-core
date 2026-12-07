@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { drawn, expect, test } from "../fixtures";
 
 // An edit to one participant must change only that participant's
 // declaration: groups, comments and blank lines in the header stay as written.
@@ -26,15 +27,14 @@ const setDisplayName = async (page: Page, id: string, value: string) => {
 test.describe("a participant edit keeps the rest of the header", () => {
   test("display name on an inferred participant keeps a group", async ({
     page,
+    view,
   }) => {
     await load(page, "group G { B }\nA->B: x\nA->C: y");
     await setDisplayName(page, "A", "Alice");
     await expect
       .poll(() => lastCode(page))
       .toBe("group G { B }\nA as Alice\nC\nA->B: x\nA->C: y");
-    await expect(
-      page.locator(".lifeline-group-container").first(),
-    ).toBeVisible();
+    await expect(drawn(page, view).groups.first()).toBeVisible();
   });
 
   test("display name on a group member edits it inside the group", async ({
@@ -62,7 +62,10 @@ test.describe("a participant declared twice at the top level", () => {
     await box(page).click({ position: { x: 3, y: bounds!.height - 3 } });
   };
 
-  test("a colour set on the panel colours the drawn box", async ({ page }) => {
+  test("a colour set on the panel colours the drawn box", async ({
+    page,
+    view,
+  }) => {
     await load(page, "A\nB\nA #ff0000\nA->B: x");
     await open(page);
     await expect(slot(page, "color")).toHaveAttribute(
@@ -77,14 +80,15 @@ test.describe("a participant declared twice at the top level", () => {
     await expect
       .poll(() => lastCode(page))
       .toBe("A #93c5fd\nB\nA #ff0000\nA->B: x");
-    await expect(box(page)).toHaveCSS("background-color", "rgb(147, 197, 253)");
+    const { box: drawnBox, fill } = drawn(page, view);
+    await expect(drawnBox("A")).toHaveCSS(fill, "rgb(147, 197, 253)");
     await expect(slot(page, "color")).toHaveAttribute(
       "aria-label",
       "Set color (Blue)",
     );
   });
 
-  test("an icon set on the panel is drawn", async ({ page }) => {
+  test("an icon set on the panel is drawn", async ({ page, view }) => {
     await load(page, "A\nB\n@Database A\nA->B: x");
     await open(page);
     await expect(slot(page, "icon")).toHaveAttribute("aria-label", "Set icon");
@@ -96,7 +100,7 @@ test.describe("a participant declared twice at the top level", () => {
     await expect
       .poll(() => lastCode(page))
       .toBe("@Database A\nB\n@Database A\nA->B: x");
-    await expect(box(page).locator("svg")).toHaveCount(1);
+    await expect(drawn(page, view).icon("A")).toHaveCount(1);
     await expect(slot(page, "icon")).toHaveAttribute(
       "aria-label",
       "Set icon (Database)",

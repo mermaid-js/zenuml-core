@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 // Workbench: the preview re-renders 400 ms after an editor change. A press that
 // starts before the re-render and ends after it must still select its target.
 const participant = (page: Page, id: string) =>

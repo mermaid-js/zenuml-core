@@ -1,9 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
+import type { View } from "./tests/fixtures";
+import { SVG_VIEW_SPECS, SVG_VIEW_NOT_PORTED } from "./tests/svg-view-scope";
 
 const PORT = Number(process.env.PORT) || 14000;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
-export default defineConfig({
+export default defineConfig<{ view: View }>({
   testDir: "./tests",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -35,6 +37,22 @@ export default defineConfig({
         launchOptions: {
           args: ["--force-color-profile=srgb"],
         },
+      },
+    },
+    {
+      // The editing specs again, on the workbench's editable SVG view. The
+      // HTML screenshots do not apply to it; see tests/svg-view-scope.ts.
+      name: "svg-view",
+      testMatch: SVG_VIEW_SPECS,
+      grepInvert: SVG_VIEW_NOT_PORTED,
+      ignoreSnapshots: true,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1200, height: 800 },
+        launchOptions: {
+          args: ["--force-color-profile=srgb"],
+        },
+        view: "svg",
       },
     },
   ],

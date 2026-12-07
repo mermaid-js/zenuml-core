@@ -4,39 +4,61 @@ import {
   codeAtom,
   diagramElementAtom,
   enableNumberingAtom,
+  enableWritingAnimationAtom,
   identityKeysAtom,
   lifelineReadyAtom,
   modeAtom,
-  onSelectAtom,
   paletteAtom,
   participantPreviewAtom,
   participantsAtom,
   RenderMode,
   renderCodeAtom,
   rootContextAtom,
-  selectedAtom,
   themeAtom,
 } from "@/store/Store";
 import { InteractionController } from "@/store/interaction/InteractionController";
-import { useActiveSurface, useCan } from "@/store/interaction/useCan";
 import { ParticipantStylePanel } from "@/components/DiagramFrame/SeqDiagram/LifeLineLayer/ParticipantStylePanel";
 import { StylePanel } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/StylePanel";
 import { renderToSvg } from "@/svg/renderToSvg";
+import { trackSourceKeys } from "@/svg/sourceKeys";
 import type { SvgTheme } from "@/svg/themes";
 import { renderParticipant } from "@/svg/components/participant";
 import { ensureDiagramIconsLoaded } from "@/svg/icons";
 import { SvgLabels } from "./SvgLabels";
+import {
+  fragmentAnchors,
+  measurer,
+  participantAnchors,
+  statementsByKey,
+  type Box,
+  type FragmentAnchor,
+  type ParticipantAnchor,
+} from "./anchors";
+import { SvgParticipants } from "./SvgParticipants";
+import { SvgFragments, SvgTitle } from "./SvgTextFields";
 import "./svg-view.css";
 
+type Anchors = {
+  participants: ParticipantAnchor[];
+  title?: { box: Box; text: Element };
+  fragments: FragmentAnchor[];
+};
+const noAnchors: Anchors = { participants: [], fragments: [] };
+
 /**
- * The live diagram drawn as native SVG, with the participant editor and
- * inline message-label editing on top. The workbench sets it as the diagram
- * view through setDiagramView.
+ * The live diagram drawn as native SVG, with the HTML view's editing
+ * controls laid over the drawn elements. The workbench sets it as the
+ * diagram view through setDiagramView.
+ *
+ * The overlay layer comes before the SVG in the DOM, so a query for an
+ * editing element finds the overlay before a drawn group of the same class.
  */
 export function SvgView({ naked }: { naked: boolean }) {
   const raw = useAtomValue(codeAtom);
+  // The same text rootContextAtom parses, so drawing and overlays agree.
+  const animated = useAtomValue(enableWritingAnimationAtom);
   const gated = useAtomValue(renderCodeAtom);
-  const code = gated ?? raw;
+  const code = (animated ? gated : null) ?? raw;
   const root = useAtomValue(rootContextAtom);
   const participants = useAtomValue(participantsAtom);
   const ready = useSetAtom(lifelineReadyAtom);
@@ -45,16 +67,14 @@ export function SvgView({ naked }: { naked: boolean }) {
   const enableNumbering = useAtomValue(enableNumberingAtom);
   const mode = useAtomValue(modeAtom);
   const keys = useAtomValue(identityKeysAtom);
-  const selected = useAtomValue(selectedAtom);
-  const setSelected = useSetAtom(selectedAtom);
-  const onSelect = useSetAtom(onSelectAtom);
   const preview = useAtomValue(participantPreviewAtom);
   const setDiagramElement = useSetAtom(diagramElementAtom);
-  const canSelect = useCan("select");
-  const surface = useActiveSurface();
   const container = useRef<HTMLDivElement>(null);
   const scene = useRef<SVGGElement>(null);
   const [iconRevision, setIconRevision] = useState(0);
+  const [anchors, setAnchors] = useState<Anchors>(noAnchors);
+  // The overlays find statements by source key; record them from now on.
+  trackSourceKeys(true);
   useLayoutEffect(() => {
     let valid = true;
     const source = preview?.type
@@ -78,6 +98,9 @@ export function SvgView({ naked }: { naked: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [code, theme, palette, iconRevision],
   );
+  // React rewrites innerHTML whenever this object changes, which would
+  // detach every drawn element the overlays measured and hide.
+  const drawing = useMemo(() => ({ __html: result.innerSvg }), [result]);
   useLayoutEffect(() => {
     setDiagramElement(container.current);
     return () => setDiagramElement(null);
@@ -86,15 +109,17 @@ export function SvgView({ naked }: { naked: boolean }) {
     ready(participants.Array().map((p) => p.name));
   }, [participants, ready]);
 
-  const transform = /<g transform="(translate\([^"]+\))">\n/.exec(
-    result.innerSvg,
-  )?.[1];
-  const select = (name: string) => {
-    if (!canSelect) return;
-    if (surface?.kind === "participantEditor") {
-      if (surface.participant !== name) setSelected([name]);
-    } else onSelect(name);
-  };
+  useLayoutEffect(() => {
+    const g = scene.current;
+    if (!g?.ownerSVGElement) return;
+    const measure = measurer(g.ownerSVGElement);
+    const title = g.querySelector(":scope > text.frame-title");
+    setAnchors({
+      participants: participantAnchors(g, measure, (name) => keys.name(name)),
+      title: title ? { box: measure(title), text: title } : undefined,
+      fragments: fragmentAnchors(g, result, statementsByKey(root), measure),
+    });
+  }, [result, root, keys]);
 
   useLayoutEffect(() => {
     const participant =
@@ -120,12 +145,29 @@ export function SvgView({ naked }: { naked: boolean }) {
     };
   }, [preview, result]);
 
+  const editable = mode !== RenderMode.Static;
   return (
     <div
-      className={`svg-view ${theme}${naked ? " naked" : ""}`}
+      className={`zenuml sequence-diagram svg-view ${theme}${naked ? " naked" : ""}`}
       ref={container}
       data-numbering={enableNumbering}
     >
+      {editable && (
+        <div className="svg-overlays">
+          {!naked && (
+            <div className="header">
+              <SvgTitle
+                root={root}
+                box={anchors.title?.box}
+                text={anchors.title?.text}
+              />
+            </div>
+          )}
+          <SvgParticipants anchors={anchors.participants} />
+          <SvgFragments anchors={anchors.fragments} />
+          <SvgLabels scene={scene} result={result} root={root} />
+        </div>
+      )}
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width={result.width}
@@ -133,39 +175,8 @@ export function SvgView({ naked }: { naked: boolean }) {
         viewBox={result.viewBox}
         aria-label="Sequence diagram"
       >
-        <g ref={scene} dangerouslySetInnerHTML={{ __html: result.innerSvg }} />
-        {mode !== RenderMode.Static && (
-          <g transform={transform}>
-            {result.geometry?.participants.map((p) => (
-              <rect
-                key={keys.name(p.name) ?? p.name}
-                className="participant svg-participant-hit"
-                data-participant-id={p.name}
-                data-cap="select"
-                data-selected={selected.includes(p.name)}
-                x={p.x - p.width / 2}
-                y={p.y}
-                width={p.width}
-                height={p.height}
-                rx={4}
-                role="button"
-                tabIndex={0}
-                aria-label={p.label || p.name}
-                onClick={() => select(p.name)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    select(p.name);
-                  }
-                }}
-              />
-            ))}
-          </g>
-        )}
+        <g ref={scene} dangerouslySetInnerHTML={drawing} />
       </svg>
-      {mode !== RenderMode.Static && (
-        <SvgLabels scene={scene} result={result} root={root} />
-      )}
       {mode === RenderMode.Dynamic && (
         <>
           <ParticipantStylePanel />

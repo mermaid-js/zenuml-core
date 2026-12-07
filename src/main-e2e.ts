@@ -1,5 +1,11 @@
 import ZenUml from "./core";
 import { demoConfig } from "../apps/shared/config";
+import { setDiagramView } from "./diagramView";
+import { SvgView } from "../apps/workbench/svg-view/SvgView";
+
+// The `svg-view` Playwright project drives the editable SVG view of the
+// workbench on the same fixture pages (tests/fixtures.ts sets the flag).
+if ((window as any).__ZENUML_VIEW__ === "svg") setDiagramView(SvgView);
 
 // find the fist element with tag `pre` and class `zenuml`
 const elm = document.querySelector("pre.zenuml");

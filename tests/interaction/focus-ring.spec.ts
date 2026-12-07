@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { clickMessageArrow } from "./clickMessageArrow";
 
 // ADR 0003, Gate 4: every focusable control in the editing chrome shows the

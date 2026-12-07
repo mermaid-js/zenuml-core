@@ -6,49 +6,28 @@ import {
 } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/EditableLabelField";
 import { useMessageSelection } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Message/useMessageSelection";
 import type { RenderResult } from "@/svg/renderToSvg";
-import type { RootContextNode, StatNode } from "@/parser/AntlrTypes";
+import type { RootContextNode } from "@/parser/AntlrTypes";
 import { statementScene } from "@/parser/statementScene";
-import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { statementInfosOf } from "@/svg/walkStatements";
-import { labelTargets, trackSourceKeys } from "@/svg/sourceKeys";
+import { labelTargets } from "@/svg/sourceKeys";
 import { describeMessageEdit, type MessageEdit } from "@/utils/messageEdit";
 import {
   asyncMessageNormalizer,
   syncMessageNormalizer,
 } from "@/utils/messageNormalizers";
 import { identityKeysAtom } from "@/store/Store";
-
-// This view edits labels by statement key; the render path records them only now.
-trackSourceKeys(true);
+import { measurer, statementsByKey, useHideWhileEditing } from "./anchors";
 
 type Label = ReturnType<typeof mapLabels>[number];
-type Box = { left: number; top: number; width: number; height: number };
-const box = (r: DOMRect, origin: DOMRect, scale: number): Box => ({
-  left: (r.left - origin.left) / scale,
-  top: (r.top - origin.top) / scale,
-  width: r.width / scale,
-  height: r.height / scale,
-});
 
 function mapLabels(
   scene: SVGGElement,
   root: RootContextNode | null,
   result: RenderResult,
 ) {
-  const statements = new Map<string, StatNode>();
-  const walk = (node: any) => {
-    if (
-      typeof node?.message === "function" &&
-      typeof node?.divider === "function"
-    )
-      statements.set(createStatementKey(node), node);
-    node?.children?.forEach(walk);
-  };
-  walk(root);
+  const statements = statementsByKey(root);
   const infos = new Map(statementInfosOf(root).map((info) => [info.key, info]));
-  const svg = scene.ownerSVGElement!;
-  const origin = svg.getBoundingClientRect();
-  const scale = origin.width / svg.viewBox.baseVal.width || 1;
+  const measure = measurer(scene.ownerSVGElement!);
   if (!result.geometry) return [];
   return labelTargets(scene, result.geometry).flatMap((pair) => {
     if (pair.kind === "assignment") return [];
@@ -74,11 +53,10 @@ function mapLabels(
       ret ? retPayload : context,
       self ? "self" : undefined,
     );
-    if (!validSpan(edit)) return [];
     let target = group.querySelector<SVGTextContentElement>(
       ".message-label,.return-label",
-    )!;
-    if (kind === "creation" && target.children.length === 3)
+    );
+    if (kind === "creation" && target?.children.length === 3)
       target = target.children[1] as SVGTSpanElement;
     // An assigned self-call draws `assignee =` before the signature.
     target =
@@ -91,66 +69,96 @@ function mapLabels(
           : kind === "return"
             ? context.Signature()
             : context.SignatureText();
-    if (!target || !text) return [];
+    // A message without a label range or text is selectable, not editable.
+    const editable = validSpan(edit) && target && text;
     return [
       {
         stat,
         kind,
+        self,
         edit,
-        text: String(text),
+        text: String(text ?? ""),
         source: info.from,
         dest: info.to,
-        labelBox: box(target.getBoundingClientRect(), origin, scale),
-        messageBox: box(group.getBoundingClientRect(), origin, scale),
-        color: getComputedStyle(target).fill,
+        labelBox: editable ? measure(target!) : undefined,
+        drawn: target ?? undefined,
+        messageBox: measure(group),
+        font: target ? drawnFont(target) : undefined,
       },
     ];
   });
 }
+/** The drawn label's ink and face, which the field shows while active. */
+const drawnFont = (text: Element) => {
+  const style = getComputedStyle(text);
+  return {
+    color: style.fill,
+    fontWeight: style.fontWeight,
+    fontStyle: style.fontStyle,
+    textDecoration: style.textDecorationLine,
+  };
+};
 const validSpan = (edit: MessageEdit) =>
   edit.inlineLabel.every((n) => n != null && n >= 0);
 
 function LabelOverlay({ label }: { label: Label }) {
   const reselect = useReselectSavedMessage();
-  const selection = useMessageSelection(label.edit, false);
+  // Message.tsx and SelfInvocation.tsx pass these.
+  const selection = useMessageSelection(
+    label.edit,
+    false,
+    label.self
+      ? label.edit.inlineLabel[0] !== -1
+      : label.edit.inlineLabel.every((value) => value != null),
+    label.self,
+  );
+  const self = label.self ? " self" : "";
+  const field = useHideWhileEditing<HTMLDivElement>(label.drawn);
   return (
     <div
-      ref={selection.ref}
-      data-selected={selection.isSelected}
       data-source={label.source}
       data-target={label.dest}
       data-signature={label.text}
-      className={`interaction message svg-message-overlay ${label.kind}`}
+      className={`interaction ${label.kind}${self} svg-message-overlay`}
       style={label.messageBox}
     >
-      <button
-        className="svg-arrow-hit"
-        data-cap="select"
-        aria-label={`Select message ${label.text}`}
-        onClick={selection.onClick}
-      />
       <div
-        className="svg-label-overlay"
-        data-cap="textEdit"
-        style={{
-          left: label.labelBox.left - label.messageBox.left - 4,
-          top:
-            label.labelBox.top -
-            label.messageBox.top +
-            (label.labelBox.height - 15) / 2,
-          color: label.color,
-        }}
+        ref={selection.ref}
+        className={`message${label.self ? " self-invocation" : ""}`}
+        data-selected={selection.isSelected}
       >
-        <EditableLabelField
-          text={label.text}
-          position={label.edit.inlineLabel}
-          normalizeText={
-            label.kind === "async"
-              ? asyncMessageNormalizer
-              : syncMessageNormalizer
-          }
-          afterSave={reselect}
+        <button
+          className="svg-arrow-hit"
+          data-cap="select"
+          aria-label={`Select message ${label.text}`}
+          onClick={selection.onClick}
         />
+        {label.labelBox && (
+          <div
+            className="svg-label-overlay"
+            data-cap="textEdit"
+            ref={field}
+            style={{
+              left: label.labelBox.left - label.messageBox.left - 4,
+              top:
+                label.labelBox.top -
+                label.messageBox.top +
+                (label.labelBox.height - 15) / 2,
+              ...label.font,
+            }}
+          >
+            <EditableLabelField
+              text={label.text}
+              position={label.edit.inlineLabel}
+              normalizeText={
+                label.kind === "async"
+                  ? asyncMessageNormalizer
+                  : syncMessageNormalizer
+              }
+              afterSave={reselect}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
