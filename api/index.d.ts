@@ -21,7 +21,7 @@ interface ParseResult {
  * Both backends consume the same theme tokens and fallback chains.
  */
 /** Theme names renderToSvg accepts. */
-type SvgTheme = "theme-default" | "theme-mermaid" | "theme-clean-light" | "theme-dark" | "theme-clean-dark" | "theme-darcula" | "theme-neon";
+type SvgTheme = "theme-default" | "theme-mermaid" | "theme-clean-light" | "theme-dark" | "theme-clean-dark" | "theme-darcula" | "theme-neon" | "theme-blue" | "theme-black-white" | "theme-star-uml" | "blue-river" | "theme-blue-river";
 interface SvgPalette {
     /** Outer frame rule and the header separator line. */
     frameBorder: string;

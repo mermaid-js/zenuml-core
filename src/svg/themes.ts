@@ -17,7 +17,12 @@ export type SvgTheme =
   | "theme-dark"
   | "theme-clean-dark"
   | "theme-darcula"
-  | "theme-neon";
+  | "theme-neon"
+  | "theme-blue"
+  | "theme-black-white"
+  | "theme-star-uml"
+  | "blue-river"
+  | "theme-blue-river";
 
 export interface SvgPalette {
   /** Outer frame rule and the header separator line. */
@@ -77,7 +82,7 @@ import {
 import { skin, resolveRole } from "@/assets/themeRoles.js";
 import { variablesFor } from "@/assets/themeTokens.js";
 
-function paletteFor(theme: SvgTheme): SvgPalette {
+function paletteFor(theme: string): SvgPalette {
   const vars = variablesFor(theme);
   const palette = Object.fromEntries(
     Object.entries(skin).map(([role, [, , chain]]) => [
@@ -120,6 +125,19 @@ const DEFAULT_PALETTE = paletteFor("theme-default");
 // ADR 0004: clean-dark and darcula are aliases of the same dark theme.
 const DARK_PALETTE = paletteFor("theme-dark");
 
+/**
+ * The legacy SCSS themes (src/components/Cosmetic-*.scss,
+ * theme-blue-river.scss) restyle the unthemed base. Many of their rules
+ * target DOM the HTML view no longer has (the lifeline, arrows and divider
+ * rails), so each palette holds what the HTML view paints, not every SCSS
+ * variable.
+ */
+const BASE_PALETTE = paletteFor("unthemed");
+const legacy = (overrides: Partial<SvgPalette>): SvgPalette => ({
+  ...BASE_PALETTE,
+  ...overrides,
+});
+
 export const THEME_PALETTES: Record<SvgTheme, SvgPalette> = {
   "theme-default": DEFAULT_PALETTE,
   "theme-mermaid": paletteFor("theme-mermaid"),
@@ -128,7 +146,52 @@ export const THEME_PALETTES: Record<SvgTheme, SvgPalette> = {
   "theme-clean-dark": DARK_PALETTE,
   "theme-darcula": DARK_PALETTE,
   "theme-neon": paletteFor("theme-neon"),
+  "theme-blue": legacy({
+    participantBg: "rgba(146, 192, 240, 0.3)",
+    participantBorder: "#032c72",
+    messageText: "#032c72",
+    occurrenceBg: "#fff",
+    occurrenceBorder: "#032c72",
+    fragmentBorder: "rgba(4, 46, 110, 0.3)",
+    fragmentHeaderBg: "#042e6e",
+    fragmentHeaderOpacity: "0.1",
+    fragmentHeaderText: "#032c72",
+  }),
+  "theme-black-white": legacy({
+    occurrenceBg: "#f5f5f5",
+    fragmentBorder: "rgba(0, 0, 0, 0.3)",
+    fragmentHeaderBg: "#000",
+    fragmentHeaderOpacity: "0.07",
+  }),
+  "theme-star-uml": legacy({
+    participantBg: "#fffec8",
+    participantBorder: "#b94065",
+    occurrenceBg: "#fffec8",
+    occurrenceBorder: "#b94065",
+  }),
+  "blue-river": legacy({
+    participantBg: "#2097f7",
+    participantText: "#fff",
+    occurrenceBg: "#e5fde8",
+    occurrenceBorder: "#65bf73",
+    fragmentBorder: "#2097f7",
+  }),
+  // The HTML view's SCSS selects `.blue-river`; this name draws the base.
+  "theme-blue-river": BASE_PALETTE,
 };
+
+/** Legacy theme rules beyond colour: corners and hard shadows. */
+const THEME_SHAPES: Partial<Record<SvgTheme, string>> = {
+  "theme-black-white": `
+  .participant-box, .divider-bg { filter: drop-shadow(2px 2px 0 #000); }`,
+  "blue-river": `
+  .participant-box { rx: 8.5px; filter: drop-shadow(4px 4px 0 #83c4f8); }
+  .occurrence { filter: drop-shadow(4px 4px 0 #93c69b); }`,
+};
+
+/** A theme's rules beyond its palette; empty for every token theme. */
+export const themeShapeStyles = (theme?: string): string =>
+  THEME_SHAPES[theme as SvgTheme] ?? "";
 
 /**
  * Palette for a theme name. An unknown or omitted name resolves to
