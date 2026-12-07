@@ -62,9 +62,11 @@ test.describe("24 px hit areas, visual unchanged", () => {
     const { cx, cy, box } = await expectTargetFrom(page, button);
     expect(box.width).toBe(16);
     expect(box.height).toBe(16);
-    const before = await page.locator(".participant").count();
+    const before = await page.locator(".participant[data-participant-id]").count();
     await page.mouse.click(cx + 10, cy + 10);
-    await expect(page.locator(".participant")).toHaveCount(before + 1);
+    await expect(page.locator(".participant[data-participant-id]")).toHaveCount(
+      before + 1,
+    );
   });
 
   test("gap create handle: 12 px circle, 24 px target, drag from the edge", async ({

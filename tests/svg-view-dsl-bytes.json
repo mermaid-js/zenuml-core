@@ -100,5 +100,32 @@
   ],
   "title/add title": [
     "title New title\nA->C: Ping"
+  ],
+  "insert participant/between": [
+    "A\nB\nC\nA->C: Ping"
+  ],
+  "insert participant/prepend": [
+    "A\nB\nC\nA->C: Ping",
+    "D\nA\nB\nC\nA->C: Ping"
+  ],
+  "insert participant/append": [
+    "A\nB\nC\nA->C: Ping",
+    "D\nA\nB\nC\nA->C: Ping",
+    "D\nA\nB\nC\nE\nA->C: Ping"
+  ],
+  "create message/gap 0 A to C": [
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello()"
+  ],
+  "create message/occurrence B to C": [
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello()",
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello() {\n  B->C.newMessage()\n}"
+  ],
+  "create message/end gap C to A": [
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello()",
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello() {\n  B->C.newMessage()\n}",
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello() {\n  B->C.newMessage()\n}\nC->A.newMessage()"
+  ],
+  "empty/prompt": [
+    "A"
   ]
 }

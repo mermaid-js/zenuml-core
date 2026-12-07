@@ -9,9 +9,10 @@ export const SVG_VIEW_SPECS = [/interaction\/.*\.spec\.ts$/];
 const HTML_DRAWING = "checks the HTML view's drawing";
 /** The native SVG draws this differently today; not an editing gap. */
 const SVG_DRAWING_GAP = "native SVG drawing gap";
-const INSERT = "not ported yet: participant insert and message create";
 const REORDER = "not ported yet: message reorder, gap menu and divider";
 const COLLAPSE = "not ported yet: collapse";
+/** Group 3 adds the HTML view's statement rows with reorder. */
+const ROWS = "not ported yet: statement rows (.statement-container)";
 
 const notPorted: Record<string, string> = {
   // diagram-strokes.spec.ts
@@ -32,23 +33,6 @@ const notPorted: Record<string, string> = {
   "message toolbar keeps its styles and applies bold to the selected message":
     SVG_DRAWING_GAP,
 
-  "diagram title edit hides insertion and reorder controls until it ends":
-    INSERT,
-  "fragment condition edit hides insertion and reorder controls until it ends":
-    INSERT,
-  "one real click on a message label opens inline editing": INSERT,
-  "participant insert button": INSERT,
-  "message create handle": INSERT,
-  "participant insert button: 16 px circle": INSERT,
-  "gap create handle: 12 px circle": INSERT,
-  "gap handles do not offer message creation": INSERT,
-  "message-create.spec.ts": INSERT,
-  "participant-insert.spec.ts": INSERT,
-  "insert button": INSERT,
-  "the gap handle scales in place": INSERT,
-  "insert a participant, click another one": INSERT,
-  "text-editing-guard.spec.ts": INSERT,
-
   "gap insert menu": REORDER,
   "gap menu": REORDER,
   "a press on a participant only closes an open gap menu": REORDER,
@@ -60,6 +44,23 @@ const notPorted: Record<string, string> = {
   "message-reorder.spec.ts": REORDER,
   "message-reorder-fragment.spec.ts": REORDER,
   "message-reorder-touch.spec.ts": REORDER,
+
+  // These find a message through its `.statement-container` row.
+  "restores normal cursors after a message creation drop": ROWS,
+  "uses crosshair cursors for message creation and restores them on Escape":
+    ROWS,
+  "fits the first insert handle inside the existing space before the message":
+    ROWS,
+  "gap handles do not offer message creation while the message menu is open":
+    ROWS,
+  "participant editing hides insertion and blocks message drag until editing ends":
+    ROWS,
+  "message editing hides insertion and restores it after save": ROWS,
+  "participant selection hides insertion; the message menu hides it until closed":
+    ROWS,
+  "message text selection cannot start reorder": ROWS,
+  "dragging editable message text selects text and never starts reorder": ROWS,
+  "dragging an idle message label does not reorder it": ROWS,
 
   "collapse button": COLLAPSE,
   "expand icon": COLLAPSE,

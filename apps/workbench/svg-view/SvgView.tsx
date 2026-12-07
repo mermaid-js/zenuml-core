@@ -28,22 +28,43 @@ import { SvgLabels } from "./SvgLabels";
 import {
   fragmentAnchors,
   measurer,
+  occurrenceAnchors,
   participantAnchors,
   statementsByKey,
   type Box,
   type FragmentAnchor,
+  type OccurrenceAnchor,
   type ParticipantAnchor,
 } from "./anchors";
+import {
+  SvgGapHandles,
+  SvgMessageCreate,
+  SvgOccurrences,
+  SvgParticipantInsert,
+  type Origin,
+} from "./SvgInsertion";
+import { EmptyDiagramPrompt } from "@/components/DiagramFrame/SeqDiagram/EmptyDiagramPrompt";
 import { SvgParticipants } from "./SvgParticipants";
 import { SvgFragments, SvgTitle } from "./SvgTextFields";
 import "./svg-view.css";
 
 type Anchors = {
+  /** Counts measurements, so controls that measure the overlays remount. */
+  revision: number;
+  /** The content group's origin: where layout coordinates start. */
+  origin: Origin;
   participants: ParticipantAnchor[];
   title?: { box: Box; text: Element };
   fragments: FragmentAnchor[];
+  occurrences: OccurrenceAnchor[];
 };
-const noAnchors: Anchors = { participants: [], fragments: [] };
+const noAnchors: Anchors = {
+  revision: 0,
+  origin: { x: 0, y: 0 },
+  participants: [],
+  fragments: [],
+  occurrences: [],
+};
 
 /**
  * The live diagram drawn as native SVG, with the HTML view's editing
@@ -114,11 +135,17 @@ export function SvgView({ naked }: { naked: boolean }) {
     if (!g?.ownerSVGElement) return;
     const measure = measurer(g.ownerSVGElement);
     const title = g.querySelector(":scope > text.frame-title");
-    setAnchors({
+    const content = g.querySelector<SVGGElement>(":scope > g[transform]");
+    const shift = content?.transform.baseVal.consolidate()?.matrix;
+    const statements = statementsByKey(root);
+    setAnchors((previous) => ({
+      revision: previous.revision + 1,
+      origin: { x: shift?.e ?? 0, y: shift?.f ?? 0 },
       participants: participantAnchors(g, measure, (name) => keys.name(name)),
       title: title ? { box: measure(title), text: title } : undefined,
-      fragments: fragmentAnchors(g, result, statementsByKey(root), measure),
-    });
+      fragments: fragmentAnchors(g, result, statements, measure),
+      occurrences: occurrenceAnchors(g, result, statements, measure),
+    }));
   }, [result, root, keys]);
 
   useLayoutEffect(() => {
@@ -146,6 +173,11 @@ export function SvgView({ naked }: { naked: boolean }) {
   }, [preview, result]);
 
   const editable = mode !== RenderMode.Static;
+  const dynamic = mode === RenderMode.Dynamic;
+  const participantsBottom = anchors.participants.reduce(
+    (bottom, { box }) => Math.max(bottom, box.top + box.height),
+    anchors.origin.y,
+  );
   return (
     <div
       className={`zenuml sequence-diagram svg-view ${theme}${naked ? " naked" : ""}`}
@@ -163,9 +195,26 @@ export function SvgView({ naked }: { naked: boolean }) {
               />
             </div>
           )}
+          {dynamic && (
+            <SvgGapHandles
+              root={root}
+              origin={anchors.origin}
+              width={result.geometry?.width ?? 0}
+              emptyTop={participantsBottom + 8}
+              headersBottom={participantsBottom}
+            />
+          )}
           <SvgParticipants anchors={anchors.participants} />
           <SvgFragments anchors={anchors.fragments} />
+          <SvgOccurrences anchors={anchors.occurrences} />
           <SvgLabels scene={scene} result={result} root={root} />
+          {dynamic && (
+            <SvgParticipantInsert
+              key={anchors.revision}
+              boxes={anchors.participants.map((p) => p.box)}
+            />
+          )}
+          <SvgMessageCreate />
         </div>
       )}
       <svg
@@ -177,6 +226,7 @@ export function SvgView({ naked }: { naked: boolean }) {
       >
         <g ref={scene} dangerouslySetInnerHTML={drawing} />
       </svg>
+      {dynamic && participants.Size() === 0 && <EmptyDiagramPrompt />}
       {mode === RenderMode.Dynamic && (
         <>
           <ParticipantStylePanel />

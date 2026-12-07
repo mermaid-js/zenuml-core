@@ -24,7 +24,10 @@ export function tagSource<T extends object>(item: T, key: string): T {
   return item;
 }
 
-/** Statement key of a message, self-call, creation message, return or fragment. */
+/**
+ * Statement key of a message, self-call, creation message, return, fragment
+ * or occurrence.
+ */
 export const sourceKeyOf = (item: object) => keys.get(item);
 
 export interface LabelTarget {

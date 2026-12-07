@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { fragmentOf } from "@/parser/fragmentOf";
+import { statementScene } from "@/parser/statementScene";
 import type { RootContextNode, StatNode } from "@/parser/AntlrTypes";
 import type { RenderResult } from "@/svg/renderToSvg";
 import { sourceKeyOf } from "@/svg/sourceKeys";
@@ -20,6 +21,20 @@ export const measurer = (svg: SVGSVGElement) => {
       width: r.width / scale,
       height: r.height / scale,
     };
+  };
+};
+
+/**
+ * `box` grown by half the element's stroke: the outer edge of the drawn
+ * border, as the HTML view's border box measures it.
+ */
+export const outerEdge = (box: Box, element: Element): Box => {
+  const half = (parseFloat(getComputedStyle(element).strokeWidth) || 0) / 2;
+  return {
+    left: box.left - half,
+    top: box.top - half,
+    width: box.width + 2 * half,
+    height: box.height + 2 * half,
   };
 };
 
@@ -115,7 +130,7 @@ export const participantAnchors = (
       return {
         id: identity(name) ?? name,
         name,
-        box: measure(box ?? group),
+        box: box ? outerEdge(measure(box), box) : measure(group),
         label: label ? measure(label) : undefined,
         text: label
           ? () =>
@@ -166,6 +181,39 @@ export function fragmentAnchors(
     const border = group.querySelector(":scope > .fragment-border");
     return [
       { key, kind: view.kind, box: measure(border ?? group), conditions },
+    ];
+  });
+}
+
+export type OccurrenceAnchor = {
+  participant: string;
+  /** The sync message whose block the bar draws. */
+  message: any;
+  box: Box;
+};
+
+/**
+ * Pairs each drawn activation bar of a sync message with that message: the
+ * bars are drawn one rect each, in geometry order.
+ */
+export function occurrenceAnchors(
+  scene: SVGGElement,
+  result: RenderResult,
+  statements: Map<string, StatNode>,
+  measure: (element: Element) => Box,
+): OccurrenceAnchor[] {
+  const bars = scene.querySelectorAll("rect.occurrence");
+  return (result.geometry?.occurrences ?? []).flatMap((occurrence, index) => {
+    const key = sourceKeyOf(occurrence);
+    const stat = key ? statements.get(key) : undefined;
+    const scene = stat ? statementScene(stat) : undefined;
+    if (scene?.kind !== "sync" || !bars[index]) return [];
+    return [
+      {
+        participant: occurrence.participantName,
+        message: scene.context,
+        box: measure(bars[index]),
+      },
     ];
   });
 }
