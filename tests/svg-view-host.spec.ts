@@ -54,72 +54,67 @@ const changed = (page: Page, a: string, b: string) =>
     [a, b],
   );
 
-test("1 a stable class marks the background, which can be made transparent", async ({
-  page,
-}) => {
-  await render(page);
-  const background = page.locator(".svg-view > svg rect.frame-background");
-  await expect(background).toHaveCount(1);
-  // Conf App blanks the background as it blanks .bg-skin-frame today.
-  await page.addStyleTag({
-    content: ".frame-background { fill: transparent !important; }",
+for (const [name, config] of [
+  ["default palette", {}],
+  ["canvasBg palette", { palette: { canvasBg: "#335577" } }],
+] as const) {
+  test(`1 stable classes mark the background, which can be made transparent: ${name}`, async ({
+    page,
+  }) => {
+    await render(page, config);
+    const svg = page.locator(".svg-view > svg");
+    await expect(svg.locator("rect.frame-background")).toHaveCount(1);
+    await expect(svg.locator("rect.canvas-background")).toHaveCount(
+      "palette" in config ? 1 : 0,
+    );
+    // Conf App blanks these as it blanks .bg-skin-canvas and .bg-skin-frame,
+    // with fill instead of background-color.
+    await page.addStyleTag({
+      content:
+        ".canvas-background, .frame-background { fill: transparent !important; }",
+    });
+    const { PNG } = await import("pngjs");
+    const png = PNG.sync.read(await svg.screenshot({ omitBackground: true }));
+    const alpha = (x: number, y: number) =>
+      png.data[(png.width * Math.round(y) + Math.round(x)) * 4 + 3];
+    // Empty canvas inside the frame, right of the last participant.
+    expect(alpha(png.width - 6, png.height - 6)).toBe(0);
+    // The frame border stays.
+    expect(alpha(png.width / 2, 0)).toBeGreaterThan(200);
+    expect(alpha(0, png.height / 2)).toBeGreaterThan(200);
   });
-  const svg = page.locator(".svg-view > svg");
-  const shot = await svg.screenshot({ omitBackground: true });
-  const { PNG } = await import("pngjs");
-  const png = PNG.sync.read(shot);
-  const alpha = (x: number, y: number) =>
-    png.data[(png.width * Math.round(y) + Math.round(x)) * 4 + 3];
-  // Empty canvas inside the frame, right of the last participant.
-  expect(alpha(png.width - 6, png.height - 6)).toBe(0);
-  // The frame border stays.
-  expect(alpha(png.width / 2, 0)).toBeGreaterThan(200);
-  expect(alpha(0, png.height / 2)).toBeGreaterThan(200);
-});
+}
 
-test("2 nothing from the overlays paints into a capture", async ({ page }) => {
-  await render(page);
-  await page.evaluate(() => document.fonts.ready);
-  const zenUml = () => page.evaluate(() => (window as any).zenUml.getPng());
-  await page.mouse.move(0, 0);
-  const idle = await zenUml();
+/** A capture of the live DOM as Conf App takes it: html-to-image. */
+const liveCapture = (page: Page, filtered: boolean) =>
+  page.evaluate(async (filtered) => {
+    const h2i = await import(
+      // @ts-expect-error -- served by the dev server
+      "/node_modules/html-to-image/es/index.js"
+    );
+    const node = document.querySelector<HTMLElement>(".zenuml")!;
+    const filter = (n: HTMLElement) => !n.classList?.contains("hide-export");
+    // Both sides of each comparison skip the web fonts the same way;
+    // embedding them makes each capture take seconds.
+    const options = { skipFonts: true, ...(filtered ? { filter } : {}) };
+    return (await h2i.toCanvas(node, options)).toDataURL("image/png");
+  }, filtered);
 
-  // A capture of the live DOM, as Conf App takes it (html-to-image, no
-  // filter): idle overlays must not change a pixel.
-  const raw = (filtered = false) =>
-    page.evaluate(async (filtered) => {
-      const h2i = await import(
-        // @ts-expect-error -- served by the dev server
-        "/node_modules/html-to-image/es/index.js"
-      );
-      const node = document.querySelector<HTMLElement>(".zenuml")!;
-      const filter = (n: HTMLElement) => !n.classList?.contains("hide-export");
-      // Both sides of each comparison skip the web fonts the same way;
-      // embedding them makes each capture take seconds.
-      const options = { skipFonts: true, ...(filtered ? { filter } : {}) };
-      return (await h2i.toCanvas(node, options)).toDataURL("image/png");
-    }, filtered);
-  const hidden = (on: boolean) =>
-    page.evaluate((on) => {
-      const overlays = document.querySelector<HTMLElement>(".svg-overlays")!;
-      overlays.style.display = on ? "none" : "";
-    }, on);
-  for (const mode of ["static", "dynamic"]) {
-    await page.evaluate(async (mode) => {
-      const z = (window as any).zenUml;
-      await z.render(z.code, { mode });
-    }, mode);
-    const live = await raw();
-    await hidden(true);
-    const drawingOnly = await raw();
-    await hidden(false);
-    expect(await changed(page, live, drawingOnly), mode).toBe(0);
-  }
-  await hidden(true);
-  const drawingOnly = await raw();
-  await hidden(false);
+/** The live capture with the overlays taken out of the page. */
+const drawingOnly = async (page: Page) => {
+  const display = (value: string) =>
+    page.evaluate((value) => {
+      document.querySelector<HTMLElement>(".svg-overlays")!.style.display =
+        value;
+    }, value);
+  await display("none");
+  const capture = await liveCapture(page, false);
+  await display("");
+  return capture;
+};
 
-  // getPng and getSvg leave out hover and selection states.
+/** Selects a participant and hovers a message label. */
+const selectAndHover = async (page: Page) => {
   const participant = page.locator('.participant[data-participant-id="API"]');
   const box = (await participant.boundingBox())!;
   await participant.click({ position: { x: 3, y: box.height - 3 } });
@@ -127,20 +122,51 @@ test("2 nothing from the overlays paints into a capture", async ({ page }) => {
   await page
     .locator(".svg-message-overlay .editable-span-base", { hasText: "save" })
     .hover();
-  expect(await changed(page, await zenUml(), idle)).toBe(0);
-  // A live capture taken while something is selected or hovered stays
-  // clean once the host skips `.hide-export`, as getPng does.
-  expect(await changed(page, await raw(true), drawingOnly)).toBe(0);
-  const unfiltered = await changed(page, await raw(), drawingOnly);
-  test.info().annotations.push({
-    type: "unfiltered live capture while selected and hovered",
-    description: `${unfiltered} channel values differ`,
-  });
+};
+
+test("2a getPng, getSvg and an idle live capture show nothing from the overlays", async ({
+  page,
+}) => {
+  await render(page);
+  await page.evaluate(() => document.fonts.ready);
+  await page.mouse.move(0, 0);
+  // An idle live capture, with no host filter, in both modes.
+  for (const mode of ["static", "dynamic"]) {
+    await page.evaluate(async (mode) => {
+      const z = (window as any).zenUml;
+      await z.render(z.code, { mode });
+    }, mode);
+    const live = await liveCapture(page, false);
+    expect(await changed(page, live, await drawingOnly(page)), mode).toBe(0);
+  }
+  // getPng and getSvg leave out hover and selection states.
+  const png = () => page.evaluate(() => (window as any).zenUml.getPng());
+  const idle = await png();
+  await selectAndHover(page);
+  expect(await changed(page, await png(), idle)).toBe(0);
   const svg = await page.evaluate(() => (window as any).zenUml.getSvg());
   const markup = decodeURIComponent(svg.slice(svg.indexOf(",") + 1));
   expect(markup).not.toContain("svg-overlays");
   expect(markup).not.toContain("participant-style-panel");
+  // A live capture while selected and hovered is clean once the host skips
+  // `.hide-export`, as getPng does.
+  const clean = await drawingOnly(page);
+  expect(await changed(page, await liveCapture(page, true), clean)).toBe(0);
 });
+
+// Not met: Conf App's capture (captureBlob.ts) passes no filter, so a live
+// capture taken while a participant is selected or a row is hovered paints
+// those states. It needs `filter: (n) => !n.classList?.contains("hide-export")`.
+test.fail(
+  "2b an unfiltered live capture while selected and hovered shows nothing from the overlays",
+  async ({ page }) => {
+    await render(page);
+    await page.evaluate(() => document.fonts.ready);
+    await selectAndHover(page);
+    const clean = await drawingOnly(page);
+    expect(await changed(page, await liveCapture(page, false), clean)).toBe(0);
+  },
+);
 
 test("3 the overlays work in view mode and under a scaled parent", async ({
   page,
@@ -305,6 +331,15 @@ test("7 the .zenuml container keeps a single child div", async ({ page }) => {
     );
   });
   expect(target).toEqual([true, true]);
+  // The overlays measure the drawing again after a re-render under the
+  // transform.
+  await page.evaluate(async () => {
+    const z = (window as any).zenUml;
+    await z.render(z.code + "\nAPI->DB: more", {});
+  });
+  await expect(
+    page.locator("svg text.message-label", { hasText: "more" }),
+  ).toHaveCount(1);
   for (const name of ["Client", "API", "DB"]) {
     const hit = (await page
       .locator(`.participant[data-participant-id="${name}"]`)
