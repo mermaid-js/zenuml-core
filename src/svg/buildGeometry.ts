@@ -7,7 +7,7 @@ import { groupScenes } from "@/parser/groupScene";
  * statements, and groups is delegated to focused modules.
  */
 import type { Coordinates } from "@/positioning/Coordinates";
-import { layoutOf } from "./walkStatements";
+import { layoutOf, type LayoutOptions } from "./walkStatements";
 import { FRAGMENT_PADDING_X } from "@/positioning/Constants";
 import {
   fragmentHeaderLabel,
@@ -36,15 +36,15 @@ export interface BuildGeometryInput {
   enableNumbering?: boolean;
   /** The source is blank: draw only the frame, as the HTML view does. */
   blank?: boolean;
-  /** See `RenderOptions.firstGapClearance`. */
-  firstGapClearance?: number;
+  /** See `RenderOptions.layout`. */
+  layout?: LayoutOptions;
 }
 
 export type DiagramGeometry = ReturnType<typeof buildGeometry>;
 
 export function buildGeometry(input: BuildGeometryInput) {
   const { rootContext, coordinates, title, measureText } = input;
-  const layout = layoutOf(rootContext, input.firstGapClearance);
+  const layout = layoutOf(rootContext, input.layout);
   // The HTML view has no parse tree, so not even a starter, for blank code.
   const empty = input.blank === true;
   const participantModels = empty ? [] : OrderedParticipants(rootContext);

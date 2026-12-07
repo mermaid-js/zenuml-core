@@ -81,6 +81,8 @@ export interface StatementInfo {
   children: number;
   /** Where the layout stood before each visible alt or tcf section. */
   sectionEnds?: number[];
+  /** A fragment or call the viewer collapsed (view-only, ADR 0002). */
+  collapsed?: boolean;
 }
 
 export interface Layout {
@@ -143,6 +145,8 @@ interface Scope {
   number: string;
   depth: number;
   kind: "sync" | "creation" | null;
+  /** The block of a collapsed call: only its returns are drawn. */
+  hidden?: boolean;
 }
 
 class Walk {
@@ -152,7 +156,10 @@ class Walk {
   private readonly debts = [debt()];
   /** Highest numbered non-empty statement of the last block laid out. */
   private last = 0;
-  constructor(private readonly participants: string[]) {}
+  constructor(
+    private readonly participants: string[],
+    private readonly collapsed: ReadonlySet<string>,
+  ) {}
 
   private leftParticipant(node: RuleContext, origin: string) {
     const local = getLocalParticipantNames(node) || [];
@@ -180,8 +187,15 @@ class Walk {
         : scope.number
           ? `${scope.number}.${ordinal}`
           : `${ordinal}`;
-      const height = this.statement(stat, key, number, scope, cursor);
       if (key && statementScene(stat).kind !== "empty") last = ordinal;
+      // A collapsed call hides its statements but keeps their margins, as
+      // the HTML view's hidden statement containers do.
+      if (scope.hidden && statementScene(stat).kind !== "return") {
+        this.coordinates.set(key, { top: cursor, height: 0 });
+        cursor += STATEMENT_MARGIN;
+        continue;
+      }
+      const height = this.statement(stat, key, number, scope, cursor);
       this.coordinates.set(key, { top: cursor, height });
       cursor += height + STATEMENT_MARGIN;
     }
@@ -276,6 +290,7 @@ class Walk {
           statNode: stat,
           assignment,
           hasBlock: Boolean(block),
+          collapsed: Boolean(block) && this.collapsed.has(key),
         });
         let end =
           top +
@@ -295,6 +310,7 @@ class Walk {
             number,
             depth: depth + 1,
             kind,
+            hidden: info.collapsed,
           };
           end = this.block(block, inner, end) + 2;
           info.children = this.last;
@@ -388,6 +404,11 @@ class Walk {
     let end = info.top + FRAGMENT_BORDER_WIDTH + FRAGMENT_HEADER_HEIGHT + note;
     let offset = 0;
     info.sectionEnds = [];
+    // A collapsed fragment keeps its comment and header only.
+    if (this.collapsed.has(info.key)) {
+      info.collapsed = true;
+      return end + FRAGMENT_PADDING_BOTTOM + FRAGMENT_BORDER_WIDTH - info.top;
+    }
     for (const [index, section] of (multi
       ? sections
       : sections.slice(0, 1)
@@ -423,17 +444,28 @@ class Walk {
   }
 }
 
-const layouts = new WeakMap<object, Map<number, Layout>>();
+/** What the SVG view lays out differently from native output (all off there). */
+export interface LayoutOptions {
+  /**
+   * The space the HTML view's editing mode opens above the first root
+   * statement for its insert handle.
+   */
+  firstGapClearance?: number;
+  /** Statement keys of the fragments and calls the viewer collapsed. */
+  collapsed?: ReadonlySet<string>;
+}
 
-/**
- * The layout of a parse tree, computed once; the result must not be changed.
- * `firstGapClearance` is the space the HTML view's editing mode opens above
- * the first root statement for its insert handle; native output uses 0.
- */
+const layouts = new WeakMap<object, Map<string, Layout>>();
+const noKeys: ReadonlySet<string> = new Set();
+
+/** The layout of a parse tree, computed once; the result must not be changed. */
 export function layoutOf(
   rootContext: RootContextNode | BlockNode | null | undefined,
-  firstGapClearance = 0,
+  options: LayoutOptions = {},
 ): Layout {
+  const firstGapClearance = options.firstGapClearance ?? 0;
+  const collapsed = options.collapsed ?? noKeys;
+  const cacheKey = `${firstGapClearance}|${[...collapsed].sort().join(",")}`;
   const empty = {
     infos: [],
     coordinates: new Map(),
@@ -443,13 +475,16 @@ export function layoutOf(
   if (!rootContext) return empty;
   let cached = layouts.get(rootContext);
   if (!cached) layouts.set(rootContext, (cached = new Map()));
-  let layout = cached.get(firstGapClearance);
+  let layout = cached.get(cacheKey);
   if (!layout) {
     const block = "block" in rootContext ? rootContext.block?.() : rootContext;
     const clearance = block?.stat?.()?.length ? firstGapClearance : 0;
     const messages = AllMessages(rootContext);
     const origin = messages[0]?.from || _STARTER_;
-    const walk = new Walk(OrderedParticipants(rootContext).map((p) => p.name));
+    const walk = new Walk(
+      OrderedParticipants(rootContext).map((p) => p.name),
+      collapsed,
+    );
     const scope = {
       origin: _STARTER_,
       place: origin,
@@ -462,15 +497,23 @@ export function layoutOf(
     layout = {
       infos: walk.infos,
       coordinates: walk.coordinates,
-      creationTops: walk.creationTops,
+      // A creation the viewer collapsed away keeps the top the expanded
+      // layout gives it, as in the HTML view; a drawn one moves with its
+      // «create» arrow.
+      creationTops: collapsed.size
+        ? new Map([
+            ...layoutOf(rootContext, { firstGapClearance }).creationTops,
+            ...walk.creationTops,
+          ])
+        : walk.creationTops,
       totalHeight,
     };
-    cached.set(firstGapClearance, layout);
+    cached.set(cacheKey, layout);
   }
   return layout;
 }
 
 export const statementInfosOf = (
   rootContext: RootContextNode | null | undefined,
-  firstGapClearance = 0,
-): readonly StatementInfo[] => layoutOf(rootContext, firstGapClearance).infos;
+  options?: LayoutOptions,
+): readonly StatementInfo[] => layoutOf(rootContext, options).infos;

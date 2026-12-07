@@ -9,7 +9,6 @@ export const SVG_VIEW_SPECS = [/interaction\/.*\.spec\.ts$/];
 const HTML_DRAWING = "checks the HTML view's drawing";
 /** The native SVG draws this differently today; not an editing gap. */
 const SVG_DRAWING_GAP = "native SVG drawing gap";
-const COLLAPSE = "not ported yet: collapse";
 
 const notPorted: Record<string, string> = {
   // diagram-strokes.spec.ts
@@ -29,9 +28,6 @@ const notPorted: Record<string, string> = {
   // such as [font-bold]; the HTML view draws them bold.
   "message toolbar keeps its styles and applies bold to the selected message":
     SVG_DRAWING_GAP,
-
-  "collapse button": COLLAPSE,
-  "expand icon": COLLAPSE,
 };
 
 const escape = (title: string) => title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

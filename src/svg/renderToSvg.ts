@@ -22,7 +22,13 @@ import { esc } from "./components/svgUtils";
 import { messageNumberWidth } from "./components/numbering";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import type { DiagramGeometry } from "./buildGeometry";
-import { buildThemeStyles, resolvePalette, richCommentStyles } from "./themes";
+import type { LayoutOptions } from "./walkStatements";
+import {
+  buildThemeStyles,
+  collapseIconStyles,
+  resolvePalette,
+  richCommentStyles,
+} from "./themes";
 import type { SvgPalette, SvgTheme } from "./themes";
 import { normaliseBackingColor, safeSvgPalette } from "@/surface";
 import type { RenderSurface } from "@/surface";
@@ -38,10 +44,10 @@ export interface RenderOptions {
   /** Show sequence references and their badges; defaults to true. */
   enableNumbering?: boolean;
   /**
-   * @internal Space above the first root statement, as the HTML view's
-   * editing mode opens for its insert handle. Defaults to 0.
+   * @internal The editable SVG view's layout: the HTML view's first-gap
+   * clearance and the collapsed fragments and calls. Off by default.
    */
-  firstGapClearance?: number;
+  layout?: LayoutOptions;
 }
 
 export interface RenderResult {
@@ -106,7 +112,7 @@ export function renderToSvg(
     measureText: WidthProviderOnCanvas,
     enableNumbering: options?.enableNumbering,
     blank: !code.trim(),
-    firstGapClearance: options?.firstGapClearance,
+    layout: options?.layout,
   });
 
   // 5. Render to SVG
@@ -180,7 +186,11 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   const rich = /class="(?:comment-text comment-code|http-method-)/.test(body)
     ? richCommentStyles(options?.theme)
     : "";
-  const defs = `<defs>\n  <style>${buildThemeStyles(resolveSvgPalette(options))}${rich}</style>\n</defs>`;
+  const palette = resolveSvgPalette(options);
+  const collapse = body.includes('class="collapse-icon')
+    ? collapseIconStyles(palette)
+    : "";
+  const defs = `<defs>\n  <style>${buildThemeStyles(palette)}${rich}${collapse}</style>\n</defs>`;
   const frame = `${frameSvg}\n${headerLineSvg}\n${titleSvg}`;
   const content = `<g transform="translate(${contentLeftMargin}, ${headerLineY})">\n${body}\n</g>`;
   const backing =

@@ -7,19 +7,18 @@ import {
   enableMessageInsertionAtom,
 } from "@/store/Store";
 import { useCan } from "@/store/interaction/useCan";
+import { CollapseButton } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Interaction/Occurrence/CollapseButton";
 import { ParticipantInsertControls } from "@/components/DiagramFrame/SeqDiagram/LifeLineLayer/ParticipantInsertControls";
 import { MessageCreateControls } from "@/components/DiagramFrame/SeqDiagram/LifeLineLayer/MessageCreateControls";
 import { GapHandleZone } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/GapHandleZone";
-import {
-  FIRST_GAP_CLEARANCE,
-  firstRootGapClearanceAtom,
-} from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
+import { FIRST_GAP_CLEARANCE } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
 import { centerOf } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/utils";
 import { AllMessages } from "@/parser/MessageCollector";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import type { RootContextNode } from "@/parser/AntlrTypes";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { statementInfosOf } from "@/svg/walkStatements";
+import { svgLayoutAtom } from "./layout";
 import { clientToLocal, rectToLocal } from "@/utils/diagramCoords";
 import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { cn } from "@/utils";
@@ -78,10 +77,10 @@ export function SvgGapHandles({
     [root],
   );
   const block = (root as any)?.block?.();
-  const clearance = useAtomValue(firstRootGapClearanceAtom);
+  const layout = useAtomValue(svgLayoutAtom);
   const gaps = useMemo(() => {
     const infos = new Map(
-      statementInfosOf(root, clearance).map((i) => [i.key, i]),
+      statementInfosOf(root, layout).map((i) => [i.key, i]),
     );
     const tops: number[] = [];
     let bottom = NaN;
@@ -92,7 +91,7 @@ export function SvgGapHandles({
       bottom = info.top + info.adjust + info.height;
     }
     return tops.length ? [...tops, bottom + 16] : [];
-  }, [root, block, clearance]);
+  }, [root, block, layout]);
   if (!root) return null;
   const left = centerOf(coordinates, from) + 1;
   const place = (top: number) => ({
@@ -136,9 +135,14 @@ export function SvgGapHandles({
 export function OccurrenceTarget({
   anchor: { participant, message, box },
   parent,
+  collapsed,
+  onToggle,
 }: {
   anchor: OccurrenceAnchor;
   parent: Box;
+  /** The viewer collapsed the call: the drawing shows its returns only. */
+  collapsed: boolean;
+  onToggle: () => void;
 }) {
   const enabled = useAtomValue(enableMessageInsertionAtom);
   const canCreate = useCan("createMessage");
@@ -146,10 +150,18 @@ export function OccurrenceTarget({
   const diagramElement = useAtomValue(diagramElementAtom);
   const beginDrag = useSetAtom(beginMessageDragAtom);
   const dragEnabled = enabled && canCreate;
+  // Occurrence.tsx: a call collapses unless it holds only a return.
+  const stats = invocationLayoutOf(message).block?.stat?.() || [];
+  const collapsible =
+    stats.length > 1 || (stats.length === 1 && !stats[0].ret?.());
   const showHint = dragEnabled && canHover;
   const start = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragEnabled || !diagramElement) return;
-    if ((event.target as Element).closest("[contenteditable='true']")) return;
+    const target = event.target as Element;
+    if (
+      target.closest("[contenteditable='true'], .occurrence-collapsible-header")
+    )
+      return;
     event.preventDefault();
     event.stopPropagation();
     const { centerX: sourceX } = rectToLocal(
@@ -183,6 +195,10 @@ export function OccurrenceTarget({
         showHint ? `Drag to create a message from ${participant}` : undefined
       }
       onPointerDown={start}
-    />
+    >
+      {collapsible && (
+        <CollapseButton collapsed={collapsed} onClick={onToggle} />
+      )}
+    </div>
   );
 }

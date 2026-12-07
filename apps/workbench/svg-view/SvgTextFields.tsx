@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DiagramTitle } from "@/components/DiagramFrame/DiagramTitle";
+import { CollapseButton } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Fragment/CollapseButton";
 import { ConditionLabel } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Fragment/ConditionLabel";
 import type { RootContextNode } from "@/parser/AntlrTypes";
 import {
@@ -42,23 +43,39 @@ export function SvgTitle({
  * statement rows.
  */
 export function FragmentOverlay({
-  anchor: { kind, box, conditions },
+  anchor: { kind, box, header, conditions },
   parent,
+  collapsed,
+  onToggle,
   children,
 }: {
   anchor: FragmentAnchor;
   parent: Box;
+  /** The viewer collapsed it: the drawing shows the header only. */
+  collapsed: boolean;
+  onToggle: () => void;
   children?: ReactNode;
 }) {
   return (
     <div
-      className={`fragment svg-fragment ${kind === "opt" ? "opt" : `fragment-${kind} ${kind}`}`}
+      className={`fragment svg-fragment group ${kind === "opt" ? "opt" : `fragment-${kind} ${kind}`}`}
       style={within(box, parent)}
     >
-      {conditions.map((condition, i) => (
-        <ConditionField key={i} {...condition} parent={box} />
-      ))}
-      {children}
+      {/* The HTML header's collapse control, over the drawn header bar. */}
+      {header && (
+        <div
+          className="header svg-fragment-header text-skin-fragment-header"
+          style={within(header, box)}
+        >
+          <CollapseButton label="" collapsed={collapsed} onClick={onToggle} />
+        </div>
+      )}
+      <div className={collapsed ? "hidden" : undefined}>
+        {conditions.map((condition, i) => (
+          <ConditionField key={i} {...condition} parent={box} />
+        ))}
+        {children}
+      </div>
     </div>
   );
 }

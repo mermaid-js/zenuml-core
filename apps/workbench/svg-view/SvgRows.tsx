@@ -14,9 +14,13 @@ import {
 } from "@/store/interaction/interactionAtom";
 import { MessageReorderSession } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/MessageReorderSession";
 import type { RootContextNode, StatNode } from "@/parser/AntlrTypes";
-import { statementInfosOf, type StatementInfo } from "@/svg/walkStatements";
+import {
+  statementInfosOf,
+  type LayoutOptions,
+  type StatementInfo,
+} from "@/svg/walkStatements";
+import { collapsedIdsAtom, svgLayoutAtom, toggleCollapsedAtom } from "./layout";
 import { cn } from "@/utils";
-import { firstRootGapClearanceAtom } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
 import {
   statementsByKey,
   within,
@@ -32,11 +36,11 @@ import { OccurrenceTarget, type Origin } from "./SvgInsertion";
 type Row = { info: StatementInfo; stat?: StatNode; children: Row[] };
 
 /** The statements as the HTML view nests them: each block inside its parent. */
-const rowsOf = (root: RootContextNode | null, clearance: number): Row[] => {
+const rowsOf = (root: RootContextNode | null, layout: LayoutOptions): Row[] => {
   const statements = statementsByKey(root);
   const top: Row[] = [];
   const open: Row[] = [];
-  for (const info of statementInfosOf(root, clearance)) {
+  for (const info of statementInfosOf(root, layout)) {
     const row = { info, stat: statements.get(info.key), children: [] };
     while (open.length && open[open.length - 1].info.depth >= info.depth)
       open.pop();
@@ -81,8 +85,8 @@ export function SvgMessageLayer({
   fragments: FragmentAnchor[];
   occurrences: OccurrenceAnchor[];
 }) {
-  const clearance = useAtomValue(firstRootGapClearanceAtom);
-  const rows = useMemo(() => rowsOf(root, clearance), [root, clearance]);
+  const layout = useAtomValue(svgLayoutAtom);
+  const rows = useMemo(() => rowsOf(root, layout), [root, layout]);
   const overlays: Overlays = {
     origin,
     labels: group(labels),
@@ -124,7 +128,7 @@ function Rows({
 // Block.tsx: one row per statement; a press on its reorder handle starts a
 // reorder, and a drag over it marks the drop before or after it.
 function StatementRow({
-  row: { info, children },
+  row: { info, stat, children },
   parent,
   overlays,
 }: {
@@ -155,6 +159,14 @@ function StatementRow({
     height: info.height,
   };
   const fragment = overlays.fragments.get(statementKey);
+  const identityKeys = useAtomValue(identityKeysAtom);
+  const collapseId = stat ? identityKeys.get(stat) : undefined;
+  const collapsed = useAtomValue(collapsedIdsAtom).has(collapseId ?? "");
+  const toggle = useSetAtom(toggleCollapsedAtom);
+  const collapse = {
+    collapsed,
+    onToggle: () => collapseId && toggle(collapseId),
+  };
   // A fragment's statements sit inside its box, as in the HTML view.
   const nested: ReactNode = children.length > 0 && (
     <Rows
@@ -218,10 +230,15 @@ function StatementRow({
       {overlays.occurrences
         .get(statementKey)
         ?.map((anchor, i) => (
-          <OccurrenceTarget key={i} anchor={anchor} parent={box} />
+          <OccurrenceTarget
+            key={i}
+            anchor={anchor}
+            parent={box}
+            {...collapse}
+          />
         ))}
       {fragment ? (
-        <FragmentOverlay anchor={fragment} parent={box}>
+        <FragmentOverlay anchor={fragment} parent={box} {...collapse}>
           {nested}
         </FragmentOverlay>
       ) : (

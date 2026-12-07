@@ -150,6 +150,8 @@ export type FragmentAnchor = {
   key: string;
   kind: string;
   box: Box;
+  /** The drawn header bar, where the collapse control sits. */
+  header?: Box;
   conditions: { condition: any; box: Box; text: Element }[];
 };
 
@@ -179,8 +181,15 @@ export function fragmentAnchors(
         drawn[i] ? [{ condition, box: measure(drawn[i]), text: drawn[i] }] : [],
       );
     const border = group.querySelector(":scope > .fragment-border");
+    const header = group.querySelector(":scope > .fragment-header");
     return [
-      { key, kind: view.kind, box: measure(border ?? group), conditions },
+      {
+        key,
+        kind: view.kind,
+        box: measure(border ?? group),
+        header: header ? measure(header) : undefined,
+        conditions,
+      },
     ];
   });
 }
