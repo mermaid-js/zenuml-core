@@ -202,7 +202,20 @@ for (const theme of THEMES) {
 }
 
 // A host that keeps its HTML-view template CSS on the page (Web Sequence does)
-// must not see it paint the SVG view's editing overlays.
+// must not see it paint the SVG view's editing overlays. The templates also
+// select else segments, par blocks and creations.
+const LEAK_CODE = `${CODE}
+if(y) {
+  A->B: a
+} else {
+  A->C: b
+}
+par {
+  A->B: p
+  A->C: q
+}
+d = new D()`;
+
 for (const theme of THEMES) {
   test(`${theme}: the template's HTML-view CSS paints nothing over the SVG view`, async ({
     browser,
@@ -216,7 +229,7 @@ for (const theme of THEMES) {
         document.head.appendChild(style);
         await document.fonts.ready;
       },
-      { code: CODE, theme, css: WEB_SEQUENCE_TEMPLATE_CSS[theme] },
+      { code: LEAK_CODE, theme, css: WEB_SEQUENCE_TEMPLATE_CSS[theme] },
     );
     await page.mouse.move(0, 0);
     const { PNG } = await import("pngjs");
