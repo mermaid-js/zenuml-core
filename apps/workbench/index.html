@@ -68,6 +68,7 @@
         <article class="panel preview-panel" aria-label="Preview">
           <div class="preview-views">
             <div class="html-panel preview-view">
+              <div class="svg-view-badge-anchor"><span id="svg-view-badge" class="svg-view-badge" hidden>SVG view</span></div>
               <div class="preview-stage html-stage"><div class="fit-box"><div class="fit-content"><pre class="zenuml"></pre></div></div></div>
             </div>
             <div class="svg-panel preview-view">
@@ -233,6 +234,7 @@
       async function applySvgView() {
         const on = localStorage.getItem(svgViewKey) === "true";
         selectControl(svgViewToggle, on, "aria-checked");
+        document.getElementById("svg-view-badge").hidden = !on;
         setDiagramView(on ? (await import("/apps/workbench/svg-view/SvgView.tsx")).SvgView : null);
       }
       svgViewToggle.addEventListener("click", () => {

@@ -124,3 +124,8 @@ a { text-decoration: none; }
   }
   .workspace-resizer { cursor: row-resize; }
 }
+
+/* Shown while the editable SVG view draws the DOM panel; it looks the same as the HTML view. */
+.svg-view-badge-anchor { position: sticky; top: 0; z-index: 5; height: 0; display: flex; align-items: flex-start; justify-content: flex-end; pointer-events: none; }
+.svg-view-badge { flex: none; margin: 6px 14px 0 0; padding: 2px 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.72); color: #fff; font: 600 11px/16px system-ui, sans-serif; letter-spacing: 0.02em; }
+.svg-view-badge[hidden] { display: none; }
