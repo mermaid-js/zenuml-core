@@ -148,6 +148,21 @@ B->C: async`;
     );
   });
 
+  it("keeps creation tops from the expanded layout, as the HTML view reads them", () => {
+    const root = RootContext(
+      "A->B.start() {\n  new C\n}\nif(x) {\n  new D\n}\nA->B: after",
+    ) as any;
+    const plain = layoutOf(root, { firstGapClearance: 8 });
+    const [call, , alt] = plain.infos;
+    const folded = layoutOf(root, {
+      firstGapClearance: 8,
+      collapsed: new Set([call.key, alt.key]),
+    });
+    expect(plain.creationTops.get("C")).toBeGreaterThan(0);
+    expect(plain.creationTops.get("D")).toBeGreaterThan(0);
+    expect(folded.creationTops).toEqual(plain.creationTops);
+  });
+
   it("has no statements for an empty document", () => {
     expect(statementInfosOf(null)).toEqual([]);
     expect(statementInfosOf(undefined)).toEqual([]);
