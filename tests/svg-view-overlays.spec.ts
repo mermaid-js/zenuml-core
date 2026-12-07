@@ -1,0 +1,86 @@
+import { PNG } from "pngjs";
+import { expect, test } from "./fixtures";
+
+/**
+ * The editable SVG view lays HTML fields over the drawn text. Idle, they
+ * must not change a pixel of the drawing; while one edits, only its own
+ * text shows, not the drawn text under it.
+ */
+test.use({ view: "svg" });
+
+const open = async (page: import("@playwright/test").Page) => {
+  await page.goto("/e2e/fixtures/condition-title-guard.html");
+  await expect(page.locator(".svg-view > svg")).toBeVisible();
+  await expect(page.locator(".svg-condition .condition")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+};
+
+const workbenchCode = `title Plan
+A
+B
+if(ready) {
+  A->B: alpha
+}`;
+
+// The workbench loads the HTML view's styles in another order than the
+// fixture pages, so an overlay rule can lose there and not here.
+for (const page of ["fixture", "workbench"] as const) {
+  test(`idle overlays leave the drawing unchanged: ${page}`, async ({
+    page: p,
+  }) => {
+    if (page === "fixture") await open(p);
+    else {
+      await p.addInitScript(
+        (code) => localStorage.setItem("zenuml-cm-code", code),
+        workbenchCode,
+      );
+      await p.goto("/");
+      await p.getByRole("button", { name: "DOM", exact: true }).click();
+      await expect(p.locator(".html-stage .svg-condition")).toBeVisible();
+      await p.evaluate(() => document.fonts.ready);
+    }
+    await p.mouse.move(0, 0);
+    const view = p.locator(".svg-view").first();
+    const withOverlays = await view.screenshot({ animations: "disabled" });
+    await p.addStyleTag({
+      content: ".svg-overlays { visibility: hidden !important; }",
+    });
+    const drawingOnly = await view.screenshot({ animations: "disabled" });
+    // The transparent hit targets can shift antialiasing by a level or two
+    // where they are composited over a stroke; nothing visible may change.
+    const a = PNG.sync.read(withOverlays).data;
+    const b = PNG.sync.read(drawingOnly).data;
+    expect(a.length).toBe(b.length);
+    let changed = 0;
+    for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 8) changed++;
+    expect(changed).toBe(0);
+  });
+}
+
+for (const [name, field, drawn] of [
+  ["title", ".svg-title .editable-span-base", "svg text.frame-title"],
+  ["condition", ".svg-condition .condition", "svg .fragment-condition"],
+  [
+    "participant name",
+    '.participant[data-participant-id="A"] .participant-name',
+    'svg g.participant[data-participant="A"] .participant-label',
+  ],
+  [
+    "message label",
+    ".svg-message-overlay .editable-span-base >> nth=0",
+    "svg .message-label >> nth=0",
+  ],
+] as const) {
+  test(`the drawn ${name} hides while its field edits`, async ({ page }) => {
+    await open(page);
+    const input = page.locator(field).first();
+    const text = page.locator(drawn).first();
+    await expect(text).toBeVisible();
+    await input.click();
+    await expect(input).toHaveAttribute("contenteditable", "true");
+    await expect(text).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[contenteditable="true"]')).toHaveCount(0);
+    await expect(text).toBeVisible();
+  });
+}

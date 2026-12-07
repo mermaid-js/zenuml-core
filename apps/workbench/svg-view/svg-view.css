@@ -36,8 +36,12 @@
   box-shadow: 0 0 0 2px #3b82f6;
   outline: none;
 }
-.svg-fragment {
+/* Reset the HTML view's .fragment box: the border and padding are drawn. */
+.svg-view .fragment.svg-fragment {
   position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border-width: 0;
 }
 .svg-message-overlay {
   position: absolute;
@@ -85,7 +89,7 @@
 .svg-participant-hit > .svg-text-overlay > div {
   width: 100%;
 }
-.svg-text-overlay .guard-row {
+.svg-view .svg-text-overlay .guard-row {
   padding: 0;
   min-height: 0;
 }
@@ -100,6 +104,7 @@
   )
   .editable-span-base:not(.editable-span-editing, .editable-span-hover) {
   color: transparent;
+  background-color: transparent;
 }
 /* The header band of the HTML frame: a press there is outside every field. */
 .svg-view .header {

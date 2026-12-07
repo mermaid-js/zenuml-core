@@ -10,7 +10,7 @@ import {
 import { useActiveSurface, useCan } from "@/store/interaction/useCan";
 import { ParticipantLabel } from "@/components/DiagramFrame/SeqDiagram/LifeLineLayer/ParticipantLabel";
 import { _STARTER_ } from "@/parser/Participants";
-import { within, type ParticipantAnchor } from "./anchors";
+import { useHideWhileEditing, within, type ParticipantAnchor } from "./anchors";
 
 /**
  * One HTML box over each drawn participant: the hit target, the selection
@@ -22,7 +22,13 @@ export function SvgParticipants({ anchors }: { anchors: ParticipantAnchor[] }) {
   ));
 }
 
-function ParticipantOverlay({ name, box, label, color }: ParticipantAnchor) {
+function ParticipantOverlay({
+  name,
+  box,
+  label,
+  text,
+  color,
+}: ParticipantAnchor) {
   const mode = useAtomValue(modeAtom);
   const participants = useAtomValue(participantsAtom);
   const selected = useAtomValue(selectedAtom);
@@ -31,6 +37,7 @@ function ParticipantOverlay({ name, box, label, color }: ParticipantAnchor) {
   const canSelect = useCan("select");
   const surface = useActiveSurface();
   const [isEditingName, setIsEditingName] = useState(false);
+  const field = useHideWhileEditing<HTMLDivElement>(text);
   const entity = participants.Get(name);
   const starter = name === _STARTER_;
   const dynamic = mode === RenderMode.Dynamic && !starter;
@@ -74,6 +81,7 @@ function ParticipantOverlay({ name, box, label, color }: ParticipantAnchor) {
         <div
           className="svg-text-overlay"
           style={{ ...within(label, box), color }}
+          ref={field}
         >
           <ParticipantLabel
             labelText={

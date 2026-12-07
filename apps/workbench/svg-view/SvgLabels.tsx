@@ -16,7 +16,7 @@ import {
   syncMessageNormalizer,
 } from "@/utils/messageNormalizers";
 import { identityKeysAtom } from "@/store/Store";
-import { measurer, statementsByKey } from "./anchors";
+import { measurer, statementsByKey, useHideWhileEditing } from "./anchors";
 
 type Label = ReturnType<typeof mapLabels>[number];
 
@@ -81,6 +81,7 @@ function mapLabels(
         source: info.from,
         dest: info.to,
         labelBox: editable ? measure(target!) : undefined,
+        drawn: target ?? undefined,
         messageBox: measure(group),
         font: target ? drawnFont(target) : undefined,
       },
@@ -112,6 +113,7 @@ function LabelOverlay({ label }: { label: Label }) {
     label.self,
   );
   const self = label.self ? " self" : "";
+  const field = useHideWhileEditing<HTMLDivElement>(label.drawn);
   return (
     <div
       data-source={label.source}
@@ -135,6 +137,7 @@ function LabelOverlay({ label }: { label: Label }) {
           <div
             className="svg-label-overlay"
             data-cap="textEdit"
+            ref={field}
             style={{
               left: label.labelBox.left - label.messageBox.left - 4,
               top:

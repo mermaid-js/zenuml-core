@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { fragmentOf } from "@/parser/fragmentOf";
 import type { RootContextNode, StatNode } from "@/parser/AntlrTypes";
@@ -29,6 +30,34 @@ export const within = (box: Box, parent: Box): Box => ({
   top: box.top - parent.top,
 });
 
+/**
+ * A ref for a field laid over drawn text: while a contenteditable inside it
+ * edits, the drawn text hides, so only the text being typed shows.
+ */
+export function useHideWhileEditing<T extends HTMLElement>(drawn?: Element) {
+  const field = useRef<T>(null);
+  useLayoutEffect(() => {
+    const root = field.current;
+    if (!root || !drawn) return;
+    const sync = () =>
+      root.querySelector('[contenteditable="true"]')
+        ? drawn.setAttribute("visibility", "hidden")
+        : drawn.removeAttribute("visibility");
+    const observer = new MutationObserver(sync);
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["contenteditable"],
+    });
+    sync();
+    return () => {
+      observer.disconnect();
+      drawn.removeAttribute("visibility");
+    };
+  }, [drawn]);
+  return field;
+}
+
 /** Every statement of the parse tree by its source key. */
 export function statementsByKey(root: RootContextNode | null) {
   const statements = new Map<string, StatNode>();
@@ -53,6 +82,8 @@ export type ParticipantAnchor = {
   name: string;
   box: Box;
   label?: Box;
+  /** The drawn name, hidden while its field edits. */
+  text?: Element;
   /** The drawn name's colour, for the field while it shows its own text. */
   color?: string;
 };
@@ -73,6 +104,7 @@ export const participantAnchors = (
         name,
         box: measure(box ?? group),
         label: label ? measure(label) : undefined,
+        text: label ?? undefined,
         color: label ? getComputedStyle(label).fill : undefined,
       };
     })
@@ -85,7 +117,7 @@ export type FragmentAnchor = {
   key: string;
   kind: string;
   box: Box;
-  conditions: { condition: any; box: Box }[];
+  conditions: { condition: any; box: Box; text: Element }[];
 };
 
 /**
@@ -111,7 +143,7 @@ export function fragmentAnchors(
       .map((section) => section.conditionContext)
       .filter((context) => context && context.getFormattedText())
       .flatMap((condition, i) =>
-        drawn[i] ? [{ condition, box: measure(drawn[i]) }] : [],
+        drawn[i] ? [{ condition, box: measure(drawn[i]), text: drawn[i] }] : [],
       );
     const border = group.querySelector(":scope > .fragment-border");
     return [

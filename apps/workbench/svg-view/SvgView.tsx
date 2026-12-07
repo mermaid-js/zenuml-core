@@ -40,7 +40,7 @@ import "./svg-view.css";
 
 type Anchors = {
   participants: ParticipantAnchor[];
-  title?: Box;
+  title?: { box: Box; text: Element };
   fragments: FragmentAnchor[];
 };
 const noAnchors: Anchors = { participants: [], fragments: [] };
@@ -98,6 +98,9 @@ export function SvgView({ naked }: { naked: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [code, theme, palette, iconRevision],
   );
+  // React rewrites innerHTML whenever this object changes, which would
+  // detach every drawn element the overlays measured and hide.
+  const drawing = useMemo(() => ({ __html: result.innerSvg }), [result]);
   useLayoutEffect(() => {
     setDiagramElement(container.current);
     return () => setDiagramElement(null);
@@ -113,7 +116,7 @@ export function SvgView({ naked }: { naked: boolean }) {
     const title = g.querySelector(":scope > text.frame-title");
     setAnchors({
       participants: participantAnchors(g, measure, (name) => keys.name(name)),
-      title: title ? measure(title) : undefined,
+      title: title ? { box: measure(title), text: title } : undefined,
       fragments: fragmentAnchors(g, result, statementsByKey(root), measure),
     });
   }, [result, root, keys]);
@@ -153,7 +156,11 @@ export function SvgView({ naked }: { naked: boolean }) {
         <div className="svg-overlays">
           {!naked && (
             <div className="header">
-              <SvgTitle root={root} box={anchors.title} />
+              <SvgTitle
+                root={root}
+                box={anchors.title?.box}
+                text={anchors.title?.text}
+              />
             </div>
           )}
           <SvgParticipants anchors={anchors.participants} />
@@ -168,7 +175,7 @@ export function SvgView({ naked }: { naked: boolean }) {
         viewBox={result.viewBox}
         aria-label="Sequence diagram"
       >
-        <g ref={scene} dangerouslySetInnerHTML={{ __html: result.innerSvg }} />
+        <g ref={scene} dangerouslySetInnerHTML={drawing} />
       </svg>
       {mode === RenderMode.Dynamic && (
         <>
