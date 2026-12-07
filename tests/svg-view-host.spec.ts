@@ -351,3 +351,16 @@ test("7 the .zenuml container keeps a single child div", async ({ page }) => {
       expect(Math.abs(hit[key] - drawn[key]), `${name} ${key}`).toBeLessThan(1);
   }
 });
+
+test("the SVG view draws no footer, zoom controls or brand", async ({
+  page,
+}) => {
+  await render(page);
+  const view = page.locator(".svg-view");
+  await expect(view.locator(".footer, .zoom-controls")).toHaveCount(0);
+  await expect(view).not.toContainText(/zenuml\.com|ZenUML/i);
+  // Nothing sits below the drawing.
+  const viewBox = (await view.boundingBox())!;
+  const svg = (await view.locator(":scope > svg").boundingBox())!;
+  expect(Math.abs(viewBox.y + viewBox.height - (svg.y + svg.height))).toBe(0);
+});

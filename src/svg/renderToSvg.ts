@@ -44,6 +44,11 @@ export interface RenderOptions {
   /** Show sequence references and their badges; defaults to true. */
   enableNumbering?: boolean;
   /**
+   * Draw no title band when the diagram has no title: the content starts
+   * right under the frame's top border. Off by default, which keeps the band.
+   */
+  omitEmptyTitleBand?: boolean;
+  /**
    * @internal The editable SVG view's layout: the HTML view's first-gap
    * clearance and the collapsed fragments and calls. Off by default.
    */
@@ -150,7 +155,9 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   contentLeftMargin += Math.max(0, padding - contentLeftMargin - numberLeft);
   const viewWidth =
     g.width + contentLeftMargin + padding + g.frameBorderRight + 1;
-  const viewHeight = g.height + padding * 2 + headerH - 1; // -1 to match HTML CSS border-box visual height
+  const band = !(options?.omitEmptyTitleBand && !g.title);
+  const viewHeight =
+    g.height + padding * 2 + headerH - 1 - (band ? 0 : DIAGRAM_HEADER_HEIGHT); // -1 to match HTML CSS border-box visual height
 
   // Paint order: groups and lifelines at the back; created participants
   // after occurrences so their box covers the bar; fragments, dividers and
@@ -184,7 +191,7 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
         `<rect class="frame-border-outer" x="0" y="0" width="${viewWidth}" height="${viewHeight}" rx="${r}" fill="#666"/>`,
         `<rect class="frame-border-inner" x="1" y="1" width="${viewWidth - 2}" height="${viewHeight - 2}" rx="${Math.max(0, r - 1)}" fill="#fff"/>`,
       ].join("\n");
-  const headerLineY = 1 + DIAGRAM_HEADER_HEIGHT; // Outer frame border + shared header layout.
+  const headerLineY = 1 + (band ? DIAGRAM_HEADER_HEIGHT : 0); // Outer frame border + shared header layout.
   const headerLineDrawY = headerLineY - 0.5; // 33.5 — half-pixel for crisp 1px line at pixel row 33, matching HTML header border-bottom
   const headerLineSvg = `<line class="frame-header-line" x1="1" y1="${headerLineDrawY}" x2="${viewWidth - 1}" y2="${headerLineDrawY}"/>`;
   const titleSvg = g.title
@@ -205,7 +212,7 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
     ? `\n  .frame-background { fill: ${palette.frameBg}; }`
     : "";
   const defs = `<defs>\n  <style>${buildThemeStyles(palette)}${rich}${collapse}${separable}</style>\n</defs>`;
-  const frame = `${frameSvg}\n${headerLineSvg}\n${titleSvg}`;
+  const frame = band ? `${frameSvg}\n${headerLineSvg}\n${titleSvg}` : frameSvg;
   const content = `<g transform="translate(${contentLeftMargin}, ${headerLineY})">\n${body}\n</g>`;
   const backing =
     options?.backingColor !== undefined
