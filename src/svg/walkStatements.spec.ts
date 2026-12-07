@@ -148,9 +148,9 @@ B->C: async`;
     );
   });
 
-  it("keeps creation tops from the expanded layout, as the HTML view reads them", () => {
+  it("starts hidden creations where the expanded layout does, visible ones with their arrow", () => {
     const root = RootContext(
-      "A->B.start() {\n  new C\n}\nif(x) {\n  new D\n}\nA->B: after",
+      "A->B.start() {\n  new C\n}\nif(x) {\n  new D\n}\nnew E\nA->B: after",
     ) as any;
     const plain = layoutOf(root, { firstGapClearance: 8 });
     const [call, , alt] = plain.infos;
@@ -158,9 +158,20 @@ B->C: async`;
       firstGapClearance: 8,
       collapsed: new Set([call.key, alt.key]),
     });
+    // C and D are hidden: the HTML view starts their lifelines where the
+    // expanded layout does.
     expect(plain.creationTops.get("C")).toBeGreaterThan(0);
     expect(plain.creationTops.get("D")).toBeGreaterThan(0);
-    expect(folded.creationTops).toEqual(plain.creationTops);
+    expect(folded.creationTops.get("C")).toBe(plain.creationTops.get("C"));
+    expect(folded.creationTops.get("D")).toBe(plain.creationTops.get("D"));
+    // E is drawn: its box moves up with its «create» arrow.
+    const e = (layout: typeof plain) =>
+      layout.infos.find((i) => i.kind === "creation" && i.to === "E")!;
+    const moved = e(plain).top - e(folded).top;
+    expect(moved).toBeGreaterThan(0);
+    expect(folded.creationTops.get("E")).toBe(
+      plain.creationTops.get("E")! - moved,
+    );
   });
 
   it("has no statements for an empty document", () => {
