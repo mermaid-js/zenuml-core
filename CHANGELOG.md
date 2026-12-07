@@ -1,5 +1,21 @@
 # @zenuml/core
 
+## 4.16.0
+
+### Minor Changes
+
+- [#777](https://github.com/mermaid-js/zenuml-core/pull/777) [`453e2b7`](https://github.com/mermaid-js/zenuml-core/commit/453e2b786113ba37a57b14f84e58a528ac106d85) Thanks [@MrCoder](https://github.com/MrCoder)! - `renderToSvg` draws the legacy themes `theme-blue`, `theme-black-white`, `theme-star-uml` and `blue-river` with the colours, hard shadows and rounded corners the HTML view paints for them. `theme-blue-river` draws the unthemed base, as in the HTML view. The seven existing themes render as before.
+
+- [#776](https://github.com/mermaid-js/zenuml-core/pull/776) [`1918309`](https://github.com/mermaid-js/zenuml-core/commit/19183099398dbd83ebb0f630af5bdbaa77d9fd3c) Thanks [@MrCoder](https://github.com/MrCoder)! - `renderToSvg` takes `omitEmptyTitleBand`: with it, a diagram without a title is drawn with no title band, and its content starts right under the frame's top border. Without it the output is unchanged.
+
+### Patch Changes
+
+- [#765](https://github.com/mermaid-js/zenuml-core/pull/765) [`d695286`](https://github.com/mermaid-js/zenuml-core/commit/d6952869c33639493b90c0a98653a4f84fb78feb) Thanks [@MrCoder](https://github.com/MrCoder)! - CLI: `zenuml -V` and `zenuml --version` no longer crash under Node. The version lookup used `import.meta.dir`, which only Bun defines, so the published `dist/cli/zenuml.mjs` threw `ERR_INVALID_ARG_TYPE` when run with `node`.
+
+- [#770](https://github.com/mermaid-js/zenuml-core/pull/770) [`e6aa389`](https://github.com/mermaid-js/zenuml-core/commit/e6aa389dfd0efff53397124ad8698aeb75677831) Thanks [@MrCoder](https://github.com/MrCoder)! - Dragging a message to reorder it now drops where the drop line shows when the pointer is in the space between two messages, above the first message or below the last one. Before, a release there cancelled the drag unless the pointer sat exactly on the line.
+
+- [#773](https://github.com/mermaid-js/zenuml-core/pull/773) [`ba3a6c5`](https://github.com/mermaid-js/zenuml-core/commit/ba3a6c58f6fdb037e131b2986efccbe529463947) Thanks [@MrCoder](https://github.com/MrCoder)! - SVG output draws a message or comment bold when its comment style names a font-weight class such as `[font-bold]`, as the HTML view does. The style panel's bold button writes that class.
+
 ## 4.15.3
 
 ### Patch Changes
