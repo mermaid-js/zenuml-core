@@ -789,3 +789,44 @@ describe("separable frame background (view option)", () => {
     expect(svg).toMatch(/\.frame-background \{ fill: [^;]+; \}/);
   });
 });
+
+describe("omitEmptyTitleBand", () => {
+  const translate = (svg: string) =>
+    svg.match(/<g transform="translate\(([^,]+), ([^)]+)\)">/)!.slice(1);
+
+  it("keeps a titled diagram byte for byte", () => {
+    const code = "title Orders\nA->B: hi";
+    expect(renderToSvg(code, { omitEmptyTitleBand: true }).svg).toBe(
+      renderToSvg(code).svg,
+    );
+  });
+
+  it("draws no title band when the diagram has no title", () => {
+    const plain = renderToSvg("A->B: hi");
+    const bare = renderToSvg("A->B: hi", { omitEmptyTitleBand: true });
+    expect(plain.svg).toContain('class="frame-header-line"');
+    expect(bare.svg).not.toContain('class="frame-header-line"');
+    expect(bare.svg).not.toContain('class="frame-title"');
+    expect(bare.width).toBe(plain.width);
+    expect(bare.height).toBe(plain.height - 33);
+    expect(bare.viewBox).toBe(`0 0 ${bare.width} ${bare.height}`);
+    // Content starts right under the frame's top border.
+    expect(translate(bare.svg)).toEqual([translate(plain.svg)[0], "1"]);
+  });
+
+  it("works with the separable frame background", () => {
+    const { svg, height } = renderToSvg("A->B: hi", {
+      omitEmptyTitleBand: true,
+      separableFrameBackground: true,
+    });
+    expect(svg).toContain(`height="${height - 2}"`);
+    expect(svg).not.toContain('class="frame-header-line"');
+  });
+
+  it("draws no footer, zoom controls or brand", () => {
+    for (const options of [{}, { omitEmptyTitleBand: true }]) {
+      const { svg } = renderToSvg("A->B: hi", options);
+      expect(svg).not.toMatch(/footer|zoom|zenuml\.com|ZenUML/i);
+    }
+  });
+});
