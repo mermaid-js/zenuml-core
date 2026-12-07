@@ -89,9 +89,9 @@ describe("SVG theme palettes", () => {
         buildThemeStyles(THEME_PALETTES[name]),
       ),
     );
-    // 7 names: clean-dark and darcula share dark's palette, so five remain:
-    // default, mermaid, clean-light, dark, neon.
-    expect(distinct.size).toBe(5);
+    // 12 names: clean-dark and darcula share dark's palette, so ten remain:
+    // default, mermaid, clean-light, dark, neon, and the five legacy names.
+    expect(distinct.size).toBe(10);
   });
 
   it("gives every theme exactly the theme-default slot set", () => {
@@ -284,8 +284,19 @@ const SLOT_CHAINS: Record<
   guardText: cfg.textColor.skin.guard,
 };
 
+/** The SCSS themes; tests/svg-view-themes.spec.ts checks them in a browser. */
+const LEGACY: string[] = [
+  "theme-blue",
+  "theme-black-white",
+  "theme-star-uml",
+  "blue-river",
+  "theme-blue-river",
+];
+
 describe("SVG palette parity with the DOM slot chains", () => {
-  for (const theme of Object.keys(THEME_PALETTES) as SvgTheme[]) {
+  for (const theme of (Object.keys(THEME_PALETTES) as SvgTheme[]).filter(
+    (name) => !LEGACY.includes(name),
+  )) {
     it(`${theme}: every palette slot equals its resolved DOM chain`, () => {
       const palette = THEME_PALETTES[theme];
       const vars = themeVars(theme);

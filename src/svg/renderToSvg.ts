@@ -28,6 +28,7 @@ import {
   collapseIconStyles,
   resolvePalette,
   richCommentStyles,
+  themeShapeStyles,
 } from "./themes";
 import type { SvgPalette, SvgTheme } from "./themes";
 import { normaliseBackingColor, safeSvgPalette } from "@/surface";
@@ -211,7 +212,8 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   const separable = options?.separableFrameBackground
     ? `\n  .frame-background { fill: ${palette.frameBg}; }`
     : "";
-  const defs = `<defs>\n  <style>${buildThemeStyles(palette)}${rich}${collapse}${separable}</style>\n</defs>`;
+  const shapes = themeShapeStyles(options?.theme);
+  const defs = `<defs>\n  <style>${buildThemeStyles(palette)}${shapes}${rich}${collapse}${separable}</style>\n</defs>`;
   const frame = band ? `${frameSvg}\n${headerLineSvg}\n${titleSvg}` : frameSvg;
   const content = `<g transform="translate(${contentLeftMargin}, ${headerLineY})">\n${body}\n</g>`;
   const backing =
