@@ -48,6 +48,7 @@ import {
 import { EmptyDiagramPrompt } from "@/components/DiagramFrame/SeqDiagram/EmptyDiagramPrompt";
 import { SvgParticipants } from "./SvgParticipants";
 import { SvgTitle } from "./SvgTextFields";
+import { keepFocusAfterEdit } from "./focus";
 import "./svg-view.css";
 
 type Anchors = {
@@ -201,7 +202,10 @@ export function SvgView({ naked }: { naked: boolean }) {
     >
       {/* Static mode keeps them: collapse is live there (ADR 0002), and the
           policy turns every other control off. */}
-      <div className="svg-overlays hide-export">
+      <div
+        className="svg-overlays hide-export"
+        onKeyDownCapture={keepFocusAfterEdit}
+      >
         {!naked && (
           <div className="header">
             {/* Static mode cannot edit the title; its plain text would
