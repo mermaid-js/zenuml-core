@@ -93,9 +93,8 @@ for (const scale of [1, 0.75])
       await expect(page.locator(".editable-span-editing")).toBeVisible();
       const field = await fieldTextBox(page);
       const shown = centre(field);
+      // Centres, not widths: HTML and SVG text measure the same glyphs up to 2.5 px
+      // apart with Linux fonts, which is not where the field sits.
       expect(Math.abs(shown.x - at.x), "centre x").toBeLessThanOrEqual(2);
       expect(Math.abs(shown.y - at.y), "centre y").toBeLessThanOrEqual(2);
-      expect(Math.abs(field.width - drawn.width), "width").toBeLessThanOrEqual(
-        2,
-      );
     });
