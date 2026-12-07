@@ -62,7 +62,9 @@ const cases = [
   {
     name: "message label",
     selector: "svg text.message-label",
-    text: "Hello Bob",
+    // A sync label: an async one draws the source's leading space, which
+    // the field trims, and that shifts the drawn centre by half a space.
+    text: "method()",
   },
   { name: "title", selector: "svg text.frame-title", text: "Editable label" },
 ];
@@ -91,8 +93,9 @@ for (const scale of [1, 0.75])
       await expect(page.locator(".editable-span-editing")).toBeVisible();
       const field = await fieldTextBox(page);
       const shown = centre(field);
-      // Centres, not widths: the drawn async label keeps the source's
-      // leading space, which the field trims.
       expect(Math.abs(shown.x - at.x), "centre x").toBeLessThanOrEqual(2);
       expect(Math.abs(shown.y - at.y), "centre y").toBeLessThanOrEqual(2);
+      expect(Math.abs(field.width - drawn.width), "width").toBeLessThanOrEqual(
+        2,
+      );
     });
