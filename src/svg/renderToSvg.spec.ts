@@ -766,3 +766,26 @@ describe("Tailwind font weights in comment styles", () => {
     expect(labelStyle(svg)).toBe("");
   });
 });
+
+describe("separable frame background (view option)", () => {
+  it("draws the frame background as its own rect under a border ring", () => {
+    const plain = renderToSvg("A->B: hi").svg;
+    const { svg, width, height } = renderToSvg("A->B: hi", {
+      separableFrameBackground: true,
+    });
+    // Native output keeps its two nested rects.
+    expect(plain).toContain('class="frame-border-inner"');
+    expect(plain).not.toContain("frame-background");
+    const background = svg.match(/<rect class="frame-background"[^>]*>/)?.[0];
+    expect(background).toContain(`width="${width - 2}"`);
+    expect(background).toContain(`height="${height - 2}"`);
+    const ring = svg.match(/<path class="frame-border-outer"[^>]*>/)?.[0];
+    expect(ring).toContain('fill-rule="evenodd"');
+    expect(svg).not.toContain('class="frame-border-inner"');
+    // The background sits under the ring, the ring under the content.
+    expect(svg.indexOf("frame-background")).toBeLessThan(
+      svg.indexOf('class="frame-border-outer"'),
+    );
+    expect(svg).toMatch(/\.frame-background \{ fill: [^;]+; \}/);
+  });
+});
