@@ -1,18 +1,8 @@
 import { useMemo, type ReactNode } from "react";
-import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import {
-  enableMessageReorderAtom,
-  identityKeysAtom,
-  messageReorderAtom,
-  selectedAtom,
-  selectedMessageAtom,
-} from "@/store/Store";
-import { useCan } from "@/store/interaction/useCan";
-import {
-  exitMenuAtom,
-  interactionAtom,
-} from "@/store/interaction/interactionAtom";
+import { useAtomValue, useSetAtom } from "jotai";
+import { identityKeysAtom } from "@/store/Store";
 import { MessageReorderSession } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/MessageReorderSession";
+import { useStatementRows } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/useStatementRows";
 import type { RootContextNode, StatNode } from "@/parser/AntlrTypes";
 import {
   statementInfosOf,
@@ -136,20 +126,9 @@ function StatementRow({
   parent: Box;
   overlays: Overlays;
 }) {
-  const [reorder, setReorder] = useAtom(messageReorderAtom);
-  const dragged = reorder?.phase === "dragging" ? reorder : null;
-  const enableMessageReorder = useAtomValue(enableMessageReorderAtom);
-  const canReorder = useCan("reorder");
-  const canHover = useCan("hoverAffordance");
-  const interactionKind = useAtomValue(interactionAtom).kind;
-  const setSelectedMessage = useSetAtom(selectedMessageAtom);
-  const setSelectedParticipants = useSetAtom(selectedAtom);
-  const exitMenu = useSetAtom(exitMenuAtom);
-  const reorderEnabled = enableMessageReorder && canReorder;
   const statementKey = info.key;
-  const reorderState = reorder?.key === statementKey ? reorder.phase : "idle";
-  const hoverReveal =
-    canHover || interactionKind === "messageMenu" || reorderState !== "idle";
+  // Block.tsx's rows: the same reorder presses, drops and drop line.
+  const r = useStatementRows()(statementKey);
 
   const { origin } = overlays;
   const box: Box = {
@@ -177,51 +156,11 @@ function StatementRow({
   );
   return (
     <div
-      className={cn("statement-container svg-row", {
-        "select-none": reorderState !== "idle",
-        "cursor-grabbing": reorderState === "dragging",
-      })}
+      className={cn("statement-container svg-row", r.className)}
       style={within(box, parent)}
-      data-statement-key={statementKey}
-      data-reorder-state={reorderState}
-      data-hover-reveal={hoverReveal ? undefined : "off"}
-      onPointerDown={(event) => {
-        if (!reorderEnabled || event.button !== 0) return;
-        const target = event.target as HTMLElement | null;
-        if (!target?.closest(".message-reorder-handle")) return;
-        event.preventDefault();
-        event.stopPropagation();
-        exitMenu({ kind: "messageMenu" });
-        setSelectedMessage(null);
-        setSelectedParticipants([]);
-        setReorder({
-          phase: "pending",
-          key: statementKey,
-          startX: event.clientX,
-          startY: event.clientY,
-        });
-      }}
-      onPointerMove={(event) => {
-        if (!dragged || !reorderEnabled) return;
-        if (statementKey === dragged.key) return;
-        event.stopPropagation();
-        const rect = event.currentTarget.getBoundingClientRect();
-        setReorder({
-          ...dragged,
-          drop: {
-            key: statementKey,
-            place:
-              event.clientY < rect.top + rect.height / 2 ? "before" : "after",
-          },
-        });
-      }}
+      {...r.props}
     >
-      {dragged?.drop?.key === statementKey && (
-        <div
-          className="absolute left-0 right-0 h-0.5 bg-sky-500 z-20"
-          style={{ [dragged.drop.place === "before" ? "top" : "bottom"]: -8 }}
-        />
-      )}
+      {r.dropLine}
       {overlays.labels
         .get(statementKey)
         ?.map((label, i) => (

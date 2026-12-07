@@ -1,23 +1,17 @@
 import { describeMessageEdit } from "@/utils/messageEdit";
 import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { CollapseButton } from "./CollapseButton";
+import { useOccurrenceCreateDrag } from "./useOccurrenceCreateDrag";
 import { useEffect, useState } from "react";
 import { cn } from "@/utils";
 import { Block } from "../../../Block";
 import { centerOf } from "../../utils";
-import { useAtomValue, useSetAtom } from "jotai";
-import {
-  coordinatesAtom,
-  beginMessageDragAtom,
-  diagramElementAtom,
-  enableMessageInsertionAtom,
-} from "@/store/Store";
-import { useCan } from "@/store/interaction/useCan";
+import { useAtomValue } from "jotai";
+import { coordinatesAtom } from "@/store/Store";
 import { useIdentityKey } from "@/store/useIdentityKey";
 import { Message } from "../../Message/Message";
-import { clientToLocal, rectToLocal } from "@/utils/diagramCoords";
 import { syncMessageNormalizer } from "@/utils/messageNormalizers";
-import { CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { CSSProperties } from "react";
 import { AssignmentReturnLabel } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/AssignmentReturnLabel";
 
 export const Occurrence = (props: {
@@ -32,12 +26,8 @@ export const Occurrence = (props: {
   interactionWidth?: number;
   enableCreateDrag?: boolean;
 }) => {
-  const messageInsertionEnabled = useAtomValue(enableMessageInsertionAtom);
-  const canCreateMessage = useCan("createMessage");
-  const canHover = useCan("hoverAffordance");
   const coordinates = useAtomValue(coordinatesAtom);
-  const diagramElement = useAtomValue(diagramElementAtom);
-  const beginDrag = useSetAtom(beginMessageDragAtom);
+  const { cap, showDragHint, startCreateDrag } = useOccurrenceCreateDrag(props);
   const [collapsed, setCollapsed] = useState(false);
 
   // Guarded: an embedder may block site data, and this component is reachable
@@ -68,56 +58,6 @@ export const Occurrence = (props: {
   const statementNumber = props.number
     ? `${props.number}.${props.context?.Statements()?.length + 1}`
     : undefined;
-  const insertIndex = props.context?.Statements?.()?.length ?? stats.length;
-
-  const dragEnabled =
-    !!props.enableCreateDrag && messageInsertionEnabled && canCreateMessage;
-  // The crosshair and the title are hover hints. A running create drag keeps
-  // `createMessage` (it must finish) but not `hoverAffordance`.
-  const showDragHint = dragEnabled && canHover;
-
-  const startCreateDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragEnabled || !diagramElement) {
-      return;
-    }
-
-    const currentTarget = event.currentTarget as HTMLDivElement;
-    const target = event.target as HTMLElement | null;
-    const nestedBlockElement = Array.from(currentTarget.children).find(
-      (child) => child.classList.contains("block"),
-    );
-    if (
-      target?.closest(".occurrence-collapsible-header") ||
-      target?.closest(".message") ||
-      (nestedBlockElement?.contains(target) ?? false) ||
-      target?.closest("[contenteditable='true']")
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    const { centerX: sourceX } = rectToLocal(
-      diagramElement,
-      currentTarget.getBoundingClientRect(),
-    );
-    const { y: sourceY } = clientToLocal(
-      diagramElement,
-      event.clientX,
-      event.clientY,
-    );
-
-    beginDrag({
-      source: props.participant,
-      sourceX,
-      sourceY,
-      insertIndex,
-      blockContext: block ?? null,
-      hostContext: props.context,
-    });
-  };
-
   return (
     <div
       className={cn(
@@ -132,11 +72,7 @@ export const Occurrence = (props: {
       data-belongs-to={props.participant}
       data-x-offset={0}
       data-debug-center-of={computedCenter()}
-      data-cap={
-        props.enableCreateDrag && messageInsertionEnabled
-          ? "createMessage"
-          : undefined
-      }
+      data-cap={cap}
       onPointerDown={startCreateDrag}
       title={
         showDragHint
