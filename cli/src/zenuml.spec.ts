@@ -96,6 +96,17 @@ describe("zenuml CLI", () => {
     expect(stdout.trim()).toBe(pkg.version);
   });
 
+  // (b2) the built CLI (what npm ships) must work under plain Node, not only Bun
+  it("built dist/cli/zenuml.mjs prints the package version under node -V", async () => {
+    const root = resolve(import.meta.dir, "../..");
+    const build = Bun.spawnSync(["bun", "run", "build:cli"], { cwd: root });
+    expect(build.exitCode, build.stderr.toString()).toBe(0);
+    const pkg = JSON.parse(readFileSync(PKG_PATH, "utf-8"));
+    const proc = Bun.spawnSync(["node", join(root, "dist/cli/zenuml.mjs"), "-V"], { cwd: root });
+    expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+    expect(proc.stdout.toString().trim()).toBe(pkg.version);
+  }, 120_000);
+
   // (c) file input produces SVG output containing <svg xmlns= and </svg>
   it("produces SVG output from a file input", async () => {
     const inputPath = tmpFile("test-input.zenuml");
