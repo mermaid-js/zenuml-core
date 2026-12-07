@@ -163,3 +163,29 @@ test("the arrow takes a press at the bottom of every message", async ({
   expect(hits.length).toBeGreaterThan(0);
   expect(hits.every((hit) => hit === "arrow")).toBe(true);
 });
+
+// The native layout draws the first message 12 px into the first gap's
+// zone. The pointer must still reach that message's reorder handle and
+// start a drag, as it does in the HTML view.
+test("the first message's reorder handle starts a drag", async ({ page }) => {
+  const dsl = "A->B: first\nA->B: second\nA->B: third";
+  await page.goto(`/e2e/fixtures/creation.html?dsl=${encodeURIComponent(dsl)}`);
+  const label = page.locator("svg .message-label", { hasText: "first" });
+  const t = (await label.boundingBox())!;
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
+  const handle = page
+    .locator(".svg-row")
+    .first()
+    .locator(".message-reorder-handle");
+  const h = (await handle.boundingBox())!;
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2, { steps: 4 });
+  await page.mouse.down();
+  const last = (await page
+    .locator("svg .message-label", { hasText: "third" })
+    .boundingBox())!;
+  await page.mouse.move(last.x + last.width / 2, last.y + last.height, {
+    steps: 8,
+  });
+  await expect(page.locator('[data-reorder-state="dragging"]')).toHaveCount(1);
+  await page.mouse.up();
+});
