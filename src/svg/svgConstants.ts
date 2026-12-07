@@ -38,6 +38,35 @@ export const PARTICIPANT_MAX_WIDTH = 250;
 // without rounding — sub-pixel precision improves parity with the HTML
 // renderer. (Formerly wrapped in a `snapX` identity helper; inlined away.)
 
+/** Tailwind's font-weight classes, which a comment style such as `[font-bold]` names. */
+const TAILWIND_FONT_WEIGHTS: Record<string, string> = {
+  "font-thin": "100",
+  "font-extralight": "200",
+  "font-light": "300",
+  "font-normal": "400",
+  "font-medium": "500",
+  "font-semibold": "600",
+  "font-bold": "700",
+  "font-extrabold": "800",
+  "font-black": "900",
+};
+
+/**
+ * The text style the HTML view gets from a comment's Tailwind classes and
+ * its plain style words. The words are inline CSS there, so they win.
+ * Classes other than font weights are not drawn.
+ */
+export function commentTextStyle(
+  classNames: string[],
+  css: import("react").CSSProperties,
+): Record<string, string> | undefined {
+  const weight = classNames
+    .map((name) => TAILWIND_FONT_WEIGHTS[name])
+    .filter(Boolean)
+    .pop();
+  return cssToSvgStyle(weight ? { fontWeight: weight, ...css } : css);
+}
+
 /**
  * Convert React CSSProperties to SVG-compatible style record.
  * Maps CSS property names to SVG equivalents (e.g., `color` → `fill` for text).

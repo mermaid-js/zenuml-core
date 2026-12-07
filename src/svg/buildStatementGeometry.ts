@@ -32,7 +32,7 @@ import {
   type StatementInfo,
 } from "./walkStatements";
 import type { ParticipantGeometry } from "./buildParticipantGeometry";
-import { cssToSvgStyle, PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
+import { commentTextStyle, PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
 import { richCommentLines } from "./components/comment";
 
 type Style = Record<string, string> | undefined;
@@ -143,7 +143,9 @@ export function buildMessages(
   for (const info of layout.infos) {
     const top = info.top + info.adjust;
     const comment = info.comment ? new CommentClass(info.comment) : undefined;
-    const style = comment ? cssToSvgStyle(comment.messageStyle) : undefined;
+    const style = comment
+      ? commentTextStyle(comment.messageClassNames, comment.messageStyle)
+      : undefined;
     // One COMMENT_LINE_HEIGHT line box per comment line, above the statement.
     const noteHeight = comment?.text
       ? (richCommentLines(comment.text)?.length ??
@@ -158,7 +160,7 @@ export function buildMessages(
           (comment!.text.trimStart().startsWith("`") ? 2 : 0),
         top + COMMENT_FONT_ASCENT,
         comment!.text,
-        cssToSvgStyle(comment!.commentStyle),
+        commentTextStyle(comment!.commentClassNames, comment!.commentStyle),
       );
     if (
       comment?.text &&
@@ -373,9 +375,7 @@ export function buildMessages(
               out.fragments[out.fragments.length - 1].x + 1,
               top + 1 + (isRef ? -18 : 0) + COMMENT_FONT_ASCENT,
               comment.text,
-              comment.commentStyle
-                ? cssToSvgStyle(comment.commentStyle)
-                : undefined,
+              commentTextStyle(comment.commentClassNames, comment.commentStyle),
               true,
             ),
           );
