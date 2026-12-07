@@ -31,9 +31,9 @@ for (const view of ["html", "svg"] as const satisfies View[]) {
           {},
         );
       });
-      // Held: a message to a name not on screen waits for the dwell, 1,200 ms
-      // after the last input.
-      await page.waitForTimeout(400);
+      // Held: a message to a name not on screen waits for the dwell, at
+      // least 250 ms (DWELL_MIN) after the last input.
+      await page.waitForTimeout(100);
       await expect(participant("Bob")).toHaveCount(0);
       await page.evaluate(() => (window as any).__typed);
       await expect(participant("Bob")).toHaveCount(1);

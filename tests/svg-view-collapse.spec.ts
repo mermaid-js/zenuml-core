@@ -192,3 +192,33 @@ for (const view of ["html", "svg"] as const) {
     await context.close();
   });
 }
+
+test("a static render's overlays paint nothing over the drawing", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => {
+    (window as any).__ZENUML_VIEW__ = "svg";
+  });
+  const page = await context.newPage();
+  await page.goto("/e2e/fixtures/insert-participant.html");
+  await page.evaluate(async (code) => {
+    await (window as any).zenUml.render(`title Orders\n${code}`, {
+      mode: "static",
+    });
+    await document.fonts.ready;
+  }, CODE);
+  await page.mouse.move(0, 0);
+  const { PNG } = await import("pngjs");
+  const view = page.locator(".svg-view");
+  const shot = async () => PNG.sync.read(await view.screenshot()).data;
+  const withOverlays = await shot();
+  await page.addStyleTag({ content: ".svg-overlays { visibility: hidden; }" });
+  const drawingOnly = await shot();
+  // Compositing alone moves an anti-aliased pixel by a level or two.
+  const painted = withOverlays.filter(
+    (value, i) => Math.abs(value - drawingOnly[i]) > 8,
+  ).length;
+  expect(painted).toBe(0);
+  await context.close();
+});

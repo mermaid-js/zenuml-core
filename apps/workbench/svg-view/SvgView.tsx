@@ -199,11 +199,15 @@ export function SvgView({ naked }: { naked: boolean }) {
       <div className="svg-overlays">
         {!naked && (
           <div className="header">
-            <SvgTitle
-              root={root}
-              box={anchors.title?.box}
-              text={anchors.title?.text}
-            />
+            {/* Static mode cannot edit the title; its plain text would
+                paint over the drawn one. */}
+            {dynamic && (
+              <SvgTitle
+                root={root}
+                box={anchors.title?.box}
+                text={anchors.title?.text}
+              />
+            )}
           </div>
         )}
         {dynamic && (
