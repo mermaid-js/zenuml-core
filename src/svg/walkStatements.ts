@@ -497,7 +497,11 @@ export function layoutOf(
     layout = {
       infos: walk.infos,
       coordinates: walk.coordinates,
-      creationTops: walk.creationTops,
+      // The HTML view starts created lifelines where the expanded layout
+      // puts them, whatever the viewer collapsed.
+      creationTops: collapsed.size
+        ? layoutOf(rootContext, { firstGapClearance }).creationTops
+        : walk.creationTops,
       totalHeight,
     };
     cached.set(cacheKey, layout);
