@@ -24,10 +24,6 @@ const notPorted: Record<string, string> = {
   // and again at the top level draws one box in SVG, two in HTML.
   "a plain click on the second box of a participant selects it":
     SVG_DRAWING_GAP,
-  // style-panel-apply.spec.ts: SVG labels ignore Tailwind comment classes
-  // such as [font-bold]; the HTML view draws them bold.
-  "message toolbar keeps its styles and applies bold to the selected message":
-    SVG_DRAWING_GAP,
 };
 
 const escape = (title: string) => title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

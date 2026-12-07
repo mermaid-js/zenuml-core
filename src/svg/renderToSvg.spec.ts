@@ -731,3 +731,38 @@ describe("assignment labels", () => {
     expect(labels).toContain("ret:Result");
   });
 });
+
+// The HTML view applies a comment's Tailwind classes to the message label
+// and the comment; the style panel's "bold" writes `// [font-bold]`.
+describe("Tailwind font weights in comment styles", () => {
+  const labelStyle = (svg: string) =>
+    svg.match(/class="message-label" style="([^"]*)"/)?.[1] ?? "";
+
+  it("draws a message bold for [font-bold]", () => {
+    const { svg } = renderToSvg("// [font-bold]\nA->B: hi");
+    expect(labelStyle(svg)).toContain("font-weight: 700");
+  });
+
+  it("keeps the other styles next to the class", () => {
+    const { svg } = renderToSvg("// [font-bold, italic]\nA->B: hi");
+    expect(labelStyle(svg)).toContain("font-weight: 700");
+    expect(labelStyle(svg)).toContain("font-style: italic");
+  });
+
+  it("lets a plain style word win over the class, as inline CSS does", () => {
+    const { svg } = renderToSvg("// [font-bold, lighter]\nA->B: hi");
+    expect(labelStyle(svg)).toContain("font-weight: lighter");
+  });
+
+  it("draws the comment text with the class too", () => {
+    const { svg } = renderToSvg("// [font-semibold] note\nA->B: hi");
+    expect(svg).toMatch(
+      /class="comment-text[^"]*"[^>]*style="[^"]*font-weight: 600/,
+    );
+  });
+
+  it("ignores classes it cannot draw", () => {
+    const { svg } = renderToSvg("// [text-lg]\nA->B: hi");
+    expect(labelStyle(svg)).toBe("");
+  });
+});
