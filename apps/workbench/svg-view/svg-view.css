@@ -44,12 +44,14 @@
   box-shadow: 0 0 0 2px #3b82f6;
   outline: none;
 }
-/* Reset the HTML view's .fragment box: the border and padding are drawn. */
+/* Reset the HTML view's .fragment box: the border and padding are drawn.
+   Host CSS for the HTML view (Web Sequence templates) must not move it. */
 .svg-view .fragment.svg-fragment {
   position: absolute;
   box-sizing: border-box;
   padding: 0;
-  border-width: 0;
+  border-width: 0 !important;
+  margin: 0 !important;
 }
 /* The HTML view's message layer: rows take presses as the HTML rows do. */
 .svg-message-layer,
@@ -130,8 +132,10 @@
     .svg-title[data-drawn="true"]
   )
   .editable-span-base:not(.editable-span-editing, .editable-span-hover) {
-  color: transparent;
-  background-color: transparent;
+  /* Host CSS for the HTML view must not show the label over the drawing. */
+  color: transparent !important;
+  background-color: transparent !important;
+  text-decoration: none !important;
 }
 /* The header band of the HTML frame: a press there is outside every field. */
 .svg-view .header {

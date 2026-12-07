@@ -89,9 +89,10 @@ describe("SVG theme palettes", () => {
         buildThemeStyles(THEME_PALETTES[name]),
       ),
     );
-    // 12 names: clean-dark and darcula share dark's palette, so ten remain:
-    // default, mermaid, clean-light, dark, neon, and the five legacy names.
-    expect(distinct.size).toBe(10);
+    // 15 names: clean-dark and darcula share dark's palette, so 13 remain:
+    // default, mermaid, clean-light, dark, neon, the five legacy names and
+    // the three Web Sequence templates.
+    expect(distinct.size).toBe(13);
   });
 
   it("gives every theme exactly the theme-default slot set", () => {
@@ -284,13 +285,20 @@ const SLOT_CHAINS: Record<
   guardText: cfg.textColor.skin.guard,
 };
 
-/** The SCSS themes; tests/svg-view-themes.spec.ts checks them in a browser. */
+/**
+ * The SCSS themes and Web Sequence's template CSS have no DOM slot chain;
+ * tests/svg-view-themes.spec.ts and tests/svg-view-web-sequence.spec.ts
+ * check them in a browser.
+ */
 const LEGACY: string[] = [
   "theme-blue",
   "theme-black-white",
   "theme-star-uml",
   "blue-river",
   "theme-blue-river",
+  "theme-ws-blue",
+  "theme-ws-black-white",
+  "theme-ws-star-uml",
 ];
 
 describe("SVG palette parity with the DOM slot chains", () => {

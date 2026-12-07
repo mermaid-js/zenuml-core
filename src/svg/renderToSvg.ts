@@ -28,6 +28,8 @@ import {
   collapseIconStyles,
   resolvePalette,
   richCommentStyles,
+  themeBorderWidth,
+  themeDividerPadding,
   themeShapeStyles,
 } from "./themes";
 import type { SvgPalette, SvgTheme } from "./themes";
@@ -164,20 +166,23 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   // after occurrences so their box covers the bar; fragments, dividers and
   // comments on top.
   const created = new Set(g.creations.map((c) => c.participant.name));
+  const border = themeBorderWidth(options?.theme);
+  const participant = (p: (typeof g.participants)[number]) =>
+    renderParticipant(p, border);
   const parts = [
     ...g.groups.map(renderGroup),
     ...g.lifelines.map(renderLifeline),
-    ...g.participants
-      .filter((p) => !created.has(p.name))
-      .map(renderParticipant),
-    ...g.occurrences.map(renderOccurrence),
-    ...g.participants.filter((p) => created.has(p.name)).map(renderParticipant),
+    ...g.participants.filter((p) => !created.has(p.name)).map(participant),
+    ...g.occurrences.map((o) => renderOccurrence(o, border)),
+    ...g.participants.filter((p) => created.has(p.name)).map(participant),
     ...g.messages.map(renderMessage),
     ...g.selfCalls.map(renderSelfCall),
     ...g.creations.map(renderCreation),
     ...g.returns.map(renderReturn),
     ...g.fragments.map(renderFragment),
-    ...g.dividers.map(renderDivider),
+    ...g.dividers.map((d) =>
+      renderDivider(d, themeDividerPadding(options?.theme)),
+    ),
     ...g.comments.map(renderComment),
   ];
 
