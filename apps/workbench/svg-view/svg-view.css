@@ -51,8 +51,11 @@
   position: absolute;
   inset: 0;
 }
+/* Above the label field: a press on the arrow selects even where the
+   label's box reaches down to it. */
 .svg-arrow-hit {
   position: absolute;
+  z-index: 1;
   pointer-events: auto;
   inset: auto 0 -4px;
   height: 8px;

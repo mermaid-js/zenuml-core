@@ -110,3 +110,28 @@ test("the drawn name still hides after a colour preview", async ({ page }) => {
   await expect(field).toHaveAttribute("contenteditable", "true");
   await expect(text).toBeHidden();
 });
+
+// clickMessageArrow presses 3 px from the right and 2 px from the bottom of
+// a message. Where a label's box reaches that low (Linux font metrics do for
+// "Response payload"), the press must still select the message.
+test("the arrow takes a press at the bottom of every message", async ({
+  page,
+}) => {
+  await page.goto("/e2e/fixtures/editable-label.html");
+  await expect(page.locator(".svg-message-overlay").first()).toBeVisible();
+  const hits = await page.evaluate(() =>
+    [...document.querySelectorAll(".svg-message-overlay > .message")].map(
+      (message) => {
+        const box = message.getBoundingClientRect();
+        // Grow the label as Linux metrics do, to the message's bottom.
+        const label = message.querySelector<HTMLElement>(".svg-label-overlay");
+        if (label)
+          label.style.height = `${box.bottom - label.getBoundingClientRect().top}px`;
+        const at = document.elementFromPoint(box.right - 3, box.bottom - 2);
+        return at?.closest(".svg-arrow-hit") ? "arrow" : at?.className;
+      },
+    ),
+  );
+  expect(hits.length).toBeGreaterThan(0);
+  expect(hits.every((hit) => hit === "arrow")).toBe(true);
+});
