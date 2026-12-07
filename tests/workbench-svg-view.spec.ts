@@ -80,3 +80,31 @@ test("the editable SVG view replaces the DOM view and edits the DSL", async ({
   await expect(dom.locator(".sequence-diagram")).toBeVisible();
   await expect(dom.locator(".svg-view")).toHaveCount(0);
 });
+
+test("a badge says SVG view while the editable SVG view is on", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "DOM", exact: true }).click();
+  const dom = page.locator(".html-panel");
+  const badge = dom.getByText("SVG view", { exact: true });
+  await expect(dom.locator(".sequence-diagram")).toBeVisible();
+  await expect(badge).toBeHidden();
+  await page.screenshot({ path: "test-results/workbench-badge-off.png" });
+
+  await page.getByRole("button", { name: "More tools" }).click();
+  await page.getByRole("switch", { name: "Editable SVG view" }).click();
+  await page.keyboard.press("Escape");
+  await expect(dom.locator(".svg-view > svg")).toBeVisible();
+  await expect(badge).toBeVisible();
+  expect((await badge.boundingBox())!.height).toBeGreaterThan(12);
+  // The badge sits outside the diagram, so exports and the drawing stay clean.
+  await expect(dom.locator(".zenuml").getByText("SVG view")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/workbench-badge-on.png" });
+
+  await page.getByRole("button", { name: "More tools" }).click();
+  await page.getByRole("switch", { name: "Editable SVG view" }).click();
+  await page.keyboard.press("Escape");
+  await expect(badge).toBeHidden();
+});
