@@ -90,6 +90,11 @@ interface RenderOptions {
     backingColor?: string;
     /** Show sequence references and their badges; defaults to true. */
     enableNumbering?: boolean;
+    /**
+     * Draw no title band when the diagram has no title: the content starts
+     * right under the frame's top border. Off by default, which keeps the band.
+     */
+    omitEmptyTitleBand?: boolean;
 }
 interface RenderResult {
     svg: string;
