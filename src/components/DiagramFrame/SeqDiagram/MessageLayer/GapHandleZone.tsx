@@ -11,6 +11,7 @@ import {
   insertableParticipantsAtom,
 } from "@/store/Store";
 import { centerOf } from "./Block/Statement/utils";
+import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { useCan, useTextEditing } from "@/store/interaction/useCan";
 import {
   enterMenuAtom,
@@ -323,6 +324,11 @@ export const GapHandleZone = (props: {
     width: `calc(100% + ${paddingLeft}px)`,
   };
   const gapId = `message-gap-${props.insertIndex}`;
+  // A reorder drag over this gap drops before the statement below it, or
+  // after the last one; the drop line is drawn here.
+  const statements: any[] = props.blockContext?.stat() || [];
+  const below = statements[props.insertIndex];
+  const dropTarget = below ?? statements[statements.length - 1];
 
   if (props.isEmpty) {
     return (
@@ -358,6 +364,8 @@ export const GapHandleZone = (props: {
          so pointerLeave never fires when moving between the zone and a button. */}
       <div
         data-testid={`message-gap-hover-${props.insertIndex}`}
+        data-drop-key={dropTarget ? createStatementKey(dropTarget) : undefined}
+        data-drop-place={below ? "before" : "after"}
         {...hoverZoneProps}
         style={{
           top: props.isFirstRootGap
