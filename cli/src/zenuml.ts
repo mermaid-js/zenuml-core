@@ -6,6 +6,7 @@ import {
 } from "@/svg/fonts/ibmPlexSans";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { fail, parseArgs, loadConfigFile } from "./args";
 import { serializeParseTree } from "./astSerializer";
 import { checkOne, parseInput, printErrors } from "./check";
@@ -21,7 +22,7 @@ export type { ZenumlBlock } from "./markdown";
 export type { WatchHandle } from "./watch";
 
 function readVersion(): string {
-  const pkgPath = resolve(import.meta.dir, "../../package.json");
+  const pkgPath = fileURLToPath(new URL("../../package.json", import.meta.url));
   try {
     const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
     return pkg.version ?? "unknown";
