@@ -1,5 +1,11 @@
 # @zenuml/core
 
+## 4.17.0
+
+### Minor Changes
+
+- [#778](https://github.com/mermaid-js/zenuml-core/pull/778) [`20c8f9e`](https://github.com/mermaid-js/zenuml-core/commit/20c8f9eebb3b7f2054e7b29877f78aa88dec4cdf) Thanks [@MrCoder](https://github.com/MrCoder)! - `renderToSvg` draws Web Sequence's bundled style templates as the themes `theme-ws-blue`, `theme-ws-black-white` and `theme-ws-star-uml`: their colours, 2px participant and occurrence borders, underlined participant names, divider corners, padding and hard shadows. The template's spacing changes are not drawn. Existing themes render as before.
+
 ## 4.16.0
 
 ### Minor Changes
