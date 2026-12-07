@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 
 // A press on a participant can blur a focused draft in the participant editor;
 // the draft commits and the diagram re-renders before the click event. The

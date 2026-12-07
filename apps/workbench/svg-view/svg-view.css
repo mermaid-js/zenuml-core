@@ -7,26 +7,45 @@
   margin: 0;
 }
 .svg-view > svg {
+  position: relative;
   display: block;
 }
 .svg-view[data-numbering="false"]
   :is(.seq-number, .message-number-bg, .fragment-number-bg) {
   visibility: hidden;
 }
-.svg-participant-hit {
-  fill: transparent;
-  stroke: transparent;
-  cursor: pointer;
+/* Editing controls over the drawing; only the controls take the pointer. */
+.svg-overlays {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
 }
-.svg-participant-hit[data-selected="true"],
+.svg-view .participant.svg-participant-hit {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border-width: 0;
+  border-radius: 4px;
+  background: transparent;
+  pointer-events: auto;
+}
 .svg-participant-hit:focus-visible {
-  stroke: #3b82f6;
-  stroke-width: 2px;
+  box-shadow: 0 0 0 2px #3b82f6;
   outline: none;
+}
+.svg-fragment {
+  position: absolute;
 }
 .svg-message-overlay {
   position: absolute;
   pointer-events: none;
+}
+.svg-message-overlay > .message {
+  position: absolute;
+  inset: 0;
 }
 .svg-arrow-hit {
   position: absolute;
@@ -49,13 +68,45 @@
     15px/15px "IBM Plex Sans",
     sans-serif;
 }
-.svg-label-overlay .editable-span-base:not(.editable-span-editing) {
+/* Title, participant names and conditions: the field sits on the drawn text. */
+.svg-text-overlay {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  white-space: pre;
+  pointer-events: auto;
+  font:
+    14px/16px "IBM Plex Sans",
+    sans-serif;
+}
+.svg-participant-hit > .svg-text-overlay {
+  justify-content: center;
+}
+.svg-participant-hit > .svg-text-overlay > div {
+  width: 100%;
+}
+.svg-text-overlay .guard-row {
+  padding: 0;
+  min-height: 0;
+}
+.svg-title .title {
+  font-size: 14px;
+}
+:is(
+    .svg-label-overlay,
+    .svg-participant-hit > .svg-text-overlay,
+    .svg-condition,
+    .svg-title[data-drawn="true"]
+  )
+  .editable-span-base:not(.editable-span-editing, .editable-span-hover) {
   color: transparent;
 }
-.svg-label-overlay .editable-span-base.editable-span-hover {
-  background-color: #60a5fa25;
-}
-.svg-label-overlay .editable-span-editing {
-  color: #111;
-  box-shadow: 0 0 0 2px #93c5fd;
+/* The header band of the HTML frame: a press there is outside every field. */
+.svg-view .header {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 34px;
+  pointer-events: auto;
 }

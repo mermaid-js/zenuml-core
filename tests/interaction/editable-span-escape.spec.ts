@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../fixtures";
 
 test.describe("EditableSpan ESC Key Behavior", () => {
   test("ESC reverts changes without saving", async ({ page }) => {

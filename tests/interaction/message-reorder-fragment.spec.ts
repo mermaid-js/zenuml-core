@@ -12,7 +12,7 @@ test.describe("Message Reorder in Fragment", () => {
     });
 
     const messages = page.locator(
-      ".fragment-alt .statement-container .message",
+      "div.fragment-alt .statement-container .message",
     );
     await expect(messages).toHaveCount(2);
 
@@ -54,7 +54,7 @@ test.describe("Message Reorder in Fragment", () => {
     });
 
     const message = page
-      .locator(".fragment-alt .statement-container .message")
+      .locator("div.fragment-alt .statement-container .message")
       .first();
     await message.hover();
 
@@ -81,7 +81,7 @@ test.describe("Message Reorder in Fragment", () => {
       hasText: "outside()",
     });
     const alpha = page
-      .locator(".fragment-alt .statement-container .message")
+      .locator("div.fragment-alt .statement-container .message")
       .filter({ hasText: "alpha()" });
 
     const targetBox = await alpha.boundingBox();
@@ -117,7 +117,7 @@ test.describe("Message Reorder in Fragment", () => {
     });
 
     const alpha = page
-      .locator(".fragment-alt .statement-container .message")
+      .locator("div.fragment-alt .statement-container .message")
       .filter({ hasText: "alpha()" });
     const outside = page.locator(".statement-container .message").filter({
       hasText: "outside()",

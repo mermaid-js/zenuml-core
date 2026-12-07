@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { drawn, expect, test } from "../fixtures";
 
 const lastCode = (page: Page) =>
   page.evaluate(() => (window as any).__lastContentChange ?? "");
@@ -130,6 +131,7 @@ test.describe("participant editor", () => {
 
   test("finds cloud icons by search and applies the key as the type", async ({
     page,
+    view,
   }) => {
     await page.goto("/e2e/fixtures/insert-participant.html");
     const participant = page.locator('.participant[data-participant-id="A"]');
@@ -150,7 +152,7 @@ test.describe("participant editor", () => {
       "@s3glacier A",
     );
     await expect(options).toHaveCount(0);
-    await expect(participant.locator("svg").first()).toBeVisible();
+    await expect(drawn(page, view).icon("A").first()).toBeVisible();
   });
 
   test("renames the identifier everywhere, even with a display label", async ({
@@ -295,12 +297,15 @@ test.describe("participant editor", () => {
 
   test("hovering a swatch previews the box without editing the code", async ({
     page,
+    view,
   }) => {
     await page.goto("/e2e/fixtures/insert-participant.html");
-    const participant = page.locator('.participant[data-participant-id="A"]');
+    const { box, fill, name, ink } = drawn(page, view);
+    const participant = box("A");
     await openPanel(page, "A");
     const before = await participant.evaluate(
-      (el) => getComputedStyle(el).backgroundColor,
+      (el, fill) => getComputedStyle(el).getPropertyValue(fill),
+      fill,
     );
 
     await colorSlot(page).click();
@@ -309,18 +314,18 @@ test.describe("participant editor", () => {
       exact: true,
     });
     await deepBlue.hover();
-    await expect(participant).toHaveCSS("background-color", "rgb(29, 78, 216)");
-    await expect(participant).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(participant).toHaveCSS(fill, "rgb(29, 78, 216)");
+    await expect(name("A")).toHaveCSS(ink, "rgb(255, 255, 255)");
     expect(await lastCode(page)).toBe("");
 
     // Leaving the swatches drops the preview.
     await page.mouse.move(600, 600);
-    await expect(participant).toHaveCSS("background-color", before);
+    await expect(participant).toHaveCSS(fill, before);
     expect(await lastCode(page)).toBe("");
 
     await deepBlue.click();
     await expect.poll(() => lastCode(page)).toBe("A #1d4ed8\nC\nA->C: Ping");
-    await expect(participant).toHaveCSS("background-color", "rgb(29, 78, 216)");
+    await expect(participant).toHaveCSS(fill, "rgb(29, 78, 216)");
   });
 
   test("the pickers' none item removes the type and the colour", async ({

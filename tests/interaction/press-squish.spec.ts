@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { clickMessageArrow } from "./clickMessageArrow";
 
 // ADR 0003, P4 (press squish): a pressed chrome control scales to 0.975 in

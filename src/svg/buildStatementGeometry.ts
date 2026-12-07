@@ -347,12 +347,15 @@ export function buildMessages(
       case "fragment": {
         const isRef = info.fragment!.kind === "ref";
         out.fragments.push(
-          fragmentGeometry(
-            info,
-            top,
-            isRef ? 0 : noteHeight,
-            layout,
-            coordinates,
+          tagSource(
+            fragmentGeometry(
+              info,
+              top,
+              isRef ? 0 : noteHeight,
+              layout,
+              coordinates,
+            ),
+            info.key,
           ),
         );
         // A fragment comment aligns with the fragment's left border; a ref's

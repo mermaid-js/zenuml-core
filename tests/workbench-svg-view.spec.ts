@@ -17,7 +17,8 @@ test("the editable SVG view replaces the DOM view and edits the DSL", async ({
   await page.keyboard.press("Escape");
 
   await expect(dom.locator(".svg-view > svg")).toBeVisible();
-  await expect(dom.locator(".sequence-diagram")).toHaveCount(0);
+  // The SVG view keeps the shell class; the HTML drawing is gone.
+  await expect(dom.locator(".sequence-diagram:not(.svg-view)")).toHaveCount(0);
   await page.screenshot({ path: "test-results/workbench-svg-view.png" });
 
   // Inline label editing writes back to the editor.
@@ -38,10 +39,33 @@ test("the editable SVG view replaces the DOM view and edits the DSL", async ({
     )
     .toContain("Hi Bob");
 
+  // Title and participant names edit in place over the drawing.
+  const code = () =>
+    page.evaluate(() =>
+      (document.querySelector(".CodeMirror") as any).CodeMirror.getValue(),
+    );
+  const title = dom.locator(".title .editable-span-base");
+  await title.click();
+  await expect(title).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("Workbench title");
+  await page.keyboard.press("Enter");
+  await expect.poll(code).toContain("title Workbench title");
+  const name = dom.locator(
+    '.participant[data-participant-id="Bob"] .participant-name',
+  );
+  await name.click();
+  await expect(name).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("Robert");
+  await page.keyboard.press("Enter");
+  await expect.poll(code).toContain("Robert");
+
   // The participant editor opens from the SVG hit target.
+  // Its centre is the name field, as on the HTML view; press a corner.
   await dom
     .locator('.svg-participant-hit[data-participant-id="Alice"]')
-    .click();
+    .click({ position: { x: 3, y: 3 } });
   await expect(page.getByTestId("participant-style-panel")).toBeVisible();
 
   // The choice survives a reload, and switching it off restores the HTML view.

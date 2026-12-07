@@ -239,7 +239,9 @@
         localStorage.setItem(svgViewKey, String(localStorage.getItem(svgViewKey) !== "true"));
         void applySvgView();
       });
-      await applySvgView();
+      // Not awaited: the editor's saved code must load now, not after the
+      // view's module, or it would overwrite an edit made meanwhile.
+      void applySvgView();
 
       const reportSvg = (markup, stats, state) => {
         svgContainer.innerHTML = markup;
