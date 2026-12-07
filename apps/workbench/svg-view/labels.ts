@@ -1,4 +1,6 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
+import { useAtomValue } from "jotai";
+import { firstRootGapClearanceAtom } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
 import type { RenderResult } from "@/svg/renderToSvg";
 import type { RootContextNode } from "@/parser/AntlrTypes";
 import { statementScene } from "@/parser/statementScene";
@@ -13,9 +15,12 @@ function mapLabels(
   scene: SVGGElement,
   root: RootContextNode | null,
   result: RenderResult,
+  clearance: number,
 ) {
   const statements = statementsByKey(root);
-  const infos = new Map(statementInfosOf(root).map((info) => [info.key, info]));
+  const infos = new Map(
+    statementInfosOf(root, clearance).map((info) => [info.key, info]),
+  );
   const measure = measurer(scene.ownerSVGElement!);
   if (!result.geometry) return [];
   return labelTargets(scene, result.geometry).flatMap((pair) => {
@@ -98,8 +103,10 @@ export function useLabels(
   root: RootContextNode | null,
 ) {
   const [labels, setLabels] = useState<Label[]>([]);
+  const clearance = useAtomValue(firstRootGapClearanceAtom);
   useLayoutEffect(() => {
-    if (scene.current) setLabels(mapLabels(scene.current, root, result));
-  }, [scene, result, root]);
+    if (scene.current)
+      setLabels(mapLabels(scene.current, root, result, clearance));
+  }, [scene, result, root, clearance]);
   return labels;
 }

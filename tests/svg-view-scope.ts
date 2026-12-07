@@ -30,18 +30,6 @@ const notPorted: Record<string, string> = {
   "message toolbar keeps its styles and applies bold to the selected message":
     SVG_DRAWING_GAP,
 
-  // interaction-gate.spec.ts: the native layout draws the first message
-  // 12 px closer to the headers than HTML (no first-gap clearance), so its
-  // label covers the middle of the first gap's zone, where this presses.
-  "a right-click on another gap only closes the open gap menu": SVG_DRAWING_GAP,
-  // message-create.spec.ts: measures that same clearance.
-  "fits the first insert handle inside the existing space before the message":
-    SVG_DRAWING_GAP,
-  // message-reorder.spec.ts: the first message's hidden reorder handle sits
-  // in the first gap's zone, which takes the hover that would reveal it.
-  "a handle click and an invalid drop leave the menu closed and content unchanged":
-    SVG_DRAWING_GAP,
-
   "collapse button": COLLAPSE,
   "expand icon": COLLAPSE,
 };

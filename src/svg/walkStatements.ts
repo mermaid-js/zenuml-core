@@ -423,11 +423,16 @@ class Walk {
   }
 }
 
-const layouts = new WeakMap<object, Layout>();
+const layouts = new WeakMap<object, Map<number, Layout>>();
 
-/** The layout of a parse tree, computed once; the result must not be changed. */
+/**
+ * The layout of a parse tree, computed once; the result must not be changed.
+ * `firstGapClearance` is the space the HTML view's editing mode opens above
+ * the first root statement for its insert handle; native output uses 0.
+ */
 export function layoutOf(
   rootContext: RootContextNode | BlockNode | null | undefined,
+  firstGapClearance = 0,
 ): Layout {
   const empty = {
     infos: [],
@@ -436,9 +441,12 @@ export function layoutOf(
     totalHeight: 56,
   };
   if (!rootContext) return empty;
-  let layout = layouts.get(rootContext);
+  let cached = layouts.get(rootContext);
+  if (!cached) layouts.set(rootContext, (cached = new Map()));
+  let layout = cached.get(firstGapClearance);
   if (!layout) {
     const block = "block" in rootContext ? rootContext.block?.() : rootContext;
+    const clearance = block?.stat?.()?.length ? firstGapClearance : 0;
     const messages = AllMessages(rootContext);
     const origin = messages[0]?.from || _STARTER_;
     const walk = new Walk(OrderedParticipants(rootContext).map((p) => p.name));
@@ -450,18 +458,19 @@ export function layoutOf(
       depth: 0,
       kind: null,
     };
-    const totalHeight = walk.block(block, scope, 56);
+    const totalHeight = walk.block(block, scope, 56 + clearance);
     layout = {
       infos: walk.infos,
       coordinates: walk.coordinates,
       creationTops: walk.creationTops,
       totalHeight,
     };
-    layouts.set(rootContext, layout);
+    cached.set(firstGapClearance, layout);
   }
   return layout;
 }
 
 export const statementInfosOf = (
   rootContext: RootContextNode | null | undefined,
-): readonly StatementInfo[] => layoutOf(rootContext).infos;
+  firstGapClearance = 0,
+): readonly StatementInfo[] => layoutOf(rootContext, firstGapClearance).infos;
