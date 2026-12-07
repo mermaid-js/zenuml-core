@@ -48,6 +48,12 @@ export interface RenderOptions {
    * clearance and the collapsed fragments and calls. Off by default.
    */
   layout?: LayoutOptions;
+  /**
+   * @internal The editable SVG view: draw the frame background as its own
+   * `rect.frame-background` under a border ring, so a host can blank it
+   * as it blanks the HTML view's `.bg-skin-frame`. Off by default.
+   */
+  separableFrameBackground?: boolean;
 }
 
 export interface RenderResult {
@@ -169,10 +175,15 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
 
   // Frame: border as two nested rects (matches CSS border-box rendering)
   const r = FRAME_BORDER_RADIUS;
-  const frameSvg = [
-    `<rect class="frame-border-outer" x="0" y="0" width="${viewWidth}" height="${viewHeight}" rx="${r}" fill="#666"/>`,
-    `<rect class="frame-border-inner" x="1" y="1" width="${viewWidth - 2}" height="${viewHeight - 2}" rx="${Math.max(0, r - 1)}" fill="#fff"/>`,
-  ].join("\n");
+  const frameSvg = options?.separableFrameBackground
+    ? [
+        `<rect class="frame-background" x="1" y="1" width="${viewWidth - 2}" height="${viewHeight - 2}" rx="${r - 1}" fill="#fff"/>`,
+        `<path class="frame-border-outer" fill-rule="evenodd" d="${roundedRect(0, 0, viewWidth, viewHeight, r)} ${roundedRect(1, 1, viewWidth - 2, viewHeight - 2, r - 1)}" fill="#666"/>`,
+      ].join("\n")
+    : [
+        `<rect class="frame-border-outer" x="0" y="0" width="${viewWidth}" height="${viewHeight}" rx="${r}" fill="#666"/>`,
+        `<rect class="frame-border-inner" x="1" y="1" width="${viewWidth - 2}" height="${viewHeight - 2}" rx="${Math.max(0, r - 1)}" fill="#fff"/>`,
+      ].join("\n");
   const headerLineY = 1 + DIAGRAM_HEADER_HEIGHT; // Outer frame border + shared header layout.
   const headerLineDrawY = headerLineY - 0.5; // 33.5 — half-pixel for crisp 1px line at pixel row 33, matching HTML header border-bottom
   const headerLineSvg = `<line class="frame-header-line" x1="1" y1="${headerLineDrawY}" x2="${viewWidth - 1}" y2="${headerLineDrawY}"/>`;
@@ -190,7 +201,10 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   const collapse = body.includes('class="collapse-icon')
     ? collapseIconStyles(palette)
     : "";
-  const defs = `<defs>\n  <style>${buildThemeStyles(palette)}${rich}${collapse}</style>\n</defs>`;
+  const separable = options?.separableFrameBackground
+    ? `\n  .frame-background { fill: ${palette.frameBg}; }`
+    : "";
+  const defs = `<defs>\n  <style>${buildThemeStyles(palette)}${rich}${collapse}${separable}</style>\n</defs>`;
   const frame = `${frameSvg}\n${headerLineSvg}\n${titleSvg}`;
   const content = `<g transform="translate(${contentLeftMargin}, ${headerLineY})">\n${body}\n</g>`;
   const backing =
@@ -213,6 +227,12 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
     viewBox,
     surface,
   };
+}
+
+/** A closed rounded-rectangle subpath, as `<rect rx>` draws it. */
+function roundedRect(x: number, y: number, w: number, h: number, r: number) {
+  const arc = (dx: number, dy: number) => `a${r},${r} 0 0 1 ${dx},${dy}`;
+  return `M${x + r},${y}h${w - 2 * r}${arc(r, r)}v${h - 2 * r}${arc(-r, r)}h${-(w - 2 * r)}${arc(-r, -r)}v${-(h - 2 * r)}${arc(r, -r)}z`;
 }
 
 function resolveSvgPalette(options?: RenderOptions): SvgPalette {

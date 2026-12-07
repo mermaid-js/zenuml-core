@@ -95,6 +95,8 @@ export function SvgView({ naked }: { naked: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const scene = useRef<SVGGElement>(null);
   const [iconRevision, setIconRevision] = useState(0);
+  // The code whose icons have loaded: render() resolves only after that.
+  const [iconsFor, setIconsFor] = useState<string | null>(null);
   const [anchors, setAnchors] = useState<Anchors>(noAnchors);
   // The overlays find statements by source key; record them from now on.
   trackSourceKeys(true);
@@ -104,7 +106,9 @@ export function SvgView({ naked }: { naked: boolean }) {
       ? code + "\n@" + preview.type + " PreviewIcon"
       : code;
     void ensureDiagramIconsLoaded(source).then(() => {
-      if (valid) setIconRevision((count) => count + 1);
+      if (!valid) return;
+      setIconRevision((count) => count + 1);
+      setIconsFor(code);
     });
     return () => {
       valid = false;
@@ -118,6 +122,7 @@ export function SvgView({ naked }: { naked: boolean }) {
         palette,
         enableNumbering: true,
         layout,
+        separableFrameBackground: true,
       }),
     // iconRevision redraws once the icons the code names have loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,8 +136,8 @@ export function SvgView({ naked }: { naked: boolean }) {
     return () => setDiagramElement(null);
   }, [setDiagramElement]);
   useLayoutEffect(() => {
-    ready(participants.Array().map((p) => p.name));
-  }, [participants, ready]);
+    if (iconsFor === code) ready(participants.Array().map((p) => p.name));
+  }, [participants, ready, iconsFor, code]);
 
   useLayoutEffect(() => {
     const g = scene.current;
@@ -196,7 +201,7 @@ export function SvgView({ naked }: { naked: boolean }) {
     >
       {/* Static mode keeps them: collapse is live there (ADR 0002), and the
           policy turns every other control off. */}
-      <div className="svg-overlays">
+      <div className="svg-overlays hide-export">
         {!naked && (
           <div className="header">
             {/* Static mode cannot edit the title; its plain text would
