@@ -30,19 +30,29 @@ export const within = (box: Box, parent: Box): Box => ({
   top: box.top - parent.top,
 });
 
+/** A drawn element, or how to find it when it may have been redrawn. */
+export type Drawn = Element | (() => Element | null | undefined);
+
 /**
  * A ref for a field laid over drawn text: while a contenteditable inside it
  * edits, the drawn text hides, so only the text being typed shows.
  */
-export function useHideWhileEditing<T extends HTMLElement>(drawn?: Element) {
+export function useHideWhileEditing<T extends HTMLElement>(drawn?: Drawn) {
   const field = useRef<T>(null);
   useLayoutEffect(() => {
     const root = field.current;
     if (!root || !drawn) return;
-    const sync = () =>
-      root.querySelector('[contenteditable="true"]')
-        ? drawn.setAttribute("visibility", "hidden")
-        : drawn.removeAttribute("visibility");
+    let hidden: Element | null | undefined;
+    const sync = () => {
+      const editing = root.querySelector('[contenteditable="true"]');
+      if (editing && !hidden) {
+        hidden = typeof drawn === "function" ? drawn() : drawn;
+        hidden?.setAttribute("visibility", "hidden");
+      } else if (!editing && hidden) {
+        hidden.removeAttribute("visibility");
+        hidden = undefined;
+      }
+    };
     const observer = new MutationObserver(sync);
     observer.observe(root, {
       subtree: true,
@@ -52,7 +62,7 @@ export function useHideWhileEditing<T extends HTMLElement>(drawn?: Element) {
     sync();
     return () => {
       observer.disconnect();
-      drawn.removeAttribute("visibility");
+      hidden?.removeAttribute("visibility");
     };
   }, [drawn]);
   return field;
@@ -82,8 +92,11 @@ export type ParticipantAnchor = {
   name: string;
   box: Box;
   label?: Box;
-  /** The drawn name, hidden while its field edits. */
-  text?: Element;
+  /**
+   * The drawn name, hidden while its field edits. Found when editing starts:
+   * a style preview redraws the participant's group.
+   */
+  text?: Drawn;
   /** The drawn name's colour, for the field while it shows its own text. */
   color?: string;
 };
@@ -104,7 +117,12 @@ export const participantAnchors = (
         name,
         box: measure(box ?? group),
         label: label ? measure(label) : undefined,
-        text: label ?? undefined,
+        text: label
+          ? () =>
+              scene.querySelector(
+                `g.participant[data-participant="${CSS.escape(name)}"] .participant-label`,
+              )
+          : undefined,
         color: label ? getComputedStyle(label).fill : undefined,
       };
     })

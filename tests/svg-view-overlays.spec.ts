@@ -84,3 +84,29 @@ for (const [name, field, drawn] of [
     await expect(text).toBeVisible();
   });
 }
+
+test("the drawn name still hides after a colour preview", async ({ page }) => {
+  await page.goto("/e2e/fixtures/insert-participant.html");
+  const hit = page.locator('.participant[data-participant-id="A"]');
+  const b = (await hit.boundingBox())!;
+  await hit.click({ position: { x: 3, y: b.height - 3 } });
+  const panel = page.getByTestId("participant-style-panel");
+  await panel.getByRole("button", { name: /^Set color/ }).click();
+  await page
+    .getByRole("dialog", { name: "Participant colour", exact: true })
+    .getByRole("button", { name: "Deep blue", exact: true })
+    .hover();
+  // Leaving the swatch restores the drawn participant it previewed.
+  await page.mouse.move(600, 600);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+
+  const field = hit.locator(".participant-name");
+  const text = page.locator(
+    'svg g.participant[data-participant="A"] .participant-label',
+  );
+  await field.click();
+  await expect(field).toHaveAttribute("contenteditable", "true");
+  await expect(text).toBeHidden();
+});
