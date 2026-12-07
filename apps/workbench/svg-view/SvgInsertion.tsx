@@ -10,7 +10,10 @@ import { useCan } from "@/store/interaction/useCan";
 import { ParticipantInsertControls } from "@/components/DiagramFrame/SeqDiagram/LifeLineLayer/ParticipantInsertControls";
 import { MessageCreateControls } from "@/components/DiagramFrame/SeqDiagram/LifeLineLayer/MessageCreateControls";
 import { GapHandleZone } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/GapHandleZone";
-import { FIRST_GAP_CLEARANCE } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
+import {
+  FIRST_GAP_CLEARANCE,
+  firstRootGapClearanceAtom,
+} from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
 import { centerOf } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/utils";
 import { AllMessages } from "@/parser/MessageCollector";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
@@ -75,8 +78,11 @@ export function SvgGapHandles({
     [root],
   );
   const block = (root as any)?.block?.();
+  const clearance = useAtomValue(firstRootGapClearanceAtom);
   const gaps = useMemo(() => {
-    const infos = new Map(statementInfosOf(root).map((i) => [i.key, i]));
+    const infos = new Map(
+      statementInfosOf(root, clearance).map((i) => [i.key, i]),
+    );
     const tops: number[] = [];
     let bottom = NaN;
     for (const stat of block?.stat?.() ?? []) {
@@ -86,7 +92,7 @@ export function SvgGapHandles({
       bottom = info.top + info.adjust + info.height;
     }
     return tops.length ? [...tops, bottom + 16] : [];
-  }, [root, block]);
+  }, [root, block, clearance]);
   if (!root) return null;
   const left = centerOf(coordinates, from) + 1;
   const place = (top: number) => ({
@@ -110,7 +116,7 @@ export function SvgGapHandles({
   return gaps.map((top, index) => (
     <div
       key={index}
-      className={cn("svg-gap", index === 0 && "svg-gap-first")}
+      className="svg-gap"
       style={place(
         index ? origin.y + top : headersBottom - FIRST_GAP_CLEARANCE,
       )}

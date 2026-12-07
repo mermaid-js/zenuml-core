@@ -16,6 +16,7 @@ import { MessageReorderSession } from "@/components/DiagramFrame/SeqDiagram/Mess
 import type { RootContextNode, StatNode } from "@/parser/AntlrTypes";
 import { statementInfosOf, type StatementInfo } from "@/svg/walkStatements";
 import { cn } from "@/utils";
+import { firstRootGapClearanceAtom } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
 import {
   statementsByKey,
   within,
@@ -31,11 +32,11 @@ import { OccurrenceTarget, type Origin } from "./SvgInsertion";
 type Row = { info: StatementInfo; stat?: StatNode; children: Row[] };
 
 /** The statements as the HTML view nests them: each block inside its parent. */
-const rowsOf = (root: RootContextNode | null): Row[] => {
+const rowsOf = (root: RootContextNode | null, clearance: number): Row[] => {
   const statements = statementsByKey(root);
   const top: Row[] = [];
   const open: Row[] = [];
-  for (const info of statementInfosOf(root)) {
+  for (const info of statementInfosOf(root, clearance)) {
     const row = { info, stat: statements.get(info.key), children: [] };
     while (open.length && open[open.length - 1].info.depth >= info.depth)
       open.pop();
@@ -80,7 +81,8 @@ export function SvgMessageLayer({
   fragments: FragmentAnchor[];
   occurrences: OccurrenceAnchor[];
 }) {
-  const rows = useMemo(() => rowsOf(root), [root]);
+  const clearance = useAtomValue(firstRootGapClearanceAtom);
+  const rows = useMemo(() => rowsOf(root, clearance), [root, clearance]);
   const overlays: Overlays = {
     origin,
     labels: group(labels),

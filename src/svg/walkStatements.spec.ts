@@ -1,6 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import { RootContext } from "@/parser";
-import { statementInfosOf } from "./walkStatements";
+import { layoutOf, statementInfosOf } from "./walkStatements";
 
 function spuriousLoops(dsl: string): number {
   const root = RootContext(dsl) as any;
@@ -95,6 +95,22 @@ B->C: async`;
     const other = statementInfosOf(RootContext("A.m()\nB.n()") as any);
     expect(one.length).toBe(1);
     expect(other.length).toBe(2);
+  });
+
+  it("opens the first-gap clearance above the first root statement only", () => {
+    const root = RootContext("A.m()\nif(x) {\n  B.n()\n}") as any;
+    const plain = layoutOf(root);
+    const open = layoutOf(root, 12);
+    expect(open.infos.map((i) => i.top)).toEqual(
+      plain.infos.map((i) => i.top + 12),
+    );
+    expect(open.totalHeight).toBe(plain.totalHeight + 12);
+    expect(layoutOf(root)).toBe(plain);
+  });
+
+  it("opens no clearance in a document without statements", () => {
+    const root = RootContext("A") as any;
+    expect(layoutOf(root, 12).totalHeight).toBe(layoutOf(root).totalHeight);
   });
 
   it("has no statements for an empty document", () => {

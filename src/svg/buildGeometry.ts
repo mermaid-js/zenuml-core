@@ -36,13 +36,15 @@ export interface BuildGeometryInput {
   enableNumbering?: boolean;
   /** The source is blank: draw only the frame, as the HTML view does. */
   blank?: boolean;
+  /** See `RenderOptions.firstGapClearance`. */
+  firstGapClearance?: number;
 }
 
 export type DiagramGeometry = ReturnType<typeof buildGeometry>;
 
 export function buildGeometry(input: BuildGeometryInput) {
   const { rootContext, coordinates, title, measureText } = input;
-  const layout = layoutOf(rootContext);
+  const layout = layoutOf(rootContext, input.firstGapClearance);
   // The HTML view has no parse tree, so not even a starter, for blank code.
   const empty = input.blank === true;
   const participantModels = empty ? [] : OrderedParticipants(rootContext);

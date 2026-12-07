@@ -25,6 +25,7 @@ import type { SvgTheme } from "@/svg/themes";
 import { renderParticipant } from "@/svg/components/participant";
 import { ensureDiagramIconsLoaded } from "@/svg/icons";
 import { useLabels } from "./labels";
+import { firstRootGapClearanceAtom } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
 import { SvgMessageLayer } from "./SvgRows";
 import {
   fragmentAnchors,
@@ -108,16 +109,19 @@ export function SvgView({ naked }: { naked: boolean }) {
       valid = false;
     };
   }, [code, preview?.type]);
+  // The HTML view's editing mode opens space above the first statement.
+  const firstGapClearance = useAtomValue(firstRootGapClearanceAtom);
   const result = useMemo(
     () =>
       renderToSvg(code, {
         theme: theme as SvgTheme,
         palette,
         enableNumbering: true,
+        firstGapClearance,
       }),
     // iconRevision redraws once the icons the code names have loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [code, theme, palette, iconRevision],
+    [code, theme, palette, iconRevision, firstGapClearance],
   );
   // React rewrites innerHTML whenever this object changes, which would
   // detach every drawn element the overlays measured and hide.

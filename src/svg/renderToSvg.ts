@@ -37,6 +37,11 @@ export interface RenderOptions {
   backingColor?: string;
   /** Show sequence references and their badges; defaults to true. */
   enableNumbering?: boolean;
+  /**
+   * @internal Space above the first root statement, as the HTML view's
+   * editing mode opens for its insert handle. Defaults to 0.
+   */
+  firstGapClearance?: number;
 }
 
 export interface RenderResult {
@@ -101,6 +106,7 @@ export function renderToSvg(
     measureText: WidthProviderOnCanvas,
     enableNumbering: options?.enableNumbering,
     blank: !code.trim(),
+    firstGapClearance: options?.firstGapClearance,
   });
 
   // 5. Render to SVG
