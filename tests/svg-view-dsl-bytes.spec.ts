@@ -79,9 +79,10 @@ for (const view of ["html", "svg"] as const) {
       scenario: string,
       path: string,
       actions: [string, (page: Page, svg: boolean) => Promise<void>, number][],
+      ready = ".participant",
     ) => {
       await page.goto(fixture + path);
-      await expect(page.locator(".participant").first()).toBeVisible();
+      await expect(page.locator(ready).first()).toBeVisible();
       await page.evaluate(() => ((window as any).emitted.length = 0));
       if (view === "svg") {
         await showSvgView(page);
@@ -203,6 +204,75 @@ for (const view of ["html", "svg"] as const) {
     await steps("title", "insert-participant.html", [
       ["add title", textEdit(title, "New title"), 1],
     ]);
+    const box = async (p: Page, selector: string) =>
+      (await p.locator(selector).first().boundingBox())!;
+    const centre = (b: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }) => [b.x + b.width / 2, b.y + b.height / 2] as const;
+    const insertParticipant = (testId: string) => async (p: Page) => {
+      await p.getByTestId(testId).click();
+      await expect(p.getByTestId(testId)).toBeVisible();
+    };
+    /** Drags from `[x, y]` to the middle of participant `to`. */
+    const dragTo = async (
+      p: Page,
+      from: readonly [number, number],
+      to: string,
+    ) => {
+      const target = await box(p, `.participant[data-participant-id="${to}"]`);
+      await p.mouse.move(...from);
+      await p.mouse.down();
+      await p.mouse.move(target.x + target.width / 2, from[1] + 8, {
+        steps: 8,
+      });
+      await expect(p.getByTestId(`message-create-target-${to}`)).toBeVisible();
+      await p.mouse.up();
+      await expect(p.locator(".editable-span-editing")).toHaveCount(1);
+      await p.keyboard.press("Escape");
+    };
+    const gapDrag =
+      (gap: number, from: string, to: string) => async (p: Page) => {
+        const zone = await box(p, `[data-testid="message-gap-hover-${gap}"]`);
+        const source = await box(
+          p,
+          `.participant[data-participant-id="${from}"]`,
+        );
+        await p.mouse.move(
+          source.x + source.width / 2,
+          zone.y + zone.height / 2,
+        );
+        const handle = await box(
+          p,
+          `[data-testid="message-create-handle-${gap}-${from}"]`,
+        );
+        await dragTo(p, centre(handle), to);
+      };
+    const occurrenceDrag = (owner: string, to: string) => async (p: Page) => {
+      const bar = await box(
+        p,
+        `[data-el-type="occurrence"][data-belongs-to="${owner}"]`,
+      );
+      await dragTo(p, centre(bar), to);
+    };
+    await steps("insert participant", "insert-participant.html", [
+      ["between", insertParticipant("participant-insert-button-0"), 1],
+      ["prepend", insertParticipant("participant-prepend-button"), 2],
+      ["append", insertParticipant("participant-append-button"), 3],
+    ]);
+    await steps("create message", "create-message.html", [
+      ["gap 0 A to C", gapDrag(0, "A", "C"), 1],
+      ["occurrence B to C", occurrenceDrag("B", "C"), 2],
+      ["end gap C to A", gapDrag(2, "C", "A"), 3],
+    ]);
+    await steps(
+      "empty",
+      "empty-diagram.html",
+      [["prompt", (p) => p.getByTestId("empty-diagram-prompt").click(), 1]],
+      '[data-testid="empty-diagram-prompt"]',
+    );
     if (recording)
       writeFileSync(recordingFile, JSON.stringify(recorded, null, 2) + "\n");
     await page.close();

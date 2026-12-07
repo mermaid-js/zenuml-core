@@ -185,13 +185,18 @@ export function buildMessages(
       ends: () => [number, number, boolean],
     ) => {
       if (height <= 0) return;
-      out.occurrences.push({
-        x: toX - SIDE,
-        y,
-        width: OCCURRENCE_WIDTH,
-        height,
-        participantName: info.to,
-      });
+      out.occurrences.push(
+        tagSource(
+          {
+            x: toX - SIDE,
+            y,
+            width: OCCURRENCE_WIDTH,
+            height,
+            participantName: info.to,
+          },
+          info.key,
+        ),
+      );
       const label = info.isSelf ? undefined : info.assignment?.assignee;
       if (!label) return;
       const returnY = y + height - 2;

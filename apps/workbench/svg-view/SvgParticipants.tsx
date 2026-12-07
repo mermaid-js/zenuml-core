@@ -17,8 +17,16 @@ import { useHideWhileEditing, within, type ParticipantAnchor } from "./anchors";
  * ring and the name editor, laid out as the HTML view's `.participant`.
  */
 export function SvgParticipants({ anchors }: { anchors: ParticipantAnchor[] }) {
+  // The HTML view nests each participant in its lifeline; selectors such
+  // as `[data-lifeline-id=A] .participant` reach the overlay the same way.
   return anchors.map((anchor) => (
-    <ParticipantOverlay key={anchor.id} {...anchor} />
+    <div
+      key={anchor.id}
+      className="svg-lifeline"
+      data-lifeline-id={anchor.name}
+    >
+      <ParticipantOverlay {...anchor} />
+    </div>
   ));
 }
 

@@ -62,10 +62,13 @@ test("the editable SVG view replaces the DOM view and edits the DSL", async ({
   await expect.poll(code).toContain("Robert");
 
   // The participant editor opens from the SVG hit target.
-  // Its centre is the name field, as on the HTML view; press a corner.
-  await dom
-    .locator('.svg-participant-hit[data-participant-id="Alice"]')
-    .click({ position: { x: 3, y: 3 } });
+  // Its centre is the name field and its top corners sit under the "+"
+  // buttons, as on the HTML view; press the bottom-left corner.
+  const alice = dom.locator(
+    '.svg-participant-hit[data-participant-id="Alice"]',
+  );
+  const box = (await alice.boundingBox())!;
+  await alice.click({ position: { x: 3, y: box.height - 3 } });
   await expect(page.getByTestId("participant-style-panel")).toBeVisible();
 
   // The choice survives a reload, and switching it off restores the HTML view.

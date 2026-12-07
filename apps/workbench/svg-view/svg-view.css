@@ -21,13 +21,21 @@
   z-index: 1;
   pointer-events: none;
 }
+.svg-lifeline {
+  display: contents;
+}
+/* The HTML view's layers: messages, then participants, then the insert
+   controls on top. */
 .svg-view .participant.svg-participant-hit {
   position: absolute;
+  z-index: 2;
   box-sizing: border-box;
   min-width: 0;
   max-width: none;
   padding: 0;
-  border-width: 0;
+  /* The HTML box's 1 px border, transparent: positions inside the box
+     (a press at its corner, the label) count from the same edge. */
+  border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
   pointer-events: auto;
@@ -87,6 +95,8 @@
     sans-serif;
 }
 .svg-participant-hit > .svg-text-overlay {
+  /* Laid out from the border edge, not from inside the border. */
+  margin: -1px 0 0 -1px;
   justify-content: center;
 }
 .svg-participant-hit > .svg-text-overlay > div {
@@ -116,5 +126,24 @@
   top: 0;
   right: 0;
   height: 34px;
+  pointer-events: auto;
+}
+/* Insertion controls: the layers pass the pointer; their buttons take it. */
+.svg-insert-layer {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.svg-create-layer {
+  inset: 0;
+}
+.svg-gap {
+  position: absolute;
+  pointer-events: none;
+}
+.svg-occurrence-hit {
+  position: absolute;
   pointer-events: auto;
 }
