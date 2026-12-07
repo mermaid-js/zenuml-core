@@ -1,13 +1,8 @@
-import { useMemo, type PointerEvent } from "react";
-import { useAtomValue, useSetAtom } from "jotai";
-import {
-  beginMessageDragAtom,
-  coordinatesAtom,
-  diagramElementAtom,
-  enableMessageInsertionAtom,
-} from "@/store/Store";
-import { useCan } from "@/store/interaction/useCan";
+import { useMemo } from "react";
+import { useAtomValue } from "jotai";
+import { coordinatesAtom } from "@/store/Store";
 import { CollapseButton } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Interaction/Occurrence/CollapseButton";
+import { useOccurrenceCreateDrag } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Interaction/Occurrence/useOccurrenceCreateDrag";
 import { ParticipantInsertControls } from "@/components/DiagramFrame/SeqDiagram/LifeLineLayer/ParticipantInsertControls";
 import { MessageCreateControls } from "@/components/DiagramFrame/SeqDiagram/LifeLineLayer/MessageCreateControls";
 import { GapHandleZone } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/GapHandleZone";
@@ -19,7 +14,6 @@ import type { RootContextNode } from "@/parser/AntlrTypes";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { statementInfosOf } from "@/svg/walkStatements";
 import { svgLayoutAtom } from "./layout";
-import { clientToLocal, rectToLocal } from "@/utils/diagramCoords";
 import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { cn } from "@/utils";
 import { within, type Box, type OccurrenceAnchor } from "./anchors";
@@ -144,57 +138,29 @@ export function OccurrenceTarget({
   collapsed: boolean;
   onToggle: () => void;
 }) {
-  const enabled = useAtomValue(enableMessageInsertionAtom);
-  const canCreate = useCan("createMessage");
-  const canHover = useCan("hoverAffordance");
-  const diagramElement = useAtomValue(diagramElementAtom);
-  const beginDrag = useSetAtom(beginMessageDragAtom);
-  const dragEnabled = enabled && canCreate;
-  // Occurrence.tsx: a call collapses unless it holds only a return.
+  // Occurrence.tsx: the same drag from the bar, and a call collapses
+  // unless it holds only a return.
+  const { cap, showDragHint, startCreateDrag } = useOccurrenceCreateDrag({
+    context: message,
+    participant,
+    enableCreateDrag: true,
+  });
   const stats = invocationLayoutOf(message).block?.stat?.() || [];
   const collapsible =
     stats.length > 1 || (stats.length === 1 && !stats[0].ret?.());
-  const showHint = dragEnabled && canHover;
-  const start = (event: PointerEvent<HTMLDivElement>) => {
-    if (!dragEnabled || !diagramElement) return;
-    const target = event.target as Element;
-    if (
-      target.closest("[contenteditable='true'], .occurrence-collapsible-header")
-    )
-      return;
-    event.preventDefault();
-    event.stopPropagation();
-    const { centerX: sourceX } = rectToLocal(
-      diagramElement,
-      event.currentTarget.getBoundingClientRect(),
-    );
-    const { y: sourceY } = clientToLocal(
-      diagramElement,
-      event.clientX,
-      event.clientY,
-    );
-    const { block } = invocationLayoutOf(message);
-    beginDrag({
-      source: participant,
-      sourceX,
-      sourceY,
-      insertIndex:
-        message.Statements?.()?.length ?? block?.stat?.()?.length ?? 0,
-      blockContext: block ?? null,
-      hostContext: message,
-    });
-  };
   return (
     <div
-      className={cn("svg-occurrence-hit", showHint && "cursor-crosshair")}
+      className={cn("svg-occurrence-hit", showDragHint && "cursor-crosshair")}
       style={within(box, parent)}
       data-el-type="occurrence"
       data-belongs-to={participant}
-      data-cap={enabled ? "createMessage" : undefined}
+      data-cap={cap}
       title={
-        showHint ? `Drag to create a message from ${participant}` : undefined
+        showDragHint
+          ? `Drag to create a message from ${participant}`
+          : undefined
       }
-      onPointerDown={start}
+      onPointerDown={startCreateDrag}
     >
       {collapsible && (
         <CollapseButton collapsed={collapsed} onClick={onToggle} />
