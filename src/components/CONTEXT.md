@@ -41,7 +41,7 @@ DiagramFrame                          ← outer container, theme, title, control
 | `rootContextAtom` | `ProgContext` | DiagramFrame, SeqDiagram |
 | `participantsAtom` | `Participants` | SeqDiagram, LifeLineLayer |
 | `coordinatesAtom` | `Coordinates` | SeqDiagram, Block, Message |
-| `verticalCoordinatesAtom` | `VerticalCoordinates \| null` | Block (html mode) |
+| `creationTopsAtom` | `Map<string, number> \| null` | LifeLine |
 | `themeAtom` | `string` | DiagramFrame |
 | `modeAtom` | `RenderMode` | SeqDiagram |
 | `selectedAtom` | `string[]` | Participant |
@@ -68,7 +68,7 @@ Renders three visual layers via `renderMode` prop:
 
 ### `Block`
 
-Maps a statement list from the parse tree and lays the statements out with CSS flow. It does not read `verticalCoordinatesAtom`; the pre-computed vertical coordinates are consumed by `LifeLine` (for a created participant's top) and by the SVG renderer.
+Maps a statement list from the parse tree and lays the statements out with CSS flow. It does not read `creationTopsAtom`; the created participants' tops are consumed by `LifeLine` (for a created participant's top) and by the SVG renderer.
 
 ### `Statement`
 
