@@ -15,7 +15,10 @@ import {
 } from "@/positioning/FragmentHeaderWidth";
 import { TextType } from "@/positioning/Coordinate";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
-import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
+import {
+  measureTextWithFont,
+  WidthProviderOnCanvas,
+} from "@/positioning/WidthProviderFunc";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
 import { contextFrame } from "@/positioning/ContextFrame";
 import type { FragmentGeometry } from "./buildStatementGeometry";
@@ -32,7 +35,6 @@ export interface BuildGeometryInput {
   rootContext: RootContextNode;
   coordinates: Coordinates;
   title?: string;
-  measureText?: (text: string, type: TextType) => number;
   enableNumbering?: boolean;
   /** The source is blank: draw only the frame, as the HTML view does. */
   blank?: boolean;
@@ -43,7 +45,7 @@ export interface BuildGeometryInput {
 export type DiagramGeometry = ReturnType<typeof buildGeometry>;
 
 export function buildGeometry(input: BuildGeometryInput) {
-  const { rootContext, coordinates, title, measureText } = input;
+  const { rootContext, coordinates, title } = input;
   const layout = layoutOf(rootContext, input.layout);
   // The HTML view has no parse tree, so not even a starter, for blank code.
   const empty = input.blank === true;
@@ -57,7 +59,6 @@ export function buildGeometry(input: BuildGeometryInput) {
     participantModels,
     coordinates,
     layout.creationTops,
-    measureText,
   );
   const buildResult = buildMessages(layout, coordinates, participants);
   const {
@@ -122,25 +123,21 @@ export function buildGeometry(input: BuildGeometryInput) {
       frameBorder.left -
       frameBorder.right;
 
-  // Expand width to fit labels that extend beyond
-  if (measureText) {
-    // Title does not expand diagramWidth. The HTML renderer does not expand the
-    // sequence diagram width for the title — TotalWidth() is participant-based only.
-    // The frame may expand via CSS whitespace-nowrap for very long titles, but the
-    // old * 1.15 multiplier grossly over-corrected, causing 28px+ mismatches.
-
-    // Expand for arrow labels extending beyond the diagram edge.
-    for (const arrow of [
-      ...messages,
-      ...returns,
-      ...creations.map((c) => c.message),
-    ]) {
-      const labelWidth = measureText(arrow.label, TextType.MessageContent);
-      diagramWidth = Math.max(
-        diagramWidth,
-        (arrow.fromX + arrow.toX) / 2 + labelWidth / 2 + 10,
-      );
-    }
+  // Expand for arrow labels extending beyond the diagram edge. The title does
+  // not expand it: the HTML view's width is participant-based only.
+  for (const arrow of [
+    ...messages,
+    ...returns,
+    ...creations.map((c) => c.message),
+  ]) {
+    const labelWidth = WidthProviderOnCanvas(
+      arrow.label,
+      TextType.MessageContent,
+    );
+    diagramWidth = Math.max(
+      diagramWidth,
+      (arrow.fromX + arrow.toX) / 2 + labelWidth / 2 + 10,
+    );
   }
 
   // Spatial nesting depth of each fragment (how many other fragments fully

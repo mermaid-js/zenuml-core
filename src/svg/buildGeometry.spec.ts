@@ -11,7 +11,6 @@ function getGeometry(code: string) {
     rootContext,
     coordinates,
     title: undefined,
-    measureText: WidthProviderOnCanvas,
   });
 }
 

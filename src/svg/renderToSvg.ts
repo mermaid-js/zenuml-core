@@ -123,7 +123,6 @@ export function renderToSvg(
     rootContext,
     coordinates,
     title,
-    measureText: WidthProviderOnCanvas,
     enableNumbering: options?.enableNumbering,
     blank: !code.trim(),
     layout: options?.layout,
