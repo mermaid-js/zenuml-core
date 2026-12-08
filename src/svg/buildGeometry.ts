@@ -85,26 +85,8 @@ export function buildGeometry(input: BuildGeometryInput) {
     }
   }
 
-  // Compute diagram height from the positioning engine's totalHeight (primary) or
-  // max rendered content Y (fallback). Returns need more bottom overhead than other elements
-  // because their Y = coord.top + adjust + 16 represents the visual bottom of a 16px element,
-  // and HTML's CSS adds ~60px of space below the last return. Empirically: +47 (= viewHeight
-  // overhead) gives the right frame height matching HTML. Other content uses +13 (= SVG
-  // bottom space = viewHeight_overhead(47) - headerLineY(34)).
-  // Reduced, not spread: a spread argument list overflows on large diagrams.
-  const bottoms = [
-    ...occurrences.map((o) => o.y + o.height),
-    ...messages.map((m) => m.y),
-    ...selfCalls.map((s) => s.y + s.height),
-    ...creations.map((c) => c.message.y + PARTICIPANT_VISUAL_HEIGHT),
-    ...fragments.map((f) => f.y + f.height),
-    ...dividers.map((d) => d.y),
-  ];
-  const diagramHeight = Math.max(
-    totalHeight + 28,
-    13 + bottoms.reduce((max, y) => Math.max(max, y), 0),
-    buildResult.maxReturnBottom,
-  );
+  // The layout's height; a trailing return's arrow can reach lower.
+  const diagramHeight = Math.max(totalHeight + 28, buildResult.maxReturnBottom);
   const lifelineBottom = diagramHeight + PARTICIPANT_VISUAL_HEIGHT - 28;
 
   // Build lifelines AFTER height adjustment so they extend to the correct bottom
