@@ -23,7 +23,6 @@ function returnBottom(code: string) {
     OrderedParticipants(root),
     coordinates,
     layout.creationTops,
-    WidthProviderOnCanvas,
   );
   return buildMessages(layout, coordinates, participants).maxReturnBottom;
 }

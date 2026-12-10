@@ -12,7 +12,6 @@ import {
 import type { groupScene } from "@/parser/groupScene";
 import { GROUP_MARGIN, groupBounds } from "@/positioning/groupBounds";
 import { MARGIN, MIN_PARTICIPANT_WIDTH } from "@/positioning/Constants";
-import { TextType } from "@/positioning/Coordinate";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import {
   PARTICIPANT_TOP_SPACE,
@@ -31,7 +30,6 @@ export function buildParticipants(
   models: IParticipantModel[],
   coordinates: Coordinates,
   creationTops: Map<string, number>,
-  measureText?: (text: string, type: TextType) => number,
 ) {
   return models.map((m) => {
     const centerX = coordinates.getPosition(m.name);
@@ -43,7 +41,7 @@ export function buildParticipants(
     let width: number;
     let measuredTextWidth: number | undefined;
     let measuredStereotypeWidth: number | undefined;
-    if (measureText && m.name !== _STARTER_) {
+    if (m.name !== _STARTER_) {
       const textWidth = measureSvgParticipantLabelWidth(
         participantDisplayName(m),
       );

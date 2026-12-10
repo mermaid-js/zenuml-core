@@ -8,7 +8,7 @@ import WidthProviderOnBrowser, {
 } from "../positioning/WidthProviderFunc";
 import type { WidthFunc } from "../positioning/Coordinate";
 import { Coordinates } from "../positioning/Coordinates";
-import { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
+import { layoutOf } from "@/svg/walkStatements";
 import type { CodeRange } from "../parser/CodeRange";
 import type { DiagramPalette } from "../surface";
 import { createIdentityTracker } from "@/parser/identity/identityKeys";
@@ -112,12 +112,10 @@ export const coordinatesAtom = atom(
   (get) => new Coordinates(get(rootContextAtom), resolveWidthProvider()),
 );
 
-export const verticalCoordinatesAtom = atom((get) => {
+/** Created participants' tops from the shared layout walk. */
+export const creationTopsAtom = atom((get) => {
   const rootContext = get(rootContextAtom);
-  if (!rootContext) {
-    return null;
-  }
-  return new VerticalCoordinates(rootContext);
+  return rootContext ? layoutOf(rootContext).creationTops : null;
 });
 
 /** The theme every instance starts with and falls back to. */

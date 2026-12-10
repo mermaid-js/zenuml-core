@@ -83,26 +83,29 @@ describe("SVG source keys", () => {
     expect(keys(false)).toEqual(keys(true));
   });
 
-  tracked("gives every label in the oracle cases a statement key, outside the geometry", () => {
-    for (const [name, source] of Object.entries(
-      CASES as Record<string, string>,
-    )) {
-      const result = renderToSvg(source);
-      const g = result.geometry!;
-      const sources = statements(source);
-      for (const item of [
-        ...g.messages,
-        ...g.selfCalls,
-        ...g.creations.map((c) => c.message),
-        ...g.returns,
-      ]) {
-        const key = sourceKeyOf(item);
-        expect({ name, key: key && sources.has(key) }).toEqual({
-          name,
-          key: true,
-        });
+  tracked(
+    "gives every label in the oracle cases a statement key, outside the geometry",
+    () => {
+      for (const [name, source] of Object.entries(
+        CASES as Record<string, string>,
+      )) {
+        const result = renderToSvg(source);
+        const g = result.geometry!;
+        const sources = statements(source);
+        for (const item of [
+          ...g.messages,
+          ...g.selfCalls,
+          ...g.creations.map((c) => c.message),
+          ...g.returns,
+        ]) {
+          const key = sourceKeyOf(item);
+          expect({ name, key: key && sources.has(key) }).toEqual({
+            name,
+            key: true,
+          });
+        }
+        expect(JSON.stringify(g)).not.toContain("sourceKey");
       }
-      expect(JSON.stringify(g)).not.toContain("sourceKey");
-    }
-  });
+    },
+  );
 });

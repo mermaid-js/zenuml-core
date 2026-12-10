@@ -2,7 +2,7 @@ import {
   coordinatesAtom,
   lifelineReadyAtom,
   renderRevisionAtom,
-  verticalCoordinatesAtom,
+  creationTopsAtom,
 } from "@/store/Store";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +21,7 @@ export const LifeLine = (props: {
 }) => {
   const elRef = useRef<HTMLDivElement>(null);
   const coordinates = useAtomValue(coordinatesAtom);
-  const verticalCoordinates = useAtomValue(verticalCoordinatesAtom);
+  const creationTops = useAtomValue(creationTopsAtom);
   const firstRootGapClearance = useAtomValue(firstRootGapClearanceAtom);
   const setLifelineReady = useSetAtom(lifelineReadyAtom);
   const revision = useAtomValue(renderRevisionAtom);
@@ -32,8 +32,8 @@ export const LifeLine = (props: {
     centerOf(coordinates, props.entity.name) - (props.groupLeft || 0);
 
   useEffect(() => {
-    if (verticalCoordinates) {
-      const creationTop = verticalCoordinates.getCreationTop(props.entity.name);
+    if (creationTops) {
+      const creationTop = creationTops.get(props.entity.name);
       setTop(
         creationTop != null
           ? Math.max(
@@ -56,7 +56,7 @@ export const LifeLine = (props: {
     }
   }, [
     props.entity.name,
-    verticalCoordinates,
+    creationTops,
     firstRootGapClearance,
     setLifelineReady,
     revision,
