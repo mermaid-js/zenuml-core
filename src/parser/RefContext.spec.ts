@@ -1,6 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import { RootContext } from "@/parser";
-import { labelRangeOfRef } from "@/parser/RefContext";
+import { labelRangeOfRef } from "@/parser/semantics";
 
 function findRef(node: any): any {
   if (!node) return null;

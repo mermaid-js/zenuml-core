@@ -1,5 +1,5 @@
 import { Fixture } from "./fixture/Fixture";
-import { Assignment } from "../../../src/parser/Messages/Assignment";
+import { Assignment } from "../../../src/parser/semantics";
 
 describe("message - complete", () => {
   test("A.m", () => {

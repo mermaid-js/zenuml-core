@@ -1,5 +1,5 @@
 import ToCollector from "@/parser/ToCollector";
-import { AllMessages } from "@/parser/MessageCollector";
+import { AllMessages } from "@/parser/ToCollector";
 import { _STARTER_, blankParticipant } from "@/parser/Participants";
 import type { IParticipantModel } from "@/parser/IParticipantModel";
 import type { RuleContext } from "@/parser/semantics";

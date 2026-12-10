@@ -32,7 +32,7 @@ import sequenceParser from "../../../src/generated-parser/sequenceParser";
 // RootContext export.
 import "../../../src/parser/index";
 import { keepBlocksWithOwners } from "../../../src/parser/BlockOwnership";
-import { HeaderRecoveringLexer } from "../../../src/parser/HeaderRecoveringLexer";
+import { HeaderRecoveringLexer } from "../../../src/parser/headerRecovery";
 
 function antlrRootContext(code: string) {
   const chars = new antlr4.InputStream(code);

@@ -4,7 +4,7 @@ import { centerOf } from "./Block/Statement/utils";
 import { StylePanel } from "./StylePanel";
 import { useAtomValue } from "jotai";
 import { coordinatesAtom, modeAtom, RenderMode, rootContextAtom } from "@/store/Store";
-import { AllMessages } from "@/parser/MessageCollector";
+import { AllMessages } from "@/parser/ToCollector";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import "./MessageLayer.scss";
 

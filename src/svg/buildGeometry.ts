@@ -21,7 +21,6 @@ import {
 } from "@/positioning/WidthProviderFunc";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
 import { contextFrame } from "@/positioning/ContextFrame";
-import type { FragmentGeometry } from "./buildStatementGeometry";
 import type { RootContextNode } from "@/parser/AntlrTypes";
 import { PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
 import {
@@ -125,38 +124,32 @@ export function buildGeometry(input: BuildGeometryInput) {
   // Spatial nesting depth of each fragment (how many other fragments fully
   // contain it). Fragment x already includes its own nesting border (see
   // buildFragmentGeometry); the depth is used only to extend right edges below.
-  const nestDepths = new Map<FragmentGeometry, number>();
-  for (const inner of fragments) {
-    let nestDepth = 0;
-    for (const outer of fragments) {
-      if (outer === inner) continue;
-      if (
-        outer.x <= inner.x &&
-        outer.y <= inner.y &&
-        outer.x + outer.width >= inner.x + inner.width &&
-        outer.y + outer.height >= inner.y + inner.height
-      ) {
-        nestDepth++;
-      }
-    }
-    nestDepths.set(inner, nestDepth);
-  }
+  const nestDepths = fragments.map(
+    (inner) =>
+      fragments.filter(
+        (outer) =>
+          outer !== inner &&
+          outer.x <= inner.x &&
+          outer.y <= inner.y &&
+          outer.x + outer.width >= inner.x + inner.width &&
+          outer.y + outer.height >= inner.y + inner.height,
+      ).length,
+  );
 
   // Extend fragment right edges into the frameBorder area ONLY when the
   // fragment already spans (nearly) the full diagram width. Fragments whose
   // local participants are a subset of all participants should keep their
   // computed width — they don't stretch to the full diagram in HTML either.
   const contentRightEdge = diagramWidth + frameBorder.right;
-  for (const f of fragments) {
-    const nd = nestDepths.get(f) || 0;
-    const targetRight = contentRightEdge - nd * FRAGMENT_PADDING_X;
+  fragments.forEach((f, i) => {
+    const targetRight = contentRightEdge - nestDepths[i] * FRAGMENT_PADDING_X;
     const currentRight = f.x + f.width;
     // Only extend if the fragment is already within 20px of the target
     // (i.e., it spans nearly all participants and just needs the frameBorder extension)
     if (currentRight >= targetRight - 20 && currentRight < targetRight) {
       f.width = targetRight - f.x;
     }
-  }
+  });
 
   // Size titles after spatial nesting is established, then keep their enclosing
   // fragments and the exported viewBox large enough for the complete header.

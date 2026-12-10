@@ -1,6 +1,5 @@
 import type { BlockNode } from "./AntlrTypes";
-import type { ContextOf } from "./semantics";
-import type { Assignment } from "./Messages/Assignment";
+import type { Assignment, ContextOf } from "./semantics";
 
 interface InvocationLayout {
   block?: BlockNode;

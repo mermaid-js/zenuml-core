@@ -103,20 +103,8 @@ export function isContext<K extends ContextName>(
   return Object.prototype.isPrototypeOf.call(P[name].prototype, ctx as object);
 }
 
-/**
- * Install `methods` on `ctxClass.prototype` by plain assignment, in key order:
- * the same as `ctxClass.prototype.X = ...`, so an installed method replaces a
- * generated one of the same name. Write methods with method syntax, never
- * arrow functions, so `this` is the context.
- */
-export function augment<T>(
-  ctxClass: unknown,
-  methods: Partial<T> & ThisType<T>,
-): void {
-  Object.assign((ctxClass as { prototype: object }).prototype, methods);
-}
-
-// Copy a method class onto a generated class: plain assignment, like `augment`.
+// Copy a method class onto a generated class by plain assignment, so an
+// installed method replaces a generated one of the same name.
 function install(
   ctxClass: { prototype: object },
   methods: { prototype: object },
@@ -278,19 +266,13 @@ class StatMethods {
   Origin(this: Context<"StatContext">): string | undefined {
     for (let ctx = this.parentCtx; ctx; ctx = ctx.parentCtx) {
       if (isContext(ctx, "ProgContext")) return ctx.Starter();
-      if (isCaller(ctx)) {
-        const receiver = receiverOf(ctx);
-        if (receiver) return receiver;
-      }
+      const receiver = isCaller(ctx) && ctx.Owner();
+      if (receiver) return receiver;
     }
     return undefined;
   }
 }
 install(P.StatContext, StatMethods);
-
-const receiverOf = (
-  call: Context<"MessageContext"> | Context<"CreationContext">,
-): string | undefined => call.Owner();
 
 // Owner of a message without its own target: the receiver of the call around it.
 function ownerOf(message: {
@@ -301,7 +283,7 @@ function ownerOf(message: {
   if (explicit) return explicit;
   let caller = message.parentCtx;
   while (caller && !isCaller(caller)) caller = caller.parentCtx;
-  return caller ? receiverOf(caller) : undefined;
+  return caller?.Owner();
 }
 
 type DirectMessage =

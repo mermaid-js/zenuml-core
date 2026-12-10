@@ -129,13 +129,14 @@ export function renderToSvg(
   });
 
   // 5. Render to SVG
-  return { ...composeSvg(geometry, safeOptions), geometry };
+  return { ...composeSvg(geometry, safeOptions, surface), geometry };
 }
 
-function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
-  const surface = {
-    backgroundColor: options?.palette?.canvasBg ?? "transparent",
-  };
+function composeSvg(
+  g: DiagramGeometry,
+  options: RenderOptions | undefined,
+  surface: RenderSurface,
+): RenderResult {
   const padding = 10;
   const headerH = FRAME_VIEWPORT_HEADER_ALLOWANCE;
   // Content left offset = 1 (frame border) + 10 (seq-diagram px-2.5 padding) + frameBorderLeft

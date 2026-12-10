@@ -22,7 +22,6 @@ import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import CommentClass from "@/components/Comment/Comment";
 import {
   ASYNC_SELF_MESSAGE_HEIGHT,
-  COMMENT_LINE_HEIGHT,
   CREATION_MESSAGE_HEIGHT,
   FRAGMENT_BORDER_WIDTH,
   MESSAGE_HEIGHT,
@@ -33,7 +32,6 @@ import {
 } from "./walkStatements";
 import type { ParticipantGeometry } from "./buildParticipantGeometry";
 import { commentTextStyle, PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
-import { richCommentLines } from "./components/comment";
 
 type Style = Record<string, string> | undefined;
 
@@ -78,23 +76,18 @@ const reply = (
   ...(type ? { type } : {}),
 });
 
-// Ordinary comments historically have no fragmentComment own key.
-const note = (
-  x: number,
-  y: number,
-  text: string,
-  style: Style,
-  fragmentComment?: boolean,
-) =>
-  fragmentComment === undefined
-    ? { x, y, text, style }
-    : { x, y, text, style, fragmentComment };
-
 export type MessageGeometry = ReturnType<typeof arrow>;
 export type ReturnGeometry = ReturnType<typeof reply>;
-export type CommentGeometry = ReturnType<typeof note>;
 export type FragmentGeometry = ReturnType<typeof fragmentGeometry>;
 export type BuildMessagesResult = ReturnType<typeof buildMessages>;
+
+export interface CommentGeometry {
+  x: number;
+  y: number;
+  text: string;
+  style: Style;
+  fragmentComment?: boolean;
+}
 
 /** SVG text y is the baseline; HTML positions a comment by its visual top. */
 const COMMENT_FONT_ASCENT = 15;
@@ -146,21 +139,25 @@ export function buildMessages(
     const style = comment
       ? commentTextStyle(comment.messageClassNames, comment.messageStyle)
       : undefined;
-    // One COMMENT_LINE_HEIGHT line box per comment line, above the statement.
-    const noteHeight = comment?.text
-      ? (richCommentLines(comment.text)?.length ??
-          (info.comment?.trim().split("\n").length || 0)) * COMMENT_LINE_HEIGHT
-      : 0;
     // The comment sits on the sender lifeline, inside its occurrence bar when
     // there is one; HTML wraps backtick text in <code> with 2px padding.
+    // Ordinary comments historically have no fragmentComment own key.
+    const note = (left: number, y: number, fragmentComment?: true) => ({
+      x: left,
+      y,
+      text: comment!.text,
+      style: commentTextStyle(
+        comment!.commentClassNames,
+        comment!.commentStyle,
+      ),
+      ...(fragmentComment && { fragmentComment }),
+    });
     const commentAt = (participant: string, depth: number) =>
       note(
         (participant ? x(participant) : 10) +
           (depth >= 1 ? SIDE + 1 : 1) +
           (comment!.text.trimStart().startsWith("`") ? 2 : 0),
         top + COMMENT_FONT_ASCENT,
-        comment!.text,
-        commentTextStyle(comment!.commentClassNames, comment!.commentStyle),
       );
     if (
       comment?.text &&
@@ -234,7 +231,7 @@ export function buildMessages(
           : isAsync
             ? ASYNC_SELF_MESSAGE_HEIGHT
             : SELF_MESSAGE_HEIGHT;
-        const messageY = top + noteHeight + height - 0.5;
+        const messageY = top + info.note + height - 0.5;
         if (info.senderOccurrenceDepth >= 1 && !info.isSelf)
           fromX = new Anchor2(fromX, info.senderOccurrenceDepth).facingEdge(
             fromX < toX,
@@ -252,7 +249,7 @@ export function buildMessages(
               fromX,
               info.senderOccurrenceDepth,
             ).rightEdgeOfRightWall(),
-            y: info.top + noteHeight,
+            y: info.top + info.note,
             width: isAsync ? 28 : OCCURRENCE_WIDTH,
             height,
             label: info.label,
@@ -292,7 +289,7 @@ export function buildMessages(
           messageY - 1.5,
           info.height -
             height -
-            noteHeight +
+            info.note +
             2 +
             info.inner +
             (assignee && info.hasBlock ? 4 : 0),
@@ -360,7 +357,7 @@ export function buildMessages(
             fragmentGeometry(
               info,
               top,
-              isRef ? 0 : noteHeight,
+              isRef ? 0 : info.note,
               layout,
               coordinates,
             ),
@@ -374,8 +371,6 @@ export function buildMessages(
             note(
               out.fragments[out.fragments.length - 1].x + 1,
               top + 1 + (isRef ? -18 : 0) + COMMENT_FONT_ASCENT,
-              comment.text,
-              commentTextStyle(comment.commentClassNames, comment.commentStyle),
               true,
             ),
           );
@@ -392,9 +387,9 @@ export function buildMessages(
         // A non-self return's comment takes its own row (#721). With it removed,
         // a zero height (4 for a self return) marks the CSS margin collapse
         // (16.5) from the rest (15.5).
-        const offset = info.isSelf ? 0 : noteHeight;
+        const offset = info.isSelf ? 0 : info.note;
         const collapsed = info.isSelf
-          ? info.height - noteHeight === 4
+          ? info.height - info.note === 4
           : info.height - offset === 0;
         const y = top + (collapsed ? 16.5 : 15.5) + offset;
         out.returns.push(

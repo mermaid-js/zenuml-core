@@ -8,16 +8,18 @@ import {
 import { TextType } from "./Coordinate";
 import type { WidthFunc } from "./Coordinate";
 import { _STARTER_, OrderedParticipants } from "@/parser/OrderedParticipants";
-import { MISSING_CONSTRUCTOR } from "@/parser/Owner";
+import { MISSING_CONSTRUCTOR } from "@/parser/semantics";
 import {
   participantDisplayName,
   participantHasIcon,
   type IParticipantModel,
 } from "@/parser/IParticipantModel";
 import { find_optimal } from "./david/DavidEisenstat";
-import { AllMessages } from "@/parser/MessageCollector";
-import { OwnableMessageType } from "@/parser/OwnableMessage";
-import type { OwnableMessage } from "@/parser/OwnableMessage";
+import {
+  AllMessages,
+  OwnableMessageType,
+  type OwnableMessage,
+} from "@/parser/ToCollector";
 
 export class Coordinates {
   private m: Array<Array<number>> = [];
