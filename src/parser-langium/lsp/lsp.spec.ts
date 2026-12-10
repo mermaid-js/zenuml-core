@@ -261,6 +261,18 @@ describe("ZenUML LSP", () => {
     expect(await participants("|")).toEqual([]);
   });
 
+  // The Langium server at 4cb158a6 offered every `new` target, as it does here.
+  test("completion offers the targets of creations", async () => {
+    expect(await participants("A\nnew C()\n|")).toEqual(["A", "C"]);
+    expect(await participants("a = new B()|")).toEqual(["B"]);
+    expect(await participants("A.m() {\n  new D()\n}|")).toEqual(["A", "D"]);
+    expect(await participants("new F() {\n G.m()\n}|")).toEqual(["F", "G"]);
+    expect(await participants("new I(new J())|")).toEqual(["I", "J"]);
+    expect(await participants("r = A.m(new K())|")).toEqual(["A", "K"]);
+    expect(await participants('new "Big Co"()|')).toEqual(['"Big Co"']);
+    expect(await participants("new |")).toEqual([]);
+  });
+
   test("completion keeps participants around a stray token (#667)", async () => {
     for (const text of [
       "Q.x()\nP.a()\n|\n/\nP.c()\nR.d()",
