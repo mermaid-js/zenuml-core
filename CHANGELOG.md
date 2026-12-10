@@ -1,5 +1,15 @@
 # @zenuml/core
 
+## 4.17.1
+
+### Patch Changes
+
+- [#782](https://github.com/mermaid-js/zenuml-core/pull/782) [`b696dc6`](https://github.com/mermaid-js/zenuml-core/commit/b696dc68d9706ddc947eaff1cec8d13d61389071) Thanks [@MrCoder](https://github.com/MrCoder)! - Simplify the layout code: read created participants' tops straight from the shared layout walk, drop the SVG geometry builder's optional text-measure input, and drop a diagram-height term that did not change the height in any tested document. Rendered output does not change in the tested documents.
+
+- [#784](https://github.com/mermaid-js/zenuml-core/pull/784) [`8bd78d5`](https://github.com/mermaid-js/zenuml-core/commit/8bd78d57f6acda6f776f1e73a71087d423ddfaf7) Thanks [@MrCoder](https://github.com/MrCoder)! - The language server completion list again includes the class names created with `new`, such as `C` in `new C()`, as it did before the server moved to the ANTLR parser.
+
+- [#783](https://github.com/mermaid-js/zenuml-core/pull/783) [`69ae182`](https://github.com/mermaid-js/zenuml-core/commit/69ae182423c99398a58f8fc49b33c5dd45b04737) Thanks [@MrCoder](https://github.com/MrCoder)! - Simplify the SVG renderer: comment Markdown helpers are shared between the HTML and SVG renderers, and the comment height is computed once in the layout walk. Rendered output does not change in the tested documents.
+
 ## 4.17.0
 
 ### Minor Changes
