@@ -1,93 +1,36 @@
 import type { marked } from "marked";
-import { lexComment } from "@/parser/commentMarkdown";
+import {
+  ENDPOINT_PATTERN,
+  lexComment,
+  unescapeHtml,
+} from "@/parser/commentMarkdown";
 import type { CommentGeometry } from "../buildStatementGeometry";
 import { esc, styleToAttr } from "./svgUtils";
 import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 
 /**
- * Convert markdown text to SVG-safe content using the same parser (marked)
- * that the HTML renderer uses. This ensures code spans like `text` have
- * their backticks stripped, bold/italic get SVG-equivalent tspan styling,
- * and the rendered text content matches what HTML shows.
+ * The SVG lines of a plain comment: paragraphs, emphasis and breaks, lexed
+ * by the same marked setup as the HTML view. Anything else is rich.
  */
-function markdownToSvgLines(text: string): string[] {
-  const tokens = lexComment(text);
-  return collectLines(tokens);
-}
-
-function collectLines(tokens: marked.TokensList | marked.Token[]): string[] {
+function plainLines(tokens: marked.Token[]): string[] {
   const lines: string[][] = [[]];
-
-  const pushFragment = (fragment: string) => {
-    if (fragment) {
-      lines[lines.length - 1].push(fragment);
-    }
-  };
-
-  const pushLineBreak = () => {
-    lines.push([]);
-  };
-
-  const walkTokens = (tokenList: marked.TokensList | marked.Token[]) => {
-    tokenList.forEach((token, index) => {
-      walkToken(token);
-
-      if (
-        index < tokenList.length - 1 &&
-        (token.type === "paragraph" || token.type === "code")
-      ) {
-        pushLineBreak();
-      }
+  const push = (fragment: string) =>
+    fragment && lines[lines.length - 1].push(fragment);
+  const walk = (list: marked.Token[]) =>
+    list.forEach((token, index) => {
+      if (token.type === "br") lines.push([]);
+      else if (token.type === "strong" || token.type === "em") {
+        const inner = plainLines(token.tokens ?? []).join("");
+        push(
+          token.type === "strong"
+            ? `<tspan font-weight="bold">${inner}</tspan>`
+            : `<tspan font-style="italic">${inner}</tspan>`,
+        );
+      } else if ("tokens" in token && token.tokens) walk(token.tokens);
+      else if (token.type === "text") push(esc(token.raw));
+      if (token.type === "paragraph" && index < list.length - 1) lines.push([]);
     });
-  };
-
-  const walkToken = (token: marked.Token): void => {
-    switch (token.type) {
-      case "paragraph":
-        walkTokens(token.tokens || []);
-        return;
-      case "code": {
-        const codeLines = token.text.split("\n");
-        codeLines.forEach((line, index) => {
-          if (index > 0) {
-            pushLineBreak();
-          }
-          pushFragment(`<tspan font-family="monospace">${esc(line)}</tspan>`);
-        });
-        return;
-      }
-      case "codespan":
-        pushFragment(esc(token.text));
-        return;
-      case "strong":
-        pushFragment(
-          `<tspan font-weight="bold">${collectLines(token.tokens || []).join("")}</tspan>`,
-        );
-        return;
-      case "em":
-        pushFragment(
-          `<tspan font-style="italic">${collectLines(token.tokens || []).join("")}</tspan>`,
-        );
-        return;
-      case "text":
-        if ("tokens" in token && token.tokens) {
-          walkTokens(token.tokens);
-          return;
-        }
-        pushFragment(esc(token.raw));
-        return;
-      case "br":
-        pushLineBreak();
-        return;
-      case "space":
-        return;
-      default:
-        pushFragment(esc(token.raw || ""));
-    }
-  };
-
-  walkTokens(tokens);
-
+  walk(tokens);
   return lines.map((line) => line.join(""));
 }
 
@@ -95,7 +38,7 @@ export function renderComment(c: CommentGeometry): string {
   const styleAttr = c.style ? ` style="${styleToAttr(c.style)}"` : "";
   const rich = richCommentLines(c.text);
   if (rich) return renderRichComment(c, rich, styleAttr);
-  const lines = markdownToSvgLines(c.text);
+  const lines = plainLines(lexComment(c.text));
   const tspans = lines
     .map((line, index) =>
       index === 0
@@ -129,19 +72,6 @@ interface Line {
 }
 
 const PLAIN = new Set(["paragraph", "text", "strong", "em", "br", "space"]);
-// Unanchored, like markdownToReact's ENDPOINT_PATTERN.
-const ENDPOINT =
-  /(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH)\s+(.+)/i;
-const ENTITIES: Record<string, string> = {
-  "&amp;": "&",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-  "&#39;": "'",
-};
-const unescape = (text: string) =>
-  text.replace(/&(amp|lt|gt|quot|#39);/g, (m) => ENTITIES[m]);
-
 const isPlain = (tokens: marked.Token[]): boolean =>
   tokens.every(
     (token) =>
@@ -205,7 +135,7 @@ function blocks(tokens: marked.Token[], indent: number, out: Line[]) {
       default: {
         const rows: Run[][] = [[]];
         if ("tokens" in token && token.tokens) inline(token.tokens, {}, rows);
-        else rows[0].push({ text: unescape(token.raw ?? "") });
+        else rows[0].push({ text: unescapeHtml(token.raw ?? "") });
         inlineRows(rows);
       }
     }
@@ -239,8 +169,8 @@ function inline(
         );
         break;
       case "codespan": {
-        const code = unescape(token.text);
-        const found = ENDPOINT.exec(code);
+        const code = unescapeHtml(token.text);
+        const found = ENDPOINT_PATTERN.exec(code);
         if (!found) {
           add({ text: code, open: true, close: true });
           break;
@@ -256,14 +186,14 @@ function inline(
       case "text":
         if ("tokens" in token && token.tokens?.length)
           inline(token.tokens, style, rows);
-        else add({ text: unescape(token.text) });
+        else add({ text: unescapeHtml(token.text) });
         break;
       case "escape":
       case "html":
-        add({ text: unescape(token.text) });
+        add({ text: unescapeHtml(token.text) });
         break;
       default:
-        add({ text: unescape(token.raw ?? "") });
+        add({ text: unescapeHtml(token.raw ?? "") });
     }
   }
 }
