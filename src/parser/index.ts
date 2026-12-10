@@ -4,12 +4,13 @@ import antlr4 from "antlr4";
 import "./semantics";
 import { default as sequenceParser } from "../generated-parser/sequenceParser";
 import {
+  byPosition,
   readDotColonAsArrow,
   readInAsName,
   repairIncompleteCalls,
   repairLooseTokens,
 } from "./tokenRepairs";
-import { HeaderRecoveringLexer } from "./HeaderRecoveringLexer";
+import { HeaderRecoveringLexer } from "./headerRecovery";
 import ToCollector from "./ToCollector";
 import type { Context } from "./semantics";
 import { pruneDanglingStatements } from "./pruneDanglingStatements";
@@ -34,11 +35,7 @@ const errorDetails: ErrorDetail[] = [];
 // validate()/parse() below run repeatedly or concurrently (e.g. server-side)
 // without the clear-before/clear-after dance the legacy globals require.
 class CollectingErrorListener extends antlr4.error.ErrorListener {
-  errorDetails: ErrorDetail[];
-  constructor() {
-    super();
-    this.errorDetails = [];
-  }
+  errorDetails: ErrorDetail[] = [];
   syntaxError(
     _recognizer: unknown,
     _offendingSymbol: unknown,
@@ -112,10 +109,6 @@ class StrayTokenListener extends CollectingErrorListener {
       });
     }
   }
-}
-
-function byPosition(a: ErrorDetail, b: ErrorDetail) {
-  return a.line - b.line || a.column - b.column;
 }
 
 // SLL prediction is an order of magnitude faster than full LL and, when it
@@ -212,11 +205,14 @@ function parseSkippingStrayTokens(tokens: Ctx) {
   }
 }
 
-function createSilentTokens(code: string) {
-  const chars = new antlr4.InputStream(code);
-  const lexer = new HeaderRecoveringLexer(chars);
-  lexer.removeErrorListeners();
-  return new antlr4.CommonTokenStream(lexer);
+// The lexer prints its errors only for `RootContext`, which reports to the console.
+function tokenize(code: string, printLexerErrors = false) {
+  const lexer = new HeaderRecoveringLexer(new antlr4.InputStream(code));
+  const lexerListener = new CollectingErrorListener();
+  if (!printLexerErrors) lexer.removeErrorListeners();
+  lexer.addErrorListener(lexerListener);
+  const tokens = new antlr4.CommonTokenStream(lexer);
+  return { tokens, lexerErrors: lexerListener.errorDetails };
 }
 
 // Memoize error-free parse results so the same code is parsed once even when
@@ -233,7 +229,7 @@ function rootContext(code: string): Root {
   // Two-stage parsing: invalid input falls through from SLL to the full LL parse
   // below, which does the error recovery and error reporting.
   // A document that needs a repair is incomplete, even when its tokens parse.
-  const silentTokens = createSilentTokens(code);
+  const silentTokens = tokenize(code).tokens;
   const sllTree =
     repairIncompleteCalls(silentTokens).length === 0
       ? parseWithSll(silentTokens)
@@ -246,19 +242,12 @@ function rootContext(code: string): Root {
     return sllTree;
   }
 
-  const chars = new antlr4.InputStream(code);
-  const lexer = new HeaderRecoveringLexer(chars);
-  const lexerListener = new CollectingErrorListener();
-  lexer.addErrorListener(lexerListener);
-  const { tree, errors } = parseSkippingStrayTokens(
-    new antlr4.CommonTokenStream(lexer),
-  );
+  const { tokens, lexerErrors } = tokenize(code, true);
+  const { tree, errors } = parseSkippingStrayTokens(tokens);
   for (const { line, column, msg } of errors) {
     console.error(`line ${line}:${column} ${msg}`);
   }
-  errorDetails.push(
-    ...[...lexerListener.errorDetails, ...errors].sort(byPosition),
-  );
+  errorDetails.push(...[...lexerErrors, ...errors].sort(byPosition));
   return tree;
 }
 
@@ -270,15 +259,9 @@ function rootContext(code: string): Root {
  * @param code ZenUML DSL source
  */
 export function parse(code: string): ParseResult & { rootContext: Root } {
-  const lexerListener = new CollectingErrorListener();
-  const chars = new antlr4.InputStream(code);
-  const lexer = new HeaderRecoveringLexer(chars);
-  lexer.removeErrorListeners();
-  lexer.addErrorListener(lexerListener);
-  const { tree, errors } = parseSkippingStrayTokens(
-    new antlr4.CommonTokenStream(lexer),
-  );
-  const allErrors = [...lexerListener.errorDetails, ...errors].sort(byPosition);
+  const { tokens, lexerErrors } = tokenize(code);
+  const { tree, errors } = parseSkippingStrayTokens(tokens);
+  const allErrors = [...lexerErrors, ...errors].sort(byPosition);
   return {
     rootContext: tree,
     pass: allErrors.length === 0,
@@ -300,20 +283,16 @@ export const ProgContext = sequenceParser.ProgContext;
 export const RootContext = rootContext;
 export const GroupContext = sequenceParser.GroupContext;
 export const ParticipantContext = sequenceParser.ParticipantContext;
-export const Participants = function (ctx: unknown) {
-  const toCollector = ToCollector;
-  return toCollector.getParticipants(ctx);
-};
+export function Participants(ctx: unknown) {
+  return ToCollector.getParticipants(ctx);
+}
 
 export default {
-  RootContext: rootContext,
-  ProgContext: sequenceParser.ProgContext,
-  GroupContext: sequenceParser.GroupContext,
-  ParticipantContext: sequenceParser.ParticipantContext,
-  Participants: function (ctx: unknown) {
-    const toCollector = ToCollector;
-    return toCollector.getParticipants(ctx);
-  },
+  RootContext,
+  ProgContext,
+  GroupContext,
+  ParticipantContext,
+  Participants,
   parse,
   validate,
   ErrorDetails: errorDetails,

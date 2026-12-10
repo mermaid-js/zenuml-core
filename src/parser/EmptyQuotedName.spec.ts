@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { RootContext } from "./index";
 import ToCollector from "./ToCollector";
 import { renderToSvg } from "../svg/renderToSvg";
-import { AllMessages } from "./MessageCollector";
+import { AllMessages } from "./ToCollector";
 
 // Issue #674: an empty quoted name used as an arrow endpoint, call target or
 // starter made `Participants.Add` throw, which replaced the whole diagram with

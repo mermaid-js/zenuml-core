@@ -22,7 +22,7 @@ export interface RepairError {
   msg: string;
 }
 
-const byPosition = (a: RepairError, b: RepairError) =>
+export const byPosition = (a: RepairError, b: RepairError) =>
   a.line - b.line || a.column - b.column;
 
 type DropRule = [

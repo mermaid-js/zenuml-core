@@ -19,7 +19,7 @@ interface ParticipantFields {
   emoji?: string;
 }
 
-// The first value given for a field wins. `ToValue` lists them in this order.
+// The first value given for a field wins, in this order; `ToValue` lists them so.
 const FIELDS = [
   "stereotype",
   "width",
@@ -78,17 +78,8 @@ export class Participant {
   }
 
   public mergeOptions(options: ParticipantOptions) {
-    this.stereotype ||= options.stereotype;
-    this.width ||= options.width;
-    this.groupId ||= options.groupId;
-    this.explicit ||= options.explicit;
-    this.isStarter ||= options.isStarter;
-    this.label ||= options.label;
-    this.type ||= options.type;
-    this.color ||= options.color;
-    this.comment ||= options.comment;
-    this.assignee ||= options.assignee;
-    this.emoji ||= options.emoji;
+    const fields = this as Record<string, unknown>;
+    for (const field of FIELDS) fields[field] ||= options[field];
   }
 
   public AddPosition(position: Position) {

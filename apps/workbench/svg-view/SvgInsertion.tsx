@@ -8,7 +8,7 @@ import { MessageCreateControls } from "@/components/DiagramFrame/SeqDiagram/Life
 import { GapHandleZone } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/GapHandleZone";
 import { FIRST_GAP_CLEARANCE } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
 import { centerOf } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/utils";
-import { AllMessages } from "@/parser/MessageCollector";
+import { AllMessages } from "@/parser/ToCollector";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import type { RootContextNode } from "@/parser/AntlrTypes";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
