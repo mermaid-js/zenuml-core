@@ -61,6 +61,8 @@ export interface StatementInfo {
   fragment?: FragmentView;
   /** Inline comment text (e.g. // String line) */
   comment?: string;
+  /** Height of the comment's rows above the statement. */
+  note: number;
   statNode?: StatNode;
   /** Active occurrences on the sender (0 = none) */
   senderOccurrenceDepth: number;
@@ -93,33 +95,22 @@ export interface Layout {
   totalHeight: number;
 }
 
-interface Debt {
-  owner?: StatementInfo;
-  total: number;
-  direct: number;
-  shift: number;
+/** Return gaps the CSS flow adds, owed by one block. */
+class Debt {
+  total = 0;
+  direct = 0;
+  shift = 0;
+  constructor(readonly owner?: StatementInfo) {}
 }
 
-const debt = (owner?: StatementInfo): Debt => ({
-  owner,
-  total: 0,
-  direct: 0,
-  shift: 0,
-});
-
-/** One line per source line. */
-const sourceCommentHeight = (node: any) => {
-  const text: string | undefined = node?.getComment?.();
-  if (!text?.trim() || !lexComment(new Comment(text).text ?? "").length)
-    return 0;
-  return text.trim().split("\n").length * COMMENT_LINE_HEIGHT;
-};
-
-/** One line per rendered line; a rich Markdown comment can differ from its source. */
+/** One line per source line, or per rendered line of a rich Markdown comment. */
 export const commentHeight = (node: any) => {
-  const source = sourceCommentHeight(node);
-  const rich = source && richCommentLines(new Comment(node.getComment()).text);
-  return rich ? rich.length * COMMENT_LINE_HEIGHT : source;
+  const text: string | undefined = node?.getComment?.();
+  const body = text?.trim() ? (new Comment(text).text ?? "") : "";
+  if (!lexComment(body).length) return 0;
+  const lines =
+    richCommentLines(body)?.length ?? text!.trim().split("\n").length;
+  return lines * COMMENT_LINE_HEIGHT;
 };
 
 // The final return in a block nested in an occurrence has a collapsing CSS margin.
@@ -153,7 +144,7 @@ class Walk {
   readonly infos: StatementInfo[] = [];
   readonly coordinates = new Map<string, { top: number; height: number }>();
   readonly creationTops = new Map<string, number>();
-  private readonly debts = [debt()];
+  private readonly debts = [new Debt()];
   /** Highest numbered non-empty statement of the last block laid out. */
   private last = 0;
   constructor(
@@ -217,7 +208,7 @@ class Walk {
     // The HTML renderer also omits these unrecognized statements (#367).
     if (scene.kind === "empty") return 0;
     const debts = this.debts;
-    while (debts.length <= depth) debts.push(debt());
+    while (debts.length <= depth) debts.push(new Debt());
     const info = {
       key,
       number,
@@ -229,6 +220,7 @@ class Walk {
       top,
       adjust: debts.reduce((sum, d) => sum + d.total + d.shift, 0),
       inner: 0,
+      note: 0,
       children: 0,
       label: "",
       from: "",
@@ -239,7 +231,7 @@ class Walk {
     if (scene.kind === "fragment")
       return (info.height = this.fragment(info, stat, scene.fragment, scope));
     const { kind, context } = scene;
-    const note = commentHeight(context);
+    const note = (info.note = commentHeight(context));
     const from = (info.from =
       kind === "divider"
         ? ""
@@ -301,7 +293,7 @@ class Walk {
               ? SELF_MESSAGE_HEIGHT
               : MESSAGE_HEIGHT);
         if (block) {
-          const blockDebt = debt(info);
+          const blockDebt = new Debt(info);
           debts.push(blockDebt);
           const inner = {
             origin: info.to || origin,
@@ -390,7 +382,7 @@ class Walk {
       statNode: stat,
       senderOccurrenceDepth: scope.active.get(origin) || 0,
     });
-    const note = commentHeight(context);
+    const note = (info.note = commentHeight(context));
     // The HTML view draws a ref's comment absolutely, above the box.
     if (kind === "ref") return REF_HEIGHT;
     const multi = kind === "alt" || kind === "tcf";
@@ -479,8 +471,7 @@ export function layoutOf(
   if (!layout) {
     const block = "block" in rootContext ? rootContext.block?.() : rootContext;
     const clearance = block?.stat?.()?.length ? firstGapClearance : 0;
-    const messages = AllMessages(rootContext);
-    const origin = messages[0]?.from || _STARTER_;
+    const origin = AllMessages(rootContext)[0]?.from || _STARTER_;
     const walk = new Walk(
       OrderedParticipants(rootContext).map((p) => p.name),
       collapsed,

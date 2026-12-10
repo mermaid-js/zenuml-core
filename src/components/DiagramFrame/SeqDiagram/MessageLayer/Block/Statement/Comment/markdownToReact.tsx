@@ -1,6 +1,10 @@
 import { Fragment, type ReactNode } from "react";
 import type { marked } from "marked";
-import { lexComment } from "@/parser/commentMarkdown";
+import {
+  ENDPOINT_PATTERN,
+  lexComment,
+  unescapeHtml,
+} from "@/parser/commentMarkdown";
 
 // Import ONLY the core (no languages) - reduces from 2.6 MB to ~30 KB!
 import highlightjs from "highlight.js/lib/core";
@@ -16,23 +20,7 @@ highlightjs.registerLanguage("javascript", javascript);
 highlightjs.registerLanguage("bash", bash);
 highlightjs.registerLanguage("yaml", yaml);
 
-const ENDPOINT_PATTERN =
-  /(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH)\s+(.+)/i;
-
 const SAFE_HREF = /^(https?:|mailto:)/i;
-
-const ENTITIES: Record<string, string> = {
-  "&amp;": "&",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-  "&#39;": "'",
-};
-
-// marked v4 HTML-escapes inline token text; React escapes again, so undo it.
-export function unescapeHtml(text: string): string {
-  return text.replace(/&(amp|lt|gt|quot|#39);/g, (m) => ENTITIES[m]);
-}
 
 /**
  * Turn highlight.js output into React elements. highlight.js escapes all
