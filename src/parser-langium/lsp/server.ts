@@ -77,6 +77,8 @@ function analyse(doc: TextDocument) {
     return { start: positionAt(from), end: positionAt(end) };
   };
   const named: { ctx: Ctx; name: Ctx; symbol: DocumentSymbol }[] = [];
+  // Creation targets are completion names, not symbols.
+  const constructs: string[] = [];
   const folds: Range[] = [];
   const symbolsOf = (ctx: Ctx): DocumentSymbol[] => {
     const whole = ctx.start && range(ctx);
@@ -94,6 +96,7 @@ function analyse(doc: TextDocument) {
       (child: Ctx) => (child.symbol ? [] : symbolsOf(child)),
     );
     if (!whole) return children;
+    if (ctx instanceof P.ConstructContext) constructs.push(ctx.getText());
     const name = NAMED.get(ctx.constructor)?.(ctx);
     if (!name) return children;
     const symbol: DocumentSymbol = {
@@ -142,7 +145,7 @@ function analyse(doc: TextDocument) {
     }
     declared.add(name.getText());
   }
-  return { symbols, named, folds, diagnostics };
+  return { symbols, named, constructs, folds, diagnostics };
 }
 
 const PARTICIPANT_RULES = new Set([
@@ -152,10 +155,14 @@ const PARTICIPANT_RULES = new Set([
   P.ToContext,
 ]);
 
-function participantNames(named: ReturnType<typeof analyse>["named"]) {
+function participantNames({
+  named,
+  constructs,
+}: ReturnType<typeof analyse>) {
   const names = named
     .filter(({ ctx }) => PARTICIPANT_RULES.has(ctx.constructor))
-    .map(({ symbol }) => symbol.name);
+    .map(({ symbol }) => symbol.name)
+    .concat(constructs);
   return [...new Set(names)].sort();
 }
 
@@ -379,7 +386,7 @@ export function startServer(connection: Connection, files?: WorkspaceFiles) {
     });
   });
   connection.onCompletion(({ textDocument }) => ({
-    items: participantNames(documentAnalysis(textDocument.uri).named).map(
+    items: participantNames(documentAnalysis(textDocument.uri)).map(
       (name) => ({
         label: name,
         kind: 6,
