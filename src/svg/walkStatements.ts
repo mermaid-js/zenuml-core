@@ -7,15 +7,14 @@ import { statementScene } from "@/parser/statementScene";
  */
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { invocationLayoutOf } from "@/parser/InvocationLayout";
-import type { Assignment } from "@/parser/Messages/Assignment";
 import { _STARTER_, OrderedParticipants } from "@/parser/OrderedParticipants";
-import { AllMessages } from "@/parser/MessageCollector";
+import { AllMessages } from "@/parser/ToCollector";
 import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import { type FragmentView } from "@/parser/fragmentOf";
 import { lexComment } from "@/parser/commentMarkdown";
 import Comment from "@/components/Comment/Comment";
 import { richCommentLines } from "./components/comment";
-import { isContext } from "@/parser/semantics";
+import { isContext, type Assignment } from "@/parser/semantics";
 import type {
   BlockNode,
   RootContextNode,

@@ -11,15 +11,16 @@
 //
 // The plan also applies the line rules of `return` (ADR 0007), which do change
 // complete DSL on purpose: `return B->A: msg` is read as `@return B->A: msg`, and
-// a `return` with nothing after it on its line ends there. Both engines apply the same plan, in
-// HeaderRecoveringLexer (ANTLR) and ZenLexer (Langium). This file imports
-// neither, so the browser bundle of one engine does not pull in the other.
+// a `return` with nothing after it on its line ends there. `HeaderRecoveringLexer`
+// below applies the plan to the ANTLR token list; the parser and its grammar
+// stay as they are.
 
+import { default as sequenceLexer } from "../generated-parser/sequenceLexer";
 import { TokenEdits } from "./tokenEdits";
 
 /** A token the parser sees. Comments and whitespace are not part of the list. */
 export interface HeaderToken {
-  /** Token name, the same in both engines. The list ends with kind `EOF`. */
+  /** Token name. The list ends with kind `EOF`. */
   kind: string;
   line: number;
 }
@@ -261,3 +262,97 @@ function planReturnLines(
     if (next.line !== line) plan.insertAfter(index, "SCOL");
   });
 }
+
+// ANTLR tokens and the generated lexer have no useful TypeScript types here;
+// src/parser/index.ts treats them the same way.
+type Token = any;
+
+// Extended below with its protected lexer fields, which the JS types omit.
+const lexerClass = sequenceLexer as any;
+const EOF = -1;
+
+class RecoveringLexer extends lexerClass {
+  /** True when recovery reported a syntax error, so the tree is not error-free. */
+  reportedHeaderError = false;
+  private recovered: Token[] | null = null;
+  private nextIndex = 0;
+
+  nextToken(): Token {
+    if (!this.recovered) this.recovered = this.lexAndRecover();
+    const last = this.recovered.length - 1;
+    return this.recovered[Math.min(this.nextIndex++, last)];
+  }
+
+  private lexAndRecover(): Token[] {
+    const tokens: Token[] = [];
+    let token: Token;
+    do {
+      token = super.nextToken();
+      tokens.push(token);
+    } while (token.type !== EOF);
+
+    // Position in `tokens` (all channels) of each token the parser sees.
+    const positions: number[] = [];
+    tokens.forEach((t, position) => {
+      if (t.channel === 0) positions.push(position);
+    });
+    const visible = positions.map((position) => tokens[position]);
+    const plan = planHeaderRecovery(
+      visible.map((t) => ({
+        kind: t.type === EOF ? "EOF" : lexerClass.symbolicNames[t.type],
+        line: t.line,
+      })),
+    );
+
+    for (const { at, expected } of plan.errors) {
+      this.reportedHeaderError = true;
+      const offending = visible[at];
+      this.getErrorListenerDispatch().syntaxError(
+        this,
+        null,
+        offending.line,
+        offending.column,
+        `missing ${expected} at '${offending.text}'`,
+        null,
+      );
+    }
+    return plan.apply(
+      tokens,
+      (index) => positions[index],
+      (token, kind) => this.emptyTokenAfter(kind, token),
+      (token, kind, last) => this.rewrite(token, kind, last),
+    );
+  }
+
+  // Retype without changing source spelling; a merge reads the whole range.
+  private rewrite(token: Token, kind?: string, last?: Token): Token {
+    return this._factory.create(
+      token.source,
+      last ? lexerClass.ID : lexerClass[kind!],
+      last ? this._input.getText(token.start, last.stop) : token.text,
+      token.channel,
+      token.start,
+      last ? last.stop : token.stop,
+      token.line,
+      token.column,
+    );
+  }
+
+  // No width: it starts right after the token it follows, so source ranges and
+  // text stay those of the real tokens.
+  private emptyTokenAfter(kind: string, before: Token): Token {
+    return this._factory.create(
+      before.source,
+      lexerClass[kind],
+      "",
+      0,
+      before.stop + 1,
+      before.stop,
+      before.line,
+      before.column + (before.stop - before.start) + 1,
+    );
+  }
+}
+
+export const HeaderRecoveringLexer =
+  RecoveringLexer as unknown as typeof sequenceLexer;

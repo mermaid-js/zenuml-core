@@ -1,1 +1,0 @@
-export { labelRangeOfRef } from "./semantics";

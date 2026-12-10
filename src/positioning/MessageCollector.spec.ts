@@ -1,6 +1,5 @@
-import { AllMessages } from "@/parser/MessageCollector";
 import { RootContext } from "@/parser";
-import { OwnableMessageType } from "@/parser/OwnableMessage";
+import { AllMessages, OwnableMessageType } from "@/parser/ToCollector";
 
 describe("MessageCollector", () => {
   const collectMessages = (code: string) => {

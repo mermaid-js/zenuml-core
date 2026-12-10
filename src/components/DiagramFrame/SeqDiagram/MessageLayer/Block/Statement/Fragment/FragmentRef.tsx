@@ -4,7 +4,7 @@ import { FragmentNumbering } from "./FragmentNumbering";
 import { Comment } from "../Comment/Comment";
 import { MessageLabel } from "../../../MessageLabel";
 import { syncMessageNormalizer } from "@/utils/messageNormalizers";
-import { labelRangeOfRef } from "@/parser/RefContext";
+import { labelRangeOfRef } from "@/parser/semantics";
 import "./Fragment.css";
 
 export const FragmentRef = (props: {

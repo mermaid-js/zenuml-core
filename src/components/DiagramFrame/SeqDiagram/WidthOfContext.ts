@@ -1,4 +1,4 @@
-import { AllMessages } from "@/parser/MessageCollector";
+import { AllMessages } from "@/parser/ToCollector";
 import { contextFrame } from "@/positioning/ContextFrame";
 import { Coordinates } from "@/positioning/Coordinates";
 import { FRAGMENT_MIN_WIDTH } from "@/positioning/Constants";
