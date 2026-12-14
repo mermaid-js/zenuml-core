@@ -1,3 +1,4 @@
+import "../FrameTab.css";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { EditableSpan } from "@/components/common/EditableSpan";
 import { codeAtom, modeAtom, RenderMode } from "@/store/Store";
@@ -6,7 +7,7 @@ import { useCommitCode } from "@/store/useCommitCode";
 import { replaceDslRange } from "@/utils/dslEdits";
 import { useTextEditingGuard } from "@/components/common/EditableSpan/useTextEditingGuard";
 
-export const DiagramTitle = (props: { context: any }) => {
+export const DiagramTitle = (props: { context: any; overlay?: boolean }) => {
   const mode = useAtomValue(modeAtom);
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
@@ -42,7 +43,12 @@ export const DiagramTitle = (props: { context: any }) => {
         : titleEnd;
       const contentEnd = contentToken ? contentToken.stop + 1 : titleEnd;
       const replacement = (leading > 0 ? "" : " ") + trimmed;
-      const newCode = replaceDslRange(code, contentStart, contentEnd, replacement);
+      const newCode = replaceDslRange(
+        code,
+        contentStart,
+        contentEnd,
+        replacement,
+      );
       commitCode(newCode, { action: "title_edited", label: "changed" });
     } else {
       const newCode = `title ${trimmed}\n${code}`;
@@ -52,7 +58,7 @@ export const DiagramTitle = (props: { context: any }) => {
 
   return (
     <div
-      className={`title text-skin-title text-sm font-normal${!hasTitle && isEditable ? " group min-w-[8rem]" : ""}`}
+      className={`title text-skin-title text-sm font-normal${props.overlay ? "" : " flex items-center pb-px pl-1"}${hasTitle ? (props.overlay ? "" : " frame-tab") : isEditable ? " group min-w-[8rem]" : ""}`}
     >
       {isEditable ? (
         <EditableSpan

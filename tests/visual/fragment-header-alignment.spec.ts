@@ -30,7 +30,7 @@ function inkCenter(
   const x1 = Math.ceil((part.x + part.width + pad) * dpr);
   const y0 = Math.round(header.y * dpr);
   const y1 = Math.round((header.y + HEADER_INNER_HEIGHT) * dpr);
-  // Background = the most common colour of the header band.
+  // Background = the most common colour of the tab.
   const histogram = new Map<number, number>();
   for (let y = y0; y < y1; y++) {
     for (
@@ -129,33 +129,35 @@ test.describe("fragment header alignment", () => {
             const b = el.getBoundingClientRect();
             return { x: b.x, y: b.y, width: b.width, height: b.height };
           };
-          return [...document.querySelectorAll(".fragment > .header")].map(
-            (header) => {
-              const title = header.querySelector(
-                ".collapsible-header > label",
-              )!;
-              const parts = [
-                {
-                  name: "number",
-                  box: rect(header.querySelector(".fragment-number")),
-                },
-                {
-                  name: "icon",
-                  box: rect(
-                    header.querySelector(
-                      ".name > label > span:not(.fragment-number) > svg",
-                    ),
+          return [
+            ...document.querySelectorAll(
+              ".fragment > .header > .collapsible-header > .frame-tab",
+            ),
+          ].map((header) => {
+            const title = header.querySelector(
+              ".name > label",
+            )!;
+            const parts = [
+              {
+                name: "number",
+                box: rect(header.querySelector(".fragment-number")),
+              },
+              {
+                name: "icon",
+                box: rect(
+                  header.querySelector(
+                    ".name > span:not(.fragment-number) > svg",
                   ),
-                },
-                { name: "title", box: rect(title) },
-              ].filter((p) => p.box) as Part[];
-              return {
-                label: title.textContent ?? "",
-                box: rect(header)!,
-                parts,
-              };
-            },
-          );
+                ),
+              },
+              { name: "title", box: rect(title) },
+            ].filter((p) => p.box) as Part[];
+            return {
+              label: title.textContent ?? "",
+              box: rect(header)!,
+              parts,
+            };
+          });
         });
         await assertHeadersAligned(page, dpr, headers);
       } finally {
@@ -183,7 +185,7 @@ test.describe("fragment header alignment", () => {
             const b = el.getBoundingClientRect();
             return { x: b.x, y: b.y, width: b.width, height: b.height };
           };
-          return [...document.querySelectorAll("rect.fragment-header")].map(
+          return [...document.querySelectorAll(".fragment-header")].map(
             (header) => {
               const parts: Part[] = [];
               let label = "";

@@ -4,14 +4,18 @@
  * Pipeline: parse → layout → geometry IR → SVG primitives → compose
  */
 import { RootContext } from "@/parser";
-import { DIAGRAM_HEADER_HEIGHT } from "@/positioning/Constants";
+import { DIAGRAM_HEADER_HEIGHT, FRAME_TAB_CUT } from "@/positioning/Constants";
 import { Coordinates } from "@/positioning/Coordinates";
-import { WidthProviderOnCanvas } from "@/positioning/WidthProviderFunc";
+import {
+  measureTextWithFont,
+  WidthProviderOnCanvas,
+} from "@/positioning/WidthProviderFunc";
 import { buildGeometry } from "./buildGeometry";
 import { renderParticipant } from "./components/participant";
 import { renderLifeline } from "./components/lifeline";
 import { renderMessage, renderSelfCall } from "./components/message";
 import { renderOccurrence } from "./components/occurrence";
+import { renderFrameTab } from "./components/frameTab";
 import { renderFragment } from "./components/fragment";
 import { renderCreation } from "./components/creation";
 import { renderReturn } from "./components/return";
@@ -156,11 +160,20 @@ function composeSvg(
     ),
   ].reduce((min, x) => Math.min(min, x), 0);
   contentLeftMargin += Math.max(0, padding - contentLeftMargin - numberLeft);
-  const viewWidth =
-    g.width + contentLeftMargin + padding + g.frameBorderRight + 1;
+  const titleTabWidth = g.title
+    ? measureTextWithFont(g.title.replace(/\s+/g, " "), "14px") +
+      8 +
+      FRAME_TAB_CUT
+    : 0;
+  const viewWidth = Math.max(
+    g.width + contentLeftMargin + padding + g.frameBorderRight + 1,
+    Math.ceil(titleTabWidth) + 2,
+  );
   const band = !(options?.omitEmptyTitleBand && !g.title);
+  const contentTop = 1 + (band ? DIAGRAM_HEADER_HEIGHT : 0);
+  // Subtract the inner edge to match the HTML border-box height.
   const viewHeight =
-    g.height + padding * 2 + headerH - 1 - (band ? 0 : DIAGRAM_HEADER_HEIGHT); // -1 to match HTML CSS border-box visual height
+    g.height + padding * 2 + headerH - 1 - (band ? 0 : DIAGRAM_HEADER_HEIGHT);
 
   // Paint order: groups and lifelines at the back; created participants
   // after occurrences so their box covers the bar; fragments, dividers and
@@ -197,11 +210,17 @@ function composeSvg(
         `<rect class="frame-border-outer" x="0" y="0" width="${viewWidth}" height="${viewHeight}" rx="${r}" fill="#666"/>`,
         `<rect class="frame-border-inner" x="1" y="1" width="${viewWidth - 2}" height="${viewHeight - 2}" rx="${Math.max(0, r - 1)}" fill="#fff"/>`,
       ].join("\n");
-  const headerLineY = 1 + (band ? DIAGRAM_HEADER_HEIGHT : 0); // Outer frame border + shared header layout.
-  const headerLineDrawY = headerLineY - 0.5; // 33.5 — half-pixel for crisp 1px line at pixel row 33, matching HTML header border-bottom
-  const headerLineSvg = `<line class="frame-header-line" x1="1" y1="${headerLineDrawY}" x2="${viewWidth - 1}" y2="${headerLineDrawY}"/>`;
   const titleSvg = g.title
-    ? `<text x="5" y="${headerLineDrawY / 2}" dominant-baseline="central" class="frame-title">${esc(g.title)}</text>`
+    ? renderFrameTab(
+        1,
+        1,
+        titleTabWidth,
+        DIAGRAM_HEADER_HEIGHT,
+        "frame-header-bg",
+        "frame-header-line",
+        Math.max(0, r - 1),
+      ) +
+      `<text x="5" y="${(contentTop - 0.5) / 2}" dominant-baseline="central" class="frame-title">${esc(g.title)}</text>`
     : "";
 
   const viewBox = `0 0 ${viewWidth} ${viewHeight}`;
@@ -215,12 +234,12 @@ function composeSvg(
     ? collapseIconStyles(palette)
     : "";
   const separable = options?.separableFrameBackground
-    ? `\n  .frame-background { fill: ${palette.frameBg}; }`
+    ? `\n  .frame-background { fill: ${palette.frameBg}; }${palette.titleBg ? "" : "\n  .frame-header-bg { fill: none; }"}`
     : "";
   const shapes = themeShapeStyles(options?.theme);
   const defs = `<defs>\n  <style>${buildThemeStyles(palette)}${shapes}${rich}${collapse}${separable}</style>\n</defs>`;
-  const frame = band ? `${frameSvg}\n${headerLineSvg}\n${titleSvg}` : frameSvg;
-  const content = `<g transform="translate(${contentLeftMargin}, ${headerLineY})">\n${body}\n</g>`;
+  const frame = titleSvg ? `${frameSvg}\n${titleSvg}` : frameSvg;
+  const content = `<g transform="translate(${contentLeftMargin}, ${contentTop})">\n${body}\n</g>`;
   const backing =
     options?.backingColor !== undefined
       ? `<rect class="export-backing" x="0" y="0" width="${viewWidth}" height="${viewHeight}" style="fill: ${normaliseBackingColor(options.backingColor)} !important"/>`

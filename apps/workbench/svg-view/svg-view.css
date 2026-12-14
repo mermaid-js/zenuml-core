@@ -172,7 +172,6 @@
   position: absolute;
   right: auto;
   box-sizing: border-box;
-  padding: 4px 4px 0;
   line-height: 16px;
 }
 /* While collapsed, the drawing shows the expand icon; the control over it

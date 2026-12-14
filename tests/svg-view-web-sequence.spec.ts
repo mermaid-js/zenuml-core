@@ -86,7 +86,13 @@ const htmlRoles = (page: Page) =>
     );
     const occurrence = style(".occurrence");
     const lifeline = style('.lifeline[data-participant-id="B"] .line, .line');
-    // The header band and its label each paint a translucent fill.
+    // The tab's base fill and the template's label tint compose inside the cut.
+    const tab = style(".fragment .header .frame-tab");
+    const sample = document.createElement("span");
+    sample.style.color = tab.getPropertyValue("--tab-fill").trim();
+    document.body.append(sample);
+    const tabFill = getComputedStyle(sample).color;
+    sample.remove();
     const divider = style(".divider .name");
     const selfHead = document.querySelector(
       ".message.self svg svg path, .message.self svg g path:last-child",
@@ -109,7 +115,7 @@ const htmlRoles = (page: Page) =>
       fragmentBorder: style(".fragment").borderTopColor,
       fragmentRadius: style(".fragment").borderTopLeftRadius,
       fragmentHeaderBg: [
-        style(".fragment .header").backgroundColor,
+        tabFill,
         style(".fragment .header .name").backgroundColor,
       ],
       fragmentHeaderText: style(".fragment .header label").color,

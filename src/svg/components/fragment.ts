@@ -8,14 +8,17 @@ import refIcon from "@/components/Icon/icons/ref-fragment.svg?raw";
 import sectionIcon from "@/components/Icon/icons/section-fragment.svg?raw";
 import tcfIcon from "@/components/Icon/icons/try-catch-fragment.svg?raw";
 import type { FragmentGeometry } from "../buildStatementGeometry";
+import { renderFrameTab } from "./frameTab";
 import { esc } from "./svgUtils";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import {
   fragmentHeaderLabel,
   fragmentHeaderWidth,
+  fragmentTabWidth,
 } from "@/positioning/FragmentHeaderWidth";
 import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 import { FRAGMENT_HEADER_HEIGHT as HEADER_HEIGHT } from "../walkStatements";
+import { FRAME_TAB_CUT } from "@/positioning/Constants";
 import { fragmentGuardKeyword } from "@/positioning/FragmentGuardWidth";
 
 // The header band the layout reserves (.fragment .leading-4).
@@ -50,22 +53,24 @@ export function renderFragment(f: FragmentGeometry): string {
     `<rect x="${f.x + HALF_STROKE}" y="${f.y + HALF_STROKE}" width="${width - STROKE_WIDTH}" height="${f.height - STROKE_WIDTH}" rx="${4 - HALF_STROKE}" class="fragment-border"/>`,
   );
 
-  // Full-width header bar (matches HTML's bg-skin-fragment-header)
-  // 1px inside the border on all sides, offset by any comment height
   const headerX = f.x + 1;
   const headerY = f.headerY;
-  const headerW = width - 2;
-  parts.push(
-    `<rect x="${headerX}" y="${headerY}" width="${headerW}" height="${HEADER_HEIGHT}" class="fragment-header"${f.kind === "opt" ? "" : ' style="clip-path: inset(0 round 4px 4px 0 0)"'}/>`,
-  );
-
-  // Kind-specific icon inside the header bar
-  // Each fragment type uses its own icon matching the HTML/React renderer
   // Browser layout rounds inline widths up to its 1/64px layout unit.
   const numberWidth = f.number
     ? Math.ceil(measureTextWithFont(f.number, "12px") * 64) / 64
     : 0;
   const numberInset = f.number ? numberWidth + 14 : 0;
+  parts.push(
+    renderFrameTab(
+      headerX,
+      headerY,
+      fragmentTabWidth(kindLabel, numberInset),
+      HEADER_HEIGHT,
+      "fragment-header",
+      "fragment-header-rule",
+      f.kind === "opt" ? 0 : 3,
+    ),
+  );
   const titleY = headerY + HEADER_HEIGHT / 2 - 0.5;
   if (f.number) {
     const numberBoxX = headerX + 4;
@@ -92,7 +97,7 @@ export function renderFragment(f: FragmentGeometry): string {
   // header's right end.
   if (f.collapsed)
     parts.push(
-      `<g class="collapse-icon" transform="translate(${headerX + headerW - 20}, ${headerY + 4}) scale(${16 / 24})"><polyline points="3 17.3 3 21 6.7 21"/><line x1="10" x2="3.8" y1="14" y2="20.2"/><line x1="14" x2="20.2" y1="10" y2="3.8"/><polyline points="21 6.7 21 3 17.3 3"/></g>`,
+      `<g class="collapse-icon fragment-collapse-icon" transform="translate(${headerX + width - 22}, ${headerY + 4}) scale(${16 / 24})"><polyline points="3 17.3 3 21 6.7 21"/><line x1="10" x2="3.8" y1="14" y2="20.2"/><line x1="14" x2="20.2" y1="10" y2="3.8"/><polyline points="21 6.7 21 3 17.3 3"/></g>`,
     );
 
   // Padded guard row shares a baseline across its keyword and editable condition.
@@ -173,6 +178,7 @@ function renderRef(f: FragmentGeometry): string {
   const lead = numberBox ? numberBox + 6 : 0;
   const content =
     TEXT_PAD_X * 2 +
+    FRAME_TAB_CUT +
     lead +
     measureTextWithFont("Ref", "14px", "all-small-caps");
   // The pentagon is at least min-w-9 and 33px tall, 1px below the frame top.
@@ -180,9 +186,11 @@ function renderRef(f: FragmentGeometry): string {
   const top = y + 1;
   const left = x + 1 + (w - 2 - content) / 2 + TEXT_PAD_X;
   const middle = top + 16;
+  const tabBottom = top + 32.5;
+  const tabRight = x + w - HALF_STROKE;
   const parts = [
     `<rect x="${x + HALF_STROKE}" y="${y + HALF_STROKE}" width="${width - STROKE_WIDTH}" height="${f.height - STROKE_WIDTH}" rx="${4 - HALF_STROKE}" class="fragment-section-bg fragment-border"/>`,
-    `<polyline points="${x + w - HALF_STROKE},${top} ${x + w - HALF_STROKE},${top + 21.5} ${x + 0.8 * w},${top + 32.5} ${x},${top + 32.5}" class="fragment-border ref-label-border"/>`,
+    `<polyline points="${tabRight},${top} ${tabRight},${tabBottom - FRAME_TAB_CUT} ${tabRight - FRAME_TAB_CUT},${tabBottom} ${x},${tabBottom}" class="fragment-border ref-label-border"/>`,
   ];
   if (f.number)
     parts.push(

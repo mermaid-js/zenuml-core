@@ -34,7 +34,7 @@ describe("Statement", () => {
 
     expect(fragment).not.toBeNull();
     expect(
-      fragment?.querySelector(".collapsible-header > label")?.textContent,
+      fragment?.querySelector(".frame-tab .name > label")?.textContent,
     ).toBe(label);
     expect(fragment?.querySelector(".message")).not.toBeNull();
     expect(fragment?.querySelector(".condition")?.textContent ?? null).toBe(

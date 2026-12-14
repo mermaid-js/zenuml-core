@@ -32,7 +32,7 @@ export function SvgTitle({
       style={style}
       ref={field}
     >
-      <DiagramTitle context={context} />
+      <DiagramTitle context={context} overlay />
     </div>
   );
 }

@@ -182,12 +182,15 @@ export function fragmentAnchors(
       );
     const border = group.querySelector(":scope > .fragment-border");
     const header = group.querySelector(":scope > .fragment-header");
+    const box = measure(border ?? group);
+    const tab = header ? measure(header) : undefined;
     return [
       {
         key,
         kind: view.kind,
-        box: measure(border ?? group),
-        header: header ? measure(header) : undefined,
+        box,
+        // The collapse control stays at the frame's right edge.
+        header: tab && { ...tab, width: box.left + box.width - 0.5 - tab.left },
         conditions,
       },
     ];

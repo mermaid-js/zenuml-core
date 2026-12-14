@@ -173,7 +173,7 @@
   // geometry.lifelines is in the same order as the lifeline nodes in the markup.
   function extract(svg, geometry) {
     const e = { participants: [], lifelines: [], stmts: [], frags: [], misc: [], occ: [], frame: [], names: new Set() };
-    [...svg.children].forEach((n) => { if (n.matches('.frame-border-outer,.frame-border-inner,.frame-header-line,.frame-title')) e.frame.push(n); });
+    [...svg.children].forEach((n) => { if (n.matches('.frame-border-outer,.frame-border-inner,.frame-header-bg,.frame-header-line,.frame-title')) e.frame.push(n); });
     const g = mainGroup(svg);
     if (!g) return e;
     let li = 0;

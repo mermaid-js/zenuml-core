@@ -66,23 +66,23 @@ export const FragmentFrame = (props: {
       )}
       <div
         className={cn(
-          "header bg-skin-fragment-header text-skin-fragment-header leading-4",
+          "header text-skin-fragment-header leading-4",
           props.headerClassName ?? "rounded-t relative",
         )}
       >
-        <div className="name font-normal p-1 border-b border-skin-fragment-header-rule">
-          <label className="p-0 flex items-center gap-0.5 whitespace-nowrap">
-            <FragmentNumbering number={props.number} />
-            <Icon name={props.icon} />
-            <CollapseButton
-              label={props.label}
-              collapsed={collapsed}
-              onClick={toggleCollapse}
-              style={props.collapseStyle}
-              className={props.collapseClassName}
-            />
-          </label>
-        </div>
+        <CollapseButton
+          label={props.label}
+          leading={
+            <>
+              <FragmentNumbering number={props.number} />
+              <Icon name={props.icon} />
+            </>
+          }
+          collapsed={collapsed}
+          onClick={toggleCollapse}
+          style={props.collapseStyle}
+          className={props.collapseClassName}
+        />
       </div>
       <div className={collapsed ? "hidden" : props.expandedClassName}>
         {props.children({ leftParticipant, paddingLeft })}

@@ -29,6 +29,7 @@ interface SvgPalette {
     frameBg: string;
     /** Diagram title text. */
     titleText: string;
+    titleBg?: string;
     participantBg: string;
     /** Participant box outline and icon stroke. */
     participantBorder: string;
@@ -44,6 +45,7 @@ interface SvgPalette {
     occurrenceBorder: string;
     fragmentBorder: string;
     fragmentHeaderBg: string;
+    fragmentHeaderRule?: string;
     /** `.fragment-header` fill-opacity — 0.498 when the CSS colour carries alpha. */
     fragmentHeaderOpacity: string;
     /** Fragment label inside the header band. */
