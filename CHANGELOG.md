@@ -1,5 +1,76 @@
 # @zenuml/core
 
+## 4.17.1
+
+### Patch Changes
+
+- [#782](https://github.com/mermaid-js/zenuml-core/pull/782) [`b696dc6`](https://github.com/mermaid-js/zenuml-core/commit/b696dc68d9706ddc947eaff1cec8d13d61389071) Thanks [@MrCoder](https://github.com/MrCoder)! - Simplify the layout code: read created participants' tops straight from the shared layout walk, drop the SVG geometry builder's optional text-measure input, and drop a diagram-height term that did not change the height in any tested document. Rendered output does not change in the tested documents.
+
+- [#784](https://github.com/mermaid-js/zenuml-core/pull/784) [`8bd78d5`](https://github.com/mermaid-js/zenuml-core/commit/8bd78d57f6acda6f776f1e73a71087d423ddfaf7) Thanks [@MrCoder](https://github.com/MrCoder)! - The language server completion list again includes the class names created with `new`, such as `C` in `new C()`, as it did before the server moved to the ANTLR parser.
+
+- [#783](https://github.com/mermaid-js/zenuml-core/pull/783) [`69ae182`](https://github.com/mermaid-js/zenuml-core/commit/69ae182423c99398a58f8fc49b33c5dd45b04737) Thanks [@MrCoder](https://github.com/MrCoder)! - Simplify the SVG renderer: comment Markdown helpers are shared between the HTML and SVG renderers, and the comment height is computed once in the layout walk. Rendered output does not change in the tested documents.
+
+## 4.17.0
+
+### Minor Changes
+
+- [#778](https://github.com/mermaid-js/zenuml-core/pull/778) [`20c8f9e`](https://github.com/mermaid-js/zenuml-core/commit/20c8f9eebb3b7f2054e7b29877f78aa88dec4cdf) Thanks [@MrCoder](https://github.com/MrCoder)! - `renderToSvg` draws Web Sequence's bundled style templates as the themes `theme-ws-blue`, `theme-ws-black-white` and `theme-ws-star-uml`: their colours, 2px participant and occurrence borders, underlined participant names, divider corners, padding and hard shadows. The template's spacing changes are not drawn. Existing themes render as before.
+
+## 4.16.0
+
+### Minor Changes
+
+- [#777](https://github.com/mermaid-js/zenuml-core/pull/777) [`453e2b7`](https://github.com/mermaid-js/zenuml-core/commit/453e2b786113ba37a57b14f84e58a528ac106d85) Thanks [@MrCoder](https://github.com/MrCoder)! - `renderToSvg` draws the legacy themes `theme-blue`, `theme-black-white`, `theme-star-uml` and `blue-river` with the colours, hard shadows and rounded corners the HTML view paints for them. `theme-blue-river` draws the unthemed base, as in the HTML view. The seven existing themes render as before.
+
+- [#776](https://github.com/mermaid-js/zenuml-core/pull/776) [`1918309`](https://github.com/mermaid-js/zenuml-core/commit/19183099398dbd83ebb0f630af5bdbaa77d9fd3c) Thanks [@MrCoder](https://github.com/MrCoder)! - `renderToSvg` takes `omitEmptyTitleBand`: with it, a diagram without a title is drawn with no title band, and its content starts right under the frame's top border. Without it the output is unchanged.
+
+### Patch Changes
+
+- [#765](https://github.com/mermaid-js/zenuml-core/pull/765) [`d695286`](https://github.com/mermaid-js/zenuml-core/commit/d6952869c33639493b90c0a98653a4f84fb78feb) Thanks [@MrCoder](https://github.com/MrCoder)! - CLI: `zenuml -V` and `zenuml --version` no longer crash under Node. The version lookup used `import.meta.dir`, which only Bun defines, so the published `dist/cli/zenuml.mjs` threw `ERR_INVALID_ARG_TYPE` when run with `node`.
+
+- [#770](https://github.com/mermaid-js/zenuml-core/pull/770) [`e6aa389`](https://github.com/mermaid-js/zenuml-core/commit/e6aa389dfd0efff53397124ad8698aeb75677831) Thanks [@MrCoder](https://github.com/MrCoder)! - Dragging a message to reorder it now drops where the drop line shows when the pointer is in the space between two messages, above the first message or below the last one. Before, a release there cancelled the drag unless the pointer sat exactly on the line.
+
+- [#773](https://github.com/mermaid-js/zenuml-core/pull/773) [`ba3a6c5`](https://github.com/mermaid-js/zenuml-core/commit/ba3a6c58f6fdb037e131b2986efccbe529463947) Thanks [@MrCoder](https://github.com/MrCoder)! - SVG output draws a message or comment bold when its comment style names a font-weight class such as `[font-bold]`, as the HTML view does. The style panel's bold button writes that class.
+
+## 4.15.3
+
+### Patch Changes
+
+- [#763](https://github.com/mermaid-js/zenuml-core/pull/763) [`e3cdd10`](https://github.com/mermaid-js/zenuml-core/commit/e3cdd10c92d3f68abc91b88ca2a2007f8a196d10) Thanks [@MrCoder](https://github.com/MrCoder)! - HTML view: a participant created with `new X()` now has its box centred on its «create» arrow. Before, a REF box, nested self-calls or a long Markdown comment above or on the creation left the box up to 118 pixels above or 40 pixels below the arrow, so the arrow hit the lifeline instead of the box. Created boxes that follow a self-call move 1 pixel down.
+
+- [#751](https://github.com/mermaid-js/zenuml-core/pull/751) [`e687c5b`](https://github.com/mermaid-js/zenuml-core/commit/e687c5b951ce009b3c01adc425181c6eaa786d8c) Thanks [@MrCoder](https://github.com/MrCoder)! - Render large diagrams faster, with the same output. On a diagram of 8 participants and 20 nested calls in Chromium, mounting takes about a third less time, a re-render about half, and `renderToSvg` about a third less. Small diagrams render as fast as before. Layout no longer walks the whole statement tree once per fragment, and collects each statement's participants and frame once per parse.
+
+- [#757](https://github.com/mermaid-js/zenuml-core/pull/757) [`6744c17`](https://github.com/mermaid-js/zenuml-core/commit/6744c1760427c5e977b5623244a86d38e76ef5d8) Thanks [@MrCoder](https://github.com/MrCoder)! - The TypeScript declarations are now built from source, one self-contained file per entry (`dist/types/index.d.ts`, `dist/types/parser.d.ts`) instead of the hand-written `types/` files. They need no `@types/*` package, also with `skipLibCheck: false`. Every name the old declarations exported is still exported with the same shape. Changes:
+
+  - `Config` now declares options `render()` already accepted: `enableParticipantInsertion`, `enableMessageInsertion`, `enableDividerInsertion`, `enableParticipantStyleEditing`, `enableMessageReorder`, `enableWritingAnimation` and `onEventEmit`.
+  - `render()` now resolves to `ZenUml` instead of a narrower interface, so `getPng()` and `getSvg()` can be called on its result. It always resolved to the instance.
+  - The parameter of `ZenUml.parse()` is named `codeOrText`.
+  - `@zenuml/core/parser` declares `parse` as a typed constant; calls are unchanged.
+
+- [#753](https://github.com/mermaid-js/zenuml-core/pull/753) [`4b5f26e`](https://github.com/mermaid-js/zenuml-core/commit/4b5f26e7755bf6509ee263ade280e4f7adbfed6e) Thanks [@MrCoder](https://github.com/MrCoder)! - Simplify the internal parsing, rendering, editing, and CLI implementation without changing the public interfaces or behavior.
+
+- [#755](https://github.com/mermaid-js/zenuml-core/pull/755) [`8a923a4`](https://github.com/mermaid-js/zenuml-core/commit/8a923a448c0e55ba64c5bc4095840842303bbf2e) Thanks [@MrCoder](https://github.com/MrCoder)! - Fix the parser never returning, and running out of memory, for some short malformed documents such as `<< A{new`. They now parse with syntax errors like any other incomplete document.
+
+- [#761](https://github.com/mermaid-js/zenuml-core/pull/761) [`4895229`](https://github.com/mermaid-js/zenuml-core/commit/4895229e0cb20406d89bf87bdf8ebd1085329c38) Thanks [@MrCoder](https://github.com/MrCoder)! - Participant editor: a participant keeps its element when an edit declares it, and the press-following code is replaced by a smaller check on release. While the participant editor is open, a press on a participant now selects it whenever the diagram moves it or gives it a new element before the release, for example when committing a long display name pushes it aside, or when the host replaces the code during the press and declares, reorders, or moves it into or out of a group. Before, a reorder during the press lost the click, and so did a long display name that pushed a declared participant aside. A press dragged off a participant that did not move still selects nothing, and a press on a participant that the host removes during the press selects nothing. One difference from before remains: if the participant you press is pushed aside or reordered while you hold the button, and you release over empty space or another participant, the participant you pressed is now selected, where before the selection stayed as it was.
+
+- [#760](https://github.com/mermaid-js/zenuml-core/pull/760) [`0451ed9`](https://github.com/mermaid-js/zenuml-core/commit/0451ed934430258d3911be409d5d0419f66a6db2) Thanks [@MrCoder](https://github.com/MrCoder)! - Editing a participant in the diagram no longer rewrites the rest of the header. Styling or naming a participant that has no declaration yet, or inserting a new participant, used to rebuild every declaration line and drop `group` blocks, comments, blank lines and widths. Now only the needed declaration lines are added and every other header line stays as written. A participant declared inside a group is now edited in place inside its group. A participant declared more than once at the top level is shown and edited from its first declaration, the one the diagram draws, so a colour or icon chosen in the panel now appears on the diagram.
+
+- [#759](https://github.com/mermaid-js/zenuml-core/pull/759) [`bcc674e`](https://github.com/mermaid-js/zenuml-core/commit/bcc674ef865d879b60ee6690ce23d5cf6ab60d78) Thanks [@MrCoder](https://github.com/MrCoder)! - Clear a participant's icon or colour from its picker. The type picker now starts with a "No icon" item and the colour picker with a "No colour" item; choosing one removes the icon or colour and writes the same code the old clear button did. The red × that appeared beside a filled icon or colour slot on hover or keyboard focus is gone, and the slot stays one plain button. Delete or Backspace on a focused filled slot still clears it. Choosing the none item on an empty slot only closes the picker.
+
+- [#759](https://github.com/mermaid-js/zenuml-core/pull/759) [`e9a9441`](https://github.com/mermaid-js/zenuml-core/commit/e9a944169aa60c9a2bdb2f6963913eb2e33a652f) Thanks [@MrCoder](https://github.com/MrCoder)! - Popovers in the editing chrome now close at once. The participant editor, its type and colour pickers, the message menu and the gap insert menu used to shrink and fade out over 120 ms when they closed; they now disappear as soon as they close, and the diagram mask under the participant editor goes away at the same moment. Opening is unchanged: they still fade and scale in over 200 ms, and not at all under reduced motion.
+
+- [#754](https://github.com/mermaid-js/zenuml-core/pull/754) [`77e837e`](https://github.com/mermaid-js/zenuml-core/commit/77e837e51e08cbe73da8141f250a8ef391775ea6) Thanks [@MrCoder](https://github.com/MrCoder)! - Use the public ZenUML parser for both language server transports. Editor diagnostics now use the same syntax error messages as the published parser. Malformed headers can recover different declarations, and supplementary-plane letters are no longer accepted as unquoted participant names by the language server.
+
+  Some incomplete statements no longer produce diagnostics. For example, in `A->B: x` followed by `if(A->C: y`, the three former errors are no longer reported while that second statement is unfinished. A partially written condition such as `if(a ==` or `while(item in` inside a call can also be silently recovered, depending on the statement that follows. Other malformed input can still produce diagnostics with different wording or ranges.
+
+  Emoji-prefixed names accepted by the public parser can also clear errors previously shown by the language server. For example, `@Actor A` followed by `:rocket: R.m` now has no diagnostics. A supported spelling may use brackets, as in `return [x] y->A: x`.
+
+  Documents that use lone carriage returns (CR, rather than LF or CRLF) can gain errors or extra outline entries. For example, putting a divider `==Phase 2==` between messages with lone CR endings can now give two diagnostics and a `Phase` outline entry. CRLF ranges cover the entire line break. Text quoted in a syntax error remains the public parser's wording, so its line-ending spelling can still differ.
+
+- [#762](https://github.com/mermaid-js/zenuml-core/pull/762) [`702dd81`](https://github.com/mermaid-js/zenuml-core/commit/702dd813c3865ecf052cf9bc6cb9eb1f9c6ffd25) Thanks [@MrCoder](https://github.com/MrCoder)! - Native SVG output (renderToSvg, the CLI and Mermaid) now draws more diagrams like the HTML view: ref boxes with their title, recovered `else` and `finally` sections, rich Markdown comments (headings, lists, links, code spans and REST method colours), participant emoji and stereotypes, typed assignment labels, self-call heights, return label baselines, self returns and assigned creations that close an activation, and the empty diagram frame. A participant created with `new X()` after a REF box, self-calls or a rich comment now has its «create» arrow at the statement and its box centred on the arrow, so the arrow no longer runs into the REF box.
+
+- [#737](https://github.com/mermaid-js/zenuml-core/pull/737) [`89cf73f`](https://github.com/mermaid-js/zenuml-core/commit/89cf73f3d7c16fa02ae7ba1587443e29bf59dbc5) Thanks [@MrCoder](https://github.com/MrCoder)! - Add `enableWritingAnimation`, an experimental `render()` option that is off by default. When it is on, the diagram does not draw a line while you type it until the line is complete enough to draw as intended, and after 1.2 seconds without a new render it draws the text as is. Diagram editing is off while a line is held, and `await render()` resolves only when the diagram shows the text you passed. There is no motion yet. Nothing changes for an embedder that does not pass the option.
+
 ## 4.15.2
 
 ### Patch Changes

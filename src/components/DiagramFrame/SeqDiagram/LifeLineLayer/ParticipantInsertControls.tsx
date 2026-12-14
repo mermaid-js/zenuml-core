@@ -1,55 +1,53 @@
 import { useCommitCode } from "@/store/useCommitCode";
-import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import {
   coordinatesAtom,
   enableParticipantInsertionAtom,
+  codeAtom,
+  insertableParticipantsAtom,
   rootContextAtom,
 } from "@/store/Store";
 import { insertParticipantIntoDsl } from "@/utils/participantInsertTransform";
 import { MARGIN } from "@/positioning/Constants";
 import { useAtomValue } from "jotai";
 import { useCan } from "@/store/interaction/useCan";
-import { codeAtom } from "@/store/Store";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
-interface AnchorCoordinates {
-  // DOM-measured edges of the rendered participant box, relative to the
-  // insert-controls layer.
-  boxLeft(name: string): number;
-  boxRight(name: string): number;
-}
+type Edges = (name: string) => { boxLeft: number; boxRight: number };
 
-// Fixed offset from the leading/trailing participant edge to its prepend/
-// append "+" button. Chosen so the leading/trailing buttons are at the same
-// distance from the participant regardless of how many participants exist.
-const EDGE_BUTTON_OFFSET = MARGIN / 2;
-
-// Midpoint of the gap between two adjacent participants. Both DOM boxes have
-// symmetric internal padding, so the box-edge midpoint equals the visible-
-// content midpoint.
-export const computeGapAnchor = (
-  coordinates: AnchorCoordinates,
-  leftName: string,
-  rightName: string,
-): number =>
-  (coordinates.boxRight(leftName) + coordinates.boxLeft(rightName)) / 2;
-
-export const computeAppendAnchor = (
-  coordinates: AnchorCoordinates,
-  participantNames: string[],
-): number | null => {
-  if (participantNames.length === 0) return null;
-  const last = participantNames[participantNames.length - 1];
-  return coordinates.boxRight(last) + EDGE_BUTTON_OFFSET;
-};
-
-export const computePrependAnchor = (
-  coordinates: AnchorCoordinates,
-  participantNames: string[],
-): number | null => {
-  if (participantNames.length === 0) return null;
-  const first = participantNames[0];
-  return coordinates.boxLeft(first) - EDGE_BUTTON_OFFSET;
+/**
+ * The insert buttons in order: before the first participant, in each gap
+ * (midpoint of the two DOM box edges; both boxes have symmetric padding),
+ * after the last. The edge buttons sit MARGIN/2 off the box, whatever the
+ * participant count.
+ */
+export const insertButtons = (names: string[], edges: Edges) => {
+  const add = "Add participant";
+  const buttons = names.map((name, i) => {
+    const previous = names[i - 1];
+    if (!previous)
+      return {
+        left: edges(name).boxLeft - MARGIN / 2,
+        testId: "participant-prepend-button",
+        title: add,
+        label: "Add participant at the start",
+      };
+    const title = `Insert participant between ${previous} and ${name}`;
+    return {
+      left: (edges(previous).boxRight + edges(name).boxLeft) / 2,
+      testId: `participant-insert-button-${i - 1}`,
+      title,
+      label: title,
+    };
+  });
+  const last = names[names.length - 1];
+  if (last)
+    buttons.push({
+      left: edges(last).boxRight + MARGIN / 2,
+      testId: "participant-append-button",
+      title: add,
+      label: add,
+    });
+  return buttons;
 };
 
 const BUTTON_CENTER_Y = 40;
@@ -82,22 +80,10 @@ export const ParticipantInsertControls = () => {
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
 
-  const participantModels = useMemo(
-    () =>
-      OrderedParticipants(rootContext).filter(
-        (participant) => participant.name !== _STARTER_,
-      ),
-    [rootContext],
-  );
-
-  const existingNames = useMemo(
-    () => new Set(participantModels.map((p) => p.name)),
-    [participantModels],
-  );
-
+  const participants = useAtomValue(insertableParticipantsAtom);
   const participantNames = useMemo(
-    () => participantModels.map((p) => p.name),
-    [participantModels],
+    () => participants.map(({ name }) => name),
+    [participants],
   );
 
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -123,46 +109,17 @@ export const ParticipantInsertControls = () => {
     setDomEdges(next);
   }, [participantNames, coordinates]);
 
-  const anchorCoordinates: AnchorCoordinates = useMemo(
-    () => ({
-      // Layout edges are inset by MARGIN/2 to approximate the DOM box for the
-      // first render before useLayoutEffect runs.
-      boxLeft: (name: string) =>
-        domEdges[name]?.boxLeft ?? coordinates.left(name) + MARGIN / 2,
-      boxRight: (name: string) =>
-        domEdges[name]?.boxRight ?? coordinates.right(name) - MARGIN / 2,
-    }),
-    [coordinates, domEdges],
-  );
-
-  const gapAnchors = useMemo(() => {
-    if (participantModels.length < 2) return [];
-    const anchors: number[] = [];
-    for (let i = 0; i < participantModels.length - 1; i++) {
-      anchors.push(
-        computeGapAnchor(
-          anchorCoordinates,
-          participantModels[i].name,
-          participantModels[i + 1].name,
-        ),
-      );
-    }
-    return anchors;
-  }, [anchorCoordinates, participantModels]);
-
-  const prependAnchor = useMemo(
-    () => computePrependAnchor(anchorCoordinates, participantNames),
-    [anchorCoordinates, participantNames],
-  );
-
-  const appendAnchor = useMemo(
-    () => computeAppendAnchor(anchorCoordinates, participantNames),
-    [anchorCoordinates, participantNames],
-  );
+  // Layout edges are inset by MARGIN/2 to approximate the DOM box for the
+  // first render before useLayoutEffect runs.
+  const edges: Edges = (name) =>
+    domEdges[name] ?? {
+      boxLeft: coordinates.left(name) + MARGIN / 2,
+      boxRight: coordinates.right(name) - MARGIN / 2,
+    };
 
   const handleInsert = (insertIndex: number) => {
     if (!rootContext || !enabled || !canInsert) return;
-    const name = generateName(existingNames);
+    const name = generateName(new Set(participantNames));
     const nextCode = insertParticipantIntoDsl({
       code,
       rootContext,
@@ -173,7 +130,7 @@ export const ParticipantInsertControls = () => {
     commitCode(nextCode, { action: "participant_added", label: "gap" });
   };
 
-  if (!enabled || !canInsert || participantModels.length === 0) {
+  if (!enabled || !canInsert || participantNames.length === 0) {
     return null;
   }
 
@@ -190,6 +147,8 @@ export const ParticipantInsertControls = () => {
     height: BUTTON_SIZE,
   };
 
+  const buttons = insertButtons(participantNames, edges);
+
   return (
     <>
       <div
@@ -204,34 +163,9 @@ export const ParticipantInsertControls = () => {
           pointerEvents: "none",
         }}
       />
-      {prependAnchor !== null && (
+      {buttons.map(({ left, testId, title, label }, position) => (
         <div
-          className="group absolute -translate-x-1/2"
-          style={{
-            left: prependAnchor,
-            top: HIT_AREA_TOP,
-            width: HIT_AREA_SIZE,
-            height: HIT_AREA_SIZE,
-            pointerEvents: "auto",
-          }}
-        >
-          <button
-            type="button"
-            data-cap="insertParticipant"
-            data-testid="participant-prepend-button"
-            title="Add participant"
-            aria-label="Add participant at the start"
-            className={insertButtonClass}
-            style={insertButtonStyle}
-            onClick={() => handleInsert(0)}
-          >
-            +
-          </button>
-        </div>
-      )}
-      {gapAnchors.map((left, index) => (
-        <div
-          key={index}
+          key={testId}
           className="group absolute -translate-x-1/2"
           style={{
             left,
@@ -244,42 +178,17 @@ export const ParticipantInsertControls = () => {
           <button
             type="button"
             data-cap="insertParticipant"
-            data-testid={`participant-insert-button-${index}`}
-            title={`Insert participant between ${participantModels[index].name} and ${participantModels[index + 1].name}`}
-            aria-label={`Insert participant between ${participantModels[index].name} and ${participantModels[index + 1].name}`}
+            data-testid={testId}
+            title={title}
+            aria-label={label}
             className={insertButtonClass}
             style={insertButtonStyle}
-            onClick={() => handleInsert(index + 1)}
+            onClick={() => handleInsert(position)}
           >
             +
           </button>
         </div>
       ))}
-      {appendAnchor !== null && (
-        <div
-          className="group absolute -translate-x-1/2"
-          style={{
-            left: appendAnchor,
-            top: HIT_AREA_TOP,
-            width: HIT_AREA_SIZE,
-            height: HIT_AREA_SIZE,
-            pointerEvents: "auto",
-          }}
-        >
-          <button
-            type="button"
-            data-cap="insertParticipant"
-            data-testid="participant-append-button"
-            title="Add participant"
-            aria-label="Add participant"
-            className={insertButtonClass}
-            style={insertButtonStyle}
-            onClick={() => handleInsert(participantModels.length)}
-          >
-            +
-          </button>
-        </div>
-      )}
     </>
   );
 };

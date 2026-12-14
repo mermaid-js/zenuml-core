@@ -1,4 +1,4 @@
-import { Assignment } from "./Assignment";
+import { Assignment } from "../semantics";
 
 describe("Assignment", function () {
   test.each([

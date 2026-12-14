@@ -98,8 +98,12 @@ test.describe("Editable Label", () => {
     ).toBeVisible({
       timeout: 5000,
     });
-    await expect(page.getByText("method()", { exact: false })).toBeVisible();
-    await expect(page.getByText("Alice", { exact: false })).toBeVisible();
+    await expect(
+      page.getByText("method()", { exact: false }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Alice", { exact: false }).first(),
+    ).toBeVisible();
 
     // Edit the message - use stable locator
     const messageLabel = page

@@ -1,4 +1,10 @@
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { participantPreviewAtom } from "@/store/Store";
@@ -8,9 +14,7 @@ vi.mock("../../../Tutorial/LazyIcons", () => ({
   listIconKeys: async () => ["lambda", "awslambda", "lambdaedge", "s3", "ec2"],
 }));
 vi.mock("../../../Tutorial/AsyncIcon", () => ({
-  AsyncIcon: ({ iconKey }: { iconKey: string }) => (
-    <span data-icon={iconKey} />
-  ),
+  AsyncIcon: ({ iconKey }: { iconKey: string }) => <span data-icon={iconKey} />,
 }));
 
 function setup(props: Partial<React.ComponentProps<typeof TypePicker>> = {}) {
@@ -48,17 +52,41 @@ const search = async (
 afterEach(cleanup);
 
 describe("TypePicker", () => {
-  it("renders a labelled dialog with 6 archetype chips and no Default/None", () => {
+  it("renders a labelled dialog: a No icon item first, then 6 archetype chips", () => {
     const { view } = setup();
     expect(view.getByRole("dialog").getAttribute("aria-label")).toBe(
       "Participant type",
     );
-    const chips = view
-      .getAllByRole("button")
-      .filter((b) => b.hasAttribute("aria-pressed"));
+    const buttons = view.getAllByRole("button");
+    expect(buttons[0]).toBe(view.getByRole("button", { name: "No icon" }));
+    const chips = buttons.filter(
+      (b) =>
+        b.hasAttribute("aria-pressed") && !b.hasAttribute("data-picker-none"),
+    );
     expect(chips).toHaveLength(6);
-    expect(view.queryByText(/default|none/i)).toBeNull();
-    expect(view.queryByLabelText(/default|none/i)).toBeNull();
+    expect(view.queryByText(/default/i)).toBeNull();
+  });
+
+  it("No icon is pressed only while the slot has no type", () => {
+    const empty = setup();
+    expect(
+      empty.view
+        .getByRole("button", { name: "No icon" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    cleanup();
+    const filled = setup({ currentType: "database" });
+    expect(
+      filled.view
+        .getByRole("button", { name: "No icon" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
+
+  it("No icon picks null", () => {
+    const { view, onPick } = setup({ currentType: "database" });
+    fireEvent.click(view.getByRole("button", { name: "No icon" }));
+    expect(onPick).toHaveBeenCalledWith(null);
   });
 
   it("marks the chip matching currentType (case-insensitive) as pressed", () => {

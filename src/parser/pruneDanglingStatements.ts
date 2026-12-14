@@ -5,18 +5,10 @@
 // A dangling arrow keeps its source participant. The tokens stay in the token stream, so
 // source ranges and comments are not affected.
 
-import sequenceParser from "../generated-parser/sequenceParser";
+import type { StatNode } from "./AntlrTypes";
+import { isContext, type RuleContext, type TerminalNode } from "./semantics";
 
-// Class identity, not `constructor.name`: a minified bundle renames classes.
-const BlockContext = sequenceParser.BlockContext;
-const StatContext = sequenceParser.StatContext;
-
-type Node = {
-  children?: Node[] | null;
-  [member: string]: any;
-};
-
-function isDanglingStat(stat: Node): boolean {
+function isDanglingStat(stat: StatNode): boolean {
   const async = stat.asyncMessage?.();
   if (async) {
     // `A->` and `A -` (the second alternative of asyncMessage with no `to`).
@@ -55,15 +47,16 @@ function isDanglingStat(stat: Node): boolean {
   return false;
 }
 
-export function pruneDanglingStatements(root: Node): void {
-  const visit = (node: Node): void => {
+export function pruneDanglingStatements(root: RuleContext): void {
+  const visit = (node: RuleContext): void => {
     const children = node.children;
     if (!children) return;
-    if (node instanceof BlockContext) {
+    // Class identity, not `constructor.name`: a minified bundle renames classes.
+    if (isContext(node, "BlockContext")) {
       let changed = false;
-      const kept: Node[] = [];
+      const kept: (RuleContext | TerminalNode)[] = [];
       for (const child of children) {
-        if (!(child instanceof StatContext) || !isDanglingStat(child)) {
+        if (!isContext(child, "StatContext") || !isDanglingStat(child)) {
           kept.push(child);
           continue;
         }
@@ -71,16 +64,17 @@ export function pruneDanglingStatements(root: Node): void {
         // `A->` still names a participant: keep its `from` node in the block
         // (not as a statement) so participant collection sees it, and draw
         // no message.
-        const from = child.asyncMessage?.()?.from?.();
+        const from = child.asyncMessage()?.from();
         if (from) {
-          (from as Node).parentCtx = node;
+          from.parentCtx = node;
           kept.push(from);
         }
       }
-      if (changed) (node as Node).children = kept;
+      if (changed) node.children = kept;
     }
-    for (const child of (node as Node).children!) {
-      if (child.children) visit(child);
+    for (const child of node.children!) {
+      // A token has no children to visit.
+      if ((child as RuleContext).children) visit(child as RuleContext);
     }
   };
   visit(root);

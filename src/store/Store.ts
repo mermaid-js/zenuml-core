@@ -1,12 +1,14 @@
+import type { MessageEdit } from "@/utils/messageEdit";
 import { atom } from "jotai";
 import { atomWithLocalStorage, atomWithFunctionValue } from "./utils.ts";
 import { RootContext, Participants } from "@/parser";
+import { OrderedParticipants, _STARTER_ } from "@/parser/OrderedParticipants";
 import WidthProviderOnBrowser, {
   WidthProviderOnCanvas,
 } from "../positioning/WidthProviderFunc";
 import type { WidthFunc } from "../positioning/Coordinate";
 import { Coordinates } from "../positioning/Coordinates";
-import { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
+import { layoutOf } from "@/svg/walkStatements";
 import type { CodeRange } from "../parser/CodeRange";
 import type { DiagramPalette } from "../surface";
 import { createIdentityTracker } from "@/parser/identity/identityKeys";
@@ -36,6 +38,7 @@ export const enum RenderMode {
 export const codeAtom = atom("");
 /** A monotonically increasing request id observed after React commits. */
 export const renderRevisionAtom = atom(0);
+export const committedRenderRevisionAtom = atom(0);
 
 /**
  * `enableWritingAnimation` (ADR 0009). Experimental, off by default. While
@@ -92,6 +95,13 @@ export const identityKeysAtom = atom((get) =>
   get(identityTrackerAtom).update(get(rootContextAtom)),
 );
 
+/** Visible participants that can be used by canvas insertion controls. */
+export const insertableParticipantsAtom = atom((get) =>
+  OrderedParticipants(get(rootContextAtom)).filter(
+    ({ name }) => name !== _STARTER_,
+  ),
+);
+
 export const participantsAtom = atom((get) => {
   const rootContext = get(rootContextAtom);
   if (!rootContext) return Participants(null);
@@ -102,12 +112,10 @@ export const coordinatesAtom = atom(
   (get) => new Coordinates(get(rootContextAtom), resolveWidthProvider()),
 );
 
-export const verticalCoordinatesAtom = atom((get) => {
+/** Created participants' tops from the shared layout walk. */
+export const creationTopsAtom = atom((get) => {
   const rootContext = get(rootContextAtom);
-  if (!rootContext) {
-    return null;
-  }
-  return new VerticalCoordinates(rootContext);
+  return rootContext ? layoutOf(rootContext).creationTops : null;
 });
 
 /** The theme every instance starts with and falls back to. */
@@ -140,7 +148,7 @@ export const cursorAtom = atom<number | null | undefined>(null);
 export const modeAtom = atom(RenderMode.Dynamic);
 
 // Editing feature flags. Default off so embedders (e.g. mermaid) get safe behavior;
-// embedders opt in per surface. The demo pages enable them via demoConfig() in src/config.ts.
+// embedders opt in per surface. The demo pages enable them via demoConfig() in apps/shared/config.ts.
 export const enableParticipantInsertionAtom = atom(false);
 export const enableMessageInsertionAtom = atom(false);
 export const enableDividerInsertionAtom = atom(false);
@@ -169,7 +177,7 @@ export const onElementClickAtom = atomWithFunctionValue<
 >(() => {});
 
 export const onMessageClickAtom = atomWithFunctionValue<
-  (context: any, element: HTMLElement) => void
+  (edit: MessageEdit, element: HTMLElement) => void
 >(() => {});
 
 export const selectedMessageAtom = atom<{
@@ -196,7 +204,7 @@ export const onEventEmitAtom = atomWithFunctionValue<
   (name: string, data: any) => void
 >(() => {});
 
-export const createMessageDragAtom = atom<{
+interface MessageDrag {
   source: string;
   sourceX: number;
   sourceY: number;
@@ -206,20 +214,35 @@ export const createMessageDragAtom = atom<{
   insertIndex: number;
   blockContext: any | null;
   hostContext?: any;
-} | null>(null);
+}
 
-export const messageReorderDragAtom = atom<string | null>(null);
+export const createMessageDragAtom = atom<MessageDrag | null>(null);
 
-export const messageReorderPendingAtom = atom<{
-  key: string;
-  startX: number;
-  startY: number;
-} | null>(null);
+export const beginMessageDragAtom = atom(
+  null,
+  (
+    _get,
+    set,
+    from: Omit<MessageDrag, "pointerX" | "pointerY" | "hoverTarget">,
+  ) => {
+    set(selectedMessageAtom, null);
+    set(selectedAtom, from.hostContext ? [from.source] : []);
+    set(createMessageDragAtom, {
+      ...from,
+      pointerX: from.sourceX,
+      pointerY: from.sourceY,
+      hoverTarget: null,
+    });
+  },
+);
 
-export const messageReorderDropAtom = atom<{
-  key: string;
-  place: "before" | "after";
-} | null>(null);
+export type MessageDrop = { key: string; place: "before" | "after" };
+
+export const messageReorderAtom = atom<
+  | { phase: "pending"; key: string; startX: number; startY: number }
+  | { phase: "dragging"; key: string; drop: MessageDrop | null }
+  | null
+>(null);
 
 export const lifelineReadyAtom = atom<string[]>([]);
 

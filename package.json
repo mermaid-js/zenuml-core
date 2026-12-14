@@ -1,6 +1,6 @@
 {
   "name": "@zenuml/core",
-  "version": "4.15.2",
+  "version": "4.17.1",
   "private": false,
   "license": "MIT",
   "homepage": "https://core.zenuml.com",
@@ -9,12 +9,11 @@
   },
   "files": [
     "dist/",
-    "types/",
     "!dist/**/*.map"
   ],
   "scripts": {
     "dev": "vite dev --port 14000 --host 0.0.0.0",
-    "cli": "bun src/cli/zenuml.ts",
+    "cli": "bun cli/src/zenuml.ts",
     "preview": "bun run --bun vite preview --port 14000 --host",
     "build:site": "bun run --bun vite build",
     "build:website": "node scripts/build-website.mjs",
@@ -26,13 +25,15 @@
     "build:lsp": "bun run build:lsp:node && bun run build:lsp:worker",
     "lsp": "bun src/parser-langium/lsp/main.ts --stdio",
     "build:parser": "bun run --bun vite build -c vite.config.parser.ts",
-    "build": "bun run build:lib && bun run build:cli && bun run build:parser",
-    "build:release": "RELEASE=1 bun run build:lib && RELEASE=1 bun run build:cli && RELEASE=1 bun run build:lsp && RELEASE=1 bun run build:parser",
+    "build:types": "node scripts/build-types.mjs",
+    "check:api": "node scripts/build-types.mjs --check",
+    "build": "bun run build:lib && bun run build:cli && bun run build:parser && bun run build:types",
+    "build:release": "RELEASE=1 bun run build:lib && RELEASE=1 bun run build:cli && RELEASE=1 bun run build:lsp && RELEASE=1 bun run build:parser && bun run build:types",
     "build:analyze": "RELEASE=1 ANALYZE=1 bun run build:lib && RELEASE=1 bun run build:cli && RELEASE=1 bun run build:parser",
     "changeset": "changeset",
     "changeset:version": "changeset version",
     "release": "bun run build:release && changeset publish",
-    "test": "bun test src test/unit",
+    "test": "bun test src test/unit ./apps ./cli",
     "writing:g4": "node scripts/writing-animation/g4.mjs",
     "typecheck": "tsc -b",
     "check:surfaces": "node scripts/check-surfaces.mjs",
@@ -40,7 +41,6 @@
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "audit:contrast": "node --no-warnings scripts/audit-theme-contrast.mjs",
     "theme:derive-dark": "node scripts/theme-contrast/derive-dark.mjs && node scripts/theme-contrast/apply-derived.mjs",
-    "parity:dualrun": "bun scripts/parity/dualrun-diff.mjs",
     "pw": "playwright test --reporter=list",
     "pw:ci": "playwright test",
     "pw:update": "playwright test --update-snapshots --reporter=list",
@@ -51,31 +51,31 @@
     "pw:install": "playwright install-deps && playwright install chromium",
     "antlr": "bun run antlr:lexer && bun run antlr:parser",
     "antlr:clear": "rm -rf src/generated-parser/*",
-    "langium:generate": "langium generate",
     "antlr:lexer": "java -Duser.dir=$(pwd)/src/g4 -cp $(pwd)/antlr/antlr-4.11.1-complete.jar org.antlr.v4.Tool -o ./src/generated-parser -Dlanguage=JavaScript sequenceLexer.g4",
     "antlr:parser": "java -Duser.dir=$(pwd)/src/g4 -cp $(pwd)/antlr/antlr-4.11.1-complete.jar org.antlr.v4.Tool -o ./src/generated-parser -Dlanguage=JavaScript sequenceParser.g4",
-    "eslint": "eslint --fix --ext .js,.ts,.tsx,.jsx src",
-    "prettier": "bun run --bun prettier --write --ignore-unknown \"src/**/*.{js,ts,json,htm,html}\"",
+    "eslint": "eslint --fix --ext .js,.ts,.tsx,.jsx src apps cli experiments",
+    "prettier": "bun run --bun prettier --write --ignore-unknown \"src/**/*.{js,ts,json,htm,html}\" \"{apps,cli,experiments}/**/*.ts\"",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "bun run --bun storybook build",
     "worker:dev": "bun run build:site && bun run --bun wrangler dev",
     "worker:deploy": "bun run build:site && bun run --bun wrangler deploy -e production",
-    "worker:deploy:staging": "bun run build:site && bun run --bun wrangler deploy --env staging"
+    "worker:deploy:staging": "bun run build:site && bun run --bun wrangler deploy --env staging",
+    "oracle": "node scripts/oracle/run.mjs"
   },
   "bin": {
     "zenuml": "./dist/cli/zenuml.mjs"
   },
   "main": "./dist/zenuml.js",
   "module": "./dist/zenuml.esm.mjs",
-  "types": "./types/index.d.ts",
+  "types": "./dist/types/index.d.ts",
   "exports": {
     ".": {
       "import": {
-        "types": "./types/index.d.ts",
+        "types": "./dist/types/index.d.mts",
         "default": "./dist/zenuml.esm.mjs"
       },
       "require": {
-        "types": "./types/index.d.ts",
+        "types": "./dist/types/index.d.ts",
         "default": "./dist/zenuml.js"
       }
     },
@@ -83,11 +83,11 @@
     "./lsp-server": "./dist/lsp/main.js",
     "./parser": {
       "import": {
-        "types": "./types/parser/index.d.ts",
+        "types": "./dist/types/parser.d.mts",
         "default": "./dist/parser/index.mjs"
       },
       "require": {
-        "types": "./types/parser/index.d.ts",
+        "types": "./dist/types/parser.d.ts",
         "default": "./dist/parser/index.cjs"
       }
     },
@@ -118,8 +118,16 @@
   "devDependencies": {
     "@changesets/changelog-github": "^0.7.0",
     "@changesets/cli": "^2.31.0",
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.7",
+    "@codemirror/lsp-client": "6.3.0",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
     "@eslint/js": "^9.39.2",
     "@happy-dom/global-registrator": "^20.10.6",
+    "@lezer/highlight": "1.2.5",
     "@playwright/test": "^1.57.0",
     "@storybook/addon-docs": "^9.1.17",
     "@storybook/addon-onboarding": "^9.1.17",
@@ -137,7 +145,6 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.23",
-    "chevrotain": "^12.0.0",
     "eslint": "^9.39.2",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^5.2.0",
@@ -146,8 +153,6 @@
     "globals": "^15.15.0",
     "happy-dom": "^20.10.6",
     "jsdom": "^26.1.0",
-    "langium": "4.2.4",
-    "langium-cli": "4.2.1",
     "less": "^4.5.1",
     "pako": "^2.1.0",
     "pixelmatch": "^7.1.0",
@@ -155,10 +160,14 @@
     "pngjs": "^7.0.0",
     "postcss": "^8.5.6",
     "prettier": "3.5.3",
+    "rollup-plugin-dts": "6.2.1",
     "rollup-plugin-visualizer": "^6.0.5",
     "sass": "^1.97.2",
     "sharp": "^0.35.5",
     "storybook": "^9.1.17",
+    "vscode-jsonrpc": "8.2.0",
+    "vscode-languageserver": "9.0.1",
+    "vscode-languageserver-textdocument": "1.0.12",
     "tailwindcss": "^3.4.19",
     "typescript": "~5.7.3",
     "typescript-eslint": "^8.52.0",

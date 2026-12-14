@@ -70,19 +70,19 @@ export const FragmentFrame = (props: {
           props.headerClassName ?? "rounded-t relative",
         )}
       >
-        <div className="name frame-tab font-normal w-max pl-1 pt-1 pb-[5px]">
-          <label className="p-0 flex items-center gap-0.5 whitespace-nowrap">
-            <FragmentNumbering number={props.number} />
-            <Icon name={props.icon} />
-            <CollapseButton
-              label={props.label}
-              collapsed={collapsed}
-              onClick={toggleCollapse}
-              style={props.collapseStyle}
-              className={props.collapseClassName}
-            />
-          </label>
-        </div>
+        <CollapseButton
+          label={props.label}
+          leading={
+            <>
+              <FragmentNumbering number={props.number} />
+              <Icon name={props.icon} />
+            </>
+          }
+          collapsed={collapsed}
+          onClick={toggleCollapse}
+          style={props.collapseStyle}
+          className={props.collapseClassName}
+        />
       </div>
       <div className={collapsed ? "hidden" : props.expandedClassName}>
         {props.children({ leftParticipant, paddingLeft })}

@@ -1,8 +1,7 @@
 import {
   createMessageDragAtom,
   enableParticipantStyleEditingAtom,
-  messageReorderDragAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
   modeAtom,
   RenderMode,
   activeTextEditorsAtom,
@@ -18,7 +17,7 @@ import {
   interactionAtom,
   openMenuAtom,
 } from "./interactionAtom";
-import { CAPABILITIES, can, INTERACTION_KINDS, POLICY } from "./policy";
+import { CAPABILITIES, can, type InteractionState } from "./interactionAtom";
 
 const DRAG = {
   source: "A",
@@ -31,44 +30,60 @@ const DRAG = {
   blockContext: null,
 };
 
+const STATES: InteractionState[] = [
+  { kind: "idle" },
+  { kind: "participantEditor", participant: "A" },
+  { kind: "messageMenu", start: 0, end: 1 },
+  { kind: "gapMenu", id: "g" },
+  { kind: "createDrag", source: "A" },
+  { kind: "reorderDrag", key: "k" },
+  { kind: "writingHeld" },
+];
+const allowedIn = (kind: InteractionState["kind"]) =>
+  CAPABILITIES.filter((cap) =>
+    can(STATES.find((state) => state.kind === kind)!, cap, {
+      mode: RenderMode.Dynamic,
+      textEditing: false,
+    }),
+  );
+
 describe("POLICY table", () => {
   it("defines every capability for every state", () => {
-    for (const kind of INTERACTION_KINDS) {
+    for (const state of STATES) {
       for (const cap of CAPABILITIES) {
-        expect(typeof POLICY[kind][cap]).toBe("boolean");
+        expect(
+          typeof can(state, cap, {
+            mode: RenderMode.Dynamic,
+            textEditing: false,
+          }),
+        ).toBe("boolean");
       }
     }
   });
 
   it("allows everything in idle", () => {
-    for (const cap of CAPABILITIES) expect(POLICY.idle[cap]).toBe(true);
+    expect(allowedIn("idle")).toEqual([...CAPABILITIES]);
   });
 
   it("allows only selection while the participant editor is open", () => {
-    const allowed = CAPABILITIES.filter((cap) => POLICY.participantEditor[cap]);
-    expect(allowed).toEqual(["select"]);
+    expect(allowedIn("participantEditor")).toEqual(["select"]);
   });
 
   it("keeps each drag's own capability so the drag can complete", () => {
-    expect(POLICY.createDrag.createMessage).toBe(true);
-    expect(POLICY.createDrag.reorder).toBe(false);
-    expect(POLICY.reorderDrag.reorder).toBe(true);
-    expect(POLICY.reorderDrag.createMessage).toBe(false);
+    expect(allowedIn("createDrag")).toEqual(["createMessage"]);
+    expect(allowedIn("reorderDrag")).toEqual(["reorder"]);
   });
 
   it("blocks everything while a gap menu is open (its own item is ungated)", () => {
-    const allowed = CAPABILITIES.filter((cap) => POLICY.gapMenu[cap]);
-    expect(allowed).toEqual([]);
+    expect(allowedIn("gapMenu")).toEqual([]);
   });
 
   it("allows only collapse while the writing gate holds a line (ADR 0009)", () => {
-    const allowed = CAPABILITIES.filter((cap) => POLICY.writingHeld[cap]);
-    expect(allowed).toEqual(["collapse"]);
+    expect(allowedIn("writingHeld")).toEqual(["collapse"]);
   });
 
   it("allows only select, reorder and text edit while the message menu is open", () => {
-    const allowed = CAPABILITIES.filter((cap) => POLICY.messageMenu[cap]);
-    expect(allowed).toEqual(["select", "reorder", "textEdit"]);
+    expect(allowedIn("messageMenu")).toEqual(["select", "reorder", "textEdit"]);
   });
 });
 
@@ -123,10 +138,18 @@ describe("interactionAtom (derived from existing atoms in P1)", () => {
 
   it("is reorderDrag while a reorder press is pending or dragging", () => {
     const store = createStore();
-    store.set(messageReorderPendingAtom, { key: "1-2", startX: 0, startY: 0 });
+    store.set(messageReorderAtom, {
+      phase: "pending",
+      key: "1-2",
+      startX: 0,
+      startY: 0,
+    });
     expect(store.get(interactionAtom).kind).toBe("reorderDrag");
-    store.set(messageReorderPendingAtom, null);
-    store.set(messageReorderDragAtom, "1-2");
+    store.set(messageReorderAtom, {
+      phase: "dragging",
+      key: "1-2",
+      drop: null,
+    });
     expect(store.get(interactionAtom).kind).toBe("reorderDrag");
   });
 

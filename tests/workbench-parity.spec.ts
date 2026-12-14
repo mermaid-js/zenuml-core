@@ -115,7 +115,9 @@ for (const [name, code] of Object.entries(cases)) {
         fragmentHeaders: [...document.querySelectorAll(".frame .fragment")].map(
           (element) => ({
             radius: parseFloat(getComputedStyle(element).borderTopLeftRadius),
-            label: box(element.querySelector(".collapsible-header > label")!),
+            label: box(
+              element.querySelector(".collapsible-header .name > label")!,
+            ),
             icon: box(element.querySelector(".header svg path")!),
             badge: box(element.querySelector(".fragment-number")!),
             badgeColor: getComputedStyle(

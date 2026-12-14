@@ -3,7 +3,7 @@ import { useAtomValue } from "jotai";
 import { useCommitCode } from "@/store/useCommitCode";
 import { Position } from "@/parser/Participants";
 import { specialCharRegex } from "@/utils/messageNormalizers";
-import { cn } from "@/utils";
+import { applyDslEdits } from "@/utils/dslEdits";
 import { EditableSpan } from "@/components/common/EditableSpan";
 import { useTextEditingGuard } from "@/components/common/EditableSpan/useTextEditingGuard";
 
@@ -47,69 +47,49 @@ export const ParticipantLabel = (props: {
   const replaceCodeAtPositions = (
     replacements: Array<{ positions: Array<Position>; text: string }>,
   ) => {
-    const edits = replacements
-      .flatMap(({ positions, text }) =>
-        positions.map((position) => ({
-          position,
-          text: normalizeEditableText(text),
-        })),
-      )
-      .sort((a, b) => b.position[0] - a.position[0]);
+    const edits = replacements.flatMap(({ positions, text }) => {
+      const normalized = normalizeEditableText(text);
+      return positions.map((position) => ({ position, text: normalized }));
+    });
+    if (edits.length) {
+      commitCode(applyDslEdits(code, edits), {
+        action: "participant_renamed",
+        label: "inline",
+      });
+    }
+  };
 
-    if (edits.length === 0) return;
-
-    let newCode = code;
-    for (const { position, text } of edits) {
-      const [start, end] = position;
-      newCode = newCode.slice(0, start) + text + newCode.slice(end);
+  const saveLabel = (newText: string) => {
+    if (newText === "" || newText === displayText) return;
+    if (!props.assignee) {
+      replaceCodeAtPositions([
+        { positions: props.labelPositions ?? [], text: newText },
+      ]);
+      return;
     }
 
-    commitCode(newCode, { action: "participant_renamed", label: "inline" });
-  };
+    let nextAssignee = props.assignee ?? "";
+    let nextLabel = newText;
+    const separatorIndex = newText.indexOf(":");
 
-  const createSaveHandler = (
-    positions: Array<Position>,
-    originalText: string,
-  ) => {
-    return (newText: string) => {
-      // If text is empty or same as the original label text, bail out
-      if (newText === "" || newText === originalText) {
-        return;
+    if (separatorIndex >= 0) {
+      const parsedAssignee = newText.slice(0, separatorIndex).trim();
+      const parsedLabel = newText.slice(separatorIndex + 1).trim();
+
+      if (parsedAssignee) {
+        nextAssignee = parsedAssignee;
       }
-
-      replaceCodeAtPositions([{ positions, text: newText }]);
-    };
-  };
-
-  const createCombinedSaveHandler = (originalText: string) => {
-    return (newText: string) => {
-      if (newText === "" || newText === originalText) {
-        return;
+      if (parsedLabel) {
+        nextLabel = parsedLabel;
+      } else {
+        nextLabel = props.labelText;
       }
+    }
 
-      let nextAssignee = props.assignee ?? "";
-      let nextLabel = newText;
-      const separatorIndex = newText.indexOf(":");
-
-      if (separatorIndex >= 0) {
-        const parsedAssignee = newText.slice(0, separatorIndex).trim();
-        const parsedLabel = newText.slice(separatorIndex + 1).trim();
-
-        if (parsedAssignee) {
-          nextAssignee = parsedAssignee;
-        }
-        if (parsedLabel) {
-          nextLabel = parsedLabel;
-        } else {
-          nextLabel = props.labelText;
-        }
-      }
-
-      replaceCodeAtPositions([
-        { positions: props.assigneePositions ?? [], text: nextAssignee },
-        { positions: props.labelPositions ?? [], text: nextLabel },
-      ]);
-    };
+    replaceCodeAtPositions([
+      { positions: props.assigneePositions ?? [], text: nextAssignee },
+      { positions: props.labelPositions ?? [], text: nextLabel },
+    ]);
   };
 
   return (
@@ -117,17 +97,13 @@ export const ParticipantLabel = (props: {
       <EditableSpan
         text={displayText}
         isEditable={props.assignee ? assigneeIsEditable : participantIsEditable}
-        className={cn("name leading-4 right px-1 participant-name")}
+        className="name leading-4 right px-1 participant-name"
         onEditingChange={(editing) => {
           updateTextEditing(editing);
           props.onNameEditingChange?.(editing);
         }}
         ignoreEnterKeyupAfterStart
-        onSave={
-          props.assignee
-            ? createCombinedSaveHandler(displayText)
-            : createSaveHandler(props.labelPositions ?? [], props.labelText)
-        }
+        onSave={saveLabel}
         title="Click to rename"
       />
     </div>

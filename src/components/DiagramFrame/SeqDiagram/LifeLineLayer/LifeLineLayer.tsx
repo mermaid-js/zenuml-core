@@ -9,7 +9,7 @@ import { useAtomValue } from "jotai";
 import { LifeLine } from "./LifeLine";
 import { LifeLineGroup } from "./LifeLineGroup";
 import { MessageCreateControls } from "./MessageCreateControls";
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import { blankParticipant } from "@/parser/Participants";
 import { GroupContext, ParticipantContext, Participants } from "@/parser";
@@ -76,32 +76,38 @@ export const LifeLineLayer = (props: {
             renderLifeLine={props.renderLifeLine}
           />
         )}
-        {explicitChildren.map((child, index) => (
-          <Fragment key={identityKeys.get(child) ?? `index-${index}`}>
-            {child instanceof GroupContext && (
-              <LifeLineGroup
-                context={child}
-                renderParticipants={props.renderParticipants}
-                renderLifeLine={props.renderLifeLine}
-              />
-            )}
-            {child instanceof ParticipantContext && (
-              <LifeLine
-                entity={Participants(child).First()}
-                renderParticipants={props.renderParticipants}
-                renderLifeLine={props.renderLifeLine}
-              />
-            )}
-          </Fragment>
-        ))}
-        {participants.ImplicitArray().map((entity: any) => (
-          <LifeLine
-            key={entity.name}
-            entity={entity}
-            renderParticipants={props.renderParticipants}
-            renderLifeLine={props.renderLifeLine}
-          />
-        ))}
+        {[
+          ...explicitChildren.map((child, index) => ({
+            key: identityKeys.get(child) ?? `index-${index}`,
+            child,
+          })),
+          // Same list and element type as the explicit participants, so a
+          // participant that an edit declares keeps its DOM node.
+          ...participants.ImplicitArray().map((entity: any) => ({
+            key: identityKeys.name(entity.name) ?? entity.name,
+            child: entity,
+          })),
+        ].map(({ key, child }) =>
+          child instanceof GroupContext ? (
+            <LifeLineGroup
+              key={key}
+              context={child}
+              renderParticipants={props.renderParticipants}
+              renderLifeLine={props.renderLifeLine}
+            />
+          ) : (
+            <LifeLine
+              key={key}
+              entity={
+                child instanceof ParticipantContext
+                  ? Participants(child).First()
+                  : child
+              }
+              renderParticipants={props.renderParticipants}
+              renderLifeLine={props.renderLifeLine}
+            />
+          ),
+        )}
         {props.renderParticipants && <MessageCreateControls />}
       </div>
     </div>

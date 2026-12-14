@@ -1025,7 +1025,7 @@ export async function collectLabelData(page) {
     function collectHtmlCriticalFragmentHeaders(root, rootRect) {
       const results = [];
       for (const frag of root.querySelectorAll(".fragment.fragment-critical")) {
-        const header = frag.querySelector(":scope > .header > .frame-tab");
+        const header = frag.querySelector(":scope > .header > .collapsible-header > .frame-tab");
         if (!header) continue;
         const r = header.getBoundingClientRect();
         const box = {

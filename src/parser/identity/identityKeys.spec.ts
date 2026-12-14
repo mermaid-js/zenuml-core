@@ -1,4 +1,5 @@
 import { GroupContext, ParticipantContext, RootContext } from "@/parser";
+import ToCollector from "@/parser/ToCollector";
 import { fragmentOf } from "@/parser/fragmentOf";
 import { describe, expect, it } from "vitest";
 import { createIdentityTracker, headerLabel } from "./identityKeys";
@@ -111,6 +112,22 @@ describe("identity keys", () => {
     const after = head("Alice\ngroup G { B }\nC\nA.m()");
     expect(before).toHaveLength(3);
     expect(after).toEqual(before);
+  });
+
+  it("keeps an implicit participant's key when an edit declares it", () => {
+    const tracker = createIdentityTracker();
+    const before = tracker.update(RootContext("A->C: Ping"));
+    const c0 = before.name("C");
+    const root = RootContext("A as Alice\nC\nA->C: Ping");
+    const after = tracker.update(root);
+    const c = (root.head().children as any[]).find(
+      (child) =>
+        child instanceof ParticipantContext &&
+        ToCollector.getParticipants(child).First()?.name === "C",
+    );
+    expect(c0).toBeDefined();
+    expect(after.get(c)).toBe(c0);
+    expect(after.name("C")).toBe(c0);
   });
 
   it("starts over after an empty diagram", () => {

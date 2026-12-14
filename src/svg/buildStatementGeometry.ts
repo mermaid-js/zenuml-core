@@ -1,433 +1,563 @@
 /**
- * Builds message, occurrence, creation, fragment, return, divider, and comment
- * geometry from the statement tree walker output and positioning engine.
- *
- * buildMessages walks the statements and dispatches each kind to its own
- * builder (buildCallGeometry, buildCreationGeometry, buildFragmentGeometry,
- * and the return / divider / comment builders below); two post-passes then
- * space returns and nest occurrences.
+ * Message, occurrence, creation, fragment, return, divider and comment
+ * geometry, one statement of the layout walk at a time. Positions follow the
+ * HTML renderer's CSS; each offset names the CSS rule it reproduces.
  */
+import { retag, tagAssignment, tagSource } from "./sourceKeys";
 import type { Coordinates } from "@/positioning/Coordinates";
-import type { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
+import type { Context } from "@/parser/semantics";
 import {
-  OCCURRENCE_BAR_SIDE_WIDTH,
+  FRAGMENT_MIN_WIDTH,
   LIFELINE_WIDTH,
+  OCCURRENCE_BAR_SIDE_WIDTH as SIDE,
+  OCCURRENCE_EMPTY_HEIGHT,
+  OCCURRENCE_WIDTH,
 } from "@/positioning/Constants";
-import { COMMENT_LINE_HEIGHT } from "@/positioning/vertical/LayoutMetrics";
-import { TextType } from "@/positioning/Coordinate";
 import Anchor2 from "@/positioning/Anchor2";
-import { buildFragmentGeometry } from "./buildFragmentGeometry";
-import { buildCallGeometry } from "./buildCallGeometry";
-import type { CallGeometry } from "./buildCallGeometry";
-import { buildCreationGeometry } from "./buildCreationGeometry";
-import type { CreationStatementGeometry } from "./buildCreationGeometry";
-import type { StatementContext } from "./statementContext";
+import { contextFrame } from "@/positioning/ContextFrame";
+import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { measureSvgFragmentLabelWidth } from "@/positioning/WidthProviderFunc";
+import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
-import { walkStatements } from "./walkStatements";
-import type { StatementInfo } from "./walkStatements";
-import { computeReturnDebt } from "./computeReturnDebt";
 import CommentClass from "@/components/Comment/Comment";
-import type {
-  ParticipantGeometry,
-  MessageGeometry,
-  SelfCallGeometry,
-  OccurrenceGeometry,
-  CreationGeometry,
-  FragmentGeometry,
-  ReturnGeometry,
-  DividerGeometry,
-  CommentGeometry,
-} from "./geometry";
-import { cssToSvgStyle } from "./svgConstants";
-import type { RootContextNode } from "@/parser/AntlrTypes";
+import {
+  ASYNC_SELF_MESSAGE_HEIGHT,
+  CREATION_MESSAGE_HEIGHT,
+  FRAGMENT_BORDER_WIDTH,
+  MESSAGE_HEIGHT,
+  SELF_MESSAGE_HEIGHT,
+  sectionVisible,
+  type Layout,
+  type StatementInfo,
+} from "./walkStatements";
+import type { ParticipantGeometry } from "./buildParticipantGeometry";
+import { commentTextStyle, PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
 
-export interface BuildMessagesResult {
-  messages: MessageGeometry[];
-  selfCalls: SelfCallGeometry[];
-  occurrences: OccurrenceGeometry[];
-  creations: CreationGeometry[];
-  fragments: FragmentGeometry[];
-  returns: ReturnGeometry[];
-  dividers: DividerGeometry[];
-  comments: CommentGeometry[];
-  maxReturnBottom: number;
+type Style = Record<string, string> | undefined;
+
+const arrow = (
+  fromX: number,
+  toX: number,
+  y: number,
+  label: string,
+  arrowStyle: "solid" | "open",
+  number: string | undefined,
+  style: Style,
+) => ({
+  fromX,
+  toX,
+  y,
+  label,
+  arrowStyle,
+  isSelf: false,
+  isReverse: toX < fromX,
+  number,
+  style,
+});
+
+const reply = (
+  fromX: number,
+  toX: number,
+  y: number,
+  label: string,
+  isReverse: boolean,
+  isSelf: boolean,
+  number: string | undefined,
+  type?: string,
+) => ({
+  fromX,
+  toX,
+  y,
+  label,
+  isReverse,
+  isSelf,
+  number,
+  // Kept out of the serialized geometry unless the assignment is typed.
+  ...(type ? { type } : {}),
+});
+
+export type MessageGeometry = ReturnType<typeof arrow>;
+export type ReturnGeometry = ReturnType<typeof reply>;
+export type FragmentGeometry = ReturnType<typeof fragmentGeometry>;
+export type BuildMessagesResult = ReturnType<typeof buildMessages>;
+
+export interface CommentGeometry {
+  x: number;
+  y: number;
+  text: string;
+  style: Style;
+  fragmentComment?: boolean;
 }
 
+/** SVG text y is the baseline; HTML positions a comment by its visual top. */
+const COMMENT_FONT_ASCENT = 15;
+
 export function buildMessages(
-  rootContext: RootContextNode,
+  layout: Layout,
   coordinates: Coordinates,
-  verticalCoordinates: VerticalCoordinates,
   participants: ParticipantGeometry[],
-  measureText?: (text: string, type: TextType) => number,
-): BuildMessagesResult {
-  const statements = walkStatements(rootContext);
-  const out: BuildMessagesResult = {
-    messages: [],
-    selfCalls: [],
-    occurrences: [],
-    creations: [],
-    fragments: [],
-    returns: [],
-    dividers: [],
-    comments: [],
+) {
+  const out = {
+    messages: [] as MessageGeometry[],
+    selfCalls: [] as (Omit<
+      MessageGeometry,
+      "fromX" | "toX" | "isReverse" | "isSelf"
+    > & {
+      x: number;
+      width: number;
+      height: number;
+      assignee?: string;
+    })[],
+    occurrences: [] as {
+      x: number;
+      y: number;
+      height: number;
+      width: number;
+      participantName: string;
+      collapsed?: boolean;
+    }[],
+    creations: [] as {
+      participant: ParticipantGeometry;
+      message: MessageGeometry;
+    }[],
+    fragments: [] as FragmentGeometry[],
+    returns: [] as ReturnGeometry[],
+    dividers: [] as {
+      y: number;
+      width: number;
+      label: string;
+      labelWidth: number;
+    }[],
+    comments: [] as CommentGeometry[],
     maxReturnBottom: 0,
   };
-  const allParticipants = coordinates.orderedParticipantNames();
-  const blockChildCount = countBlockChildren(statements);
+  const x = (name: string) => coordinates.getPosition(name);
 
-  // --- Scope-aware return height debt computation ---
-  // ReturnStatementVM.measure() reports height=0 for non-self returns, but in HTML
-  // the return element takes ~16px of visual space. This causes all subsequent
-  // elements to be positioned too high. We compute a per-statement adjustment.
-  const RETURN_VISUAL_HEIGHT = 16;
-  const adjustMap = computeReturnDebt(
-    statements,
-    verticalCoordinates,
-    RETURN_VISUAL_HEIGHT,
-  );
-
-  for (const info of statements) {
-    const coord = verticalCoordinates.getStatementCoordinate(info.key);
-    if (!coord) continue;
-
-    // --- Parse styling comments (e.g. // [red] text) ---
-    const commentObj = info.comment
-      ? new CommentClass(info.comment)
+  for (const info of layout.infos) {
+    const top = info.top + info.adjust;
+    const comment = info.comment ? new CommentClass(info.comment) : undefined;
+    const style = comment
+      ? commentTextStyle(comment.messageClassNames, comment.messageStyle)
       : undefined;
-    const ctx: StatementContext = {
-      coord,
-      adjust: adjustMap.get(info.key) || 0,
-      ...commentMetrics(info, commentObj),
-      coordinates,
-      participants,
-      measureText,
-      diagramWidth: coordinates.getWidth(),
-      adjustMap,
-      blockChildCount,
-    };
-
-    // --- Comments (inline, above the statement) ---
-    // Fragment comments are positioned inside buildFragmentGeometry (at fragX,
-    // not sender lifeline); return comments below, once the arrow is known.
+    // The comment sits on the sender lifeline, inside its occurrence bar when
+    // there is one; HTML wraps backtick text in <code> with 2px padding.
+    // Ordinary comments historically have no fragmentComment own key.
+    const note = (left: number, y: number, fragmentComment?: true) => ({
+      x: left,
+      y,
+      text: comment!.text,
+      style: commentTextStyle(
+        comment!.commentClassNames,
+        comment!.commentStyle,
+      ),
+      ...(fragmentComment && { fragmentComment }),
+    });
+    const commentAt = (participant: string, depth: number) =>
+      note(
+        (participant ? x(participant) : 10) +
+          (depth >= 1 ? SIDE + 1 : 1) +
+          (comment!.text.trimStart().startsWith("`") ? 2 : 0),
+        top + COMMENT_FONT_ASCENT,
+      );
     if (
-      commentObj?.text &&
+      comment?.text &&
       info.kind !== "fragment" &&
       !(info.kind === "return" && !info.isSelf)
     ) {
-      out.comments.push(buildInlineComment(info, commentObj, ctx));
+      // An RTL creation's comment sits at the created participant.
+      const rtlCreation =
+        info.kind === "creation" &&
+        info.from &&
+        info.to &&
+        x(info.from) > x(info.to);
+      out.comments.push(
+        commentAt(
+          rtlCreation ? info.to : info.from,
+          info.senderOccurrenceDepth,
+        ),
+      );
     }
+
+    const activate = (
+      toX: number,
+      y: number,
+      height: number,
+      ends: () => [number, number, boolean],
+    ) => {
+      if (height <= 0) return;
+      out.occurrences.push(
+        tagSource(
+          {
+            x: toX - SIDE,
+            y,
+            width: OCCURRENCE_WIDTH,
+            height,
+            participantName: info.to,
+            ...(info.collapsed && { collapsed: true }),
+          },
+          info.key,
+        ),
+      );
+      const label = info.isSelf ? undefined : info.assignment?.assignee;
+      if (!label) return;
+      const returnY = y + height - 2;
+      const [start, end, reverse] = ends();
+      out.returns.push(
+        tagAssignment(
+          reply(
+            start,
+            end,
+            returnY,
+            label,
+            reverse,
+            false,
+            info.number ? `${info.number}.${info.children + 1}` : undefined,
+            info.assignment?.type,
+          ),
+          info.key,
+        ),
+      );
+      out.maxReturnBottom = Math.max(out.maxReturnBottom, returnY + 46);
+    };
 
     switch (info.kind) {
       case "sync":
-      case "async":
-        addCall(out, buildCallGeometry(info, ctx));
-        break;
-      case "creation":
-        addCreation(out, buildCreationGeometry(info, ctx));
-        break;
-      case "fragment":
-        addFragment(
-          out,
-          info,
-          ctx,
-          verticalCoordinates,
-          allParticipants,
-          commentObj,
-        );
-        break;
-      case "return": {
-        const ret = buildReturnGeometry(info, ctx);
-        out.returns.push(ret.geometry);
-        if (commentObj?.text && !info.isSelf) {
-          out.comments.push(
-            buildReturnComment(info, ret.geometry, commentObj, ctx),
+      case "async": {
+        let fromX = x(info.from);
+        const toX = x(info.to);
+        const isAsync = info.kind === "async";
+        const height = !info.isSelf
+          ? MESSAGE_HEIGHT
+          : isAsync
+            ? ASYNC_SELF_MESSAGE_HEIGHT
+            : SELF_MESSAGE_HEIGHT;
+        const messageY = top + info.note + height - 0.5;
+        if (info.senderOccurrenceDepth >= 1 && !info.isSelf)
+          fromX = new Anchor2(fromX, info.senderOccurrenceDepth).facingEdge(
+            fromX < toX,
+          );
+        // A target with active occurrences nests the new one inward.
+        const nesting =
+          (info.targetOccurrenceDepth || (info.targetHasOccurrence ? 1 : 0)) *
+          SIDE;
+        const toRight = fromX < toX;
+        // SVG offsets nested activations from a one-layer wall, regardless of direction.
+        const wall = new Anchor2(toX, 1).facingEdge(!toRight) + nesting;
+        if (info.isSelf) {
+          const call: (typeof out.selfCalls)[number] = {
+            x: new Anchor2(
+              fromX,
+              info.senderOccurrenceDepth,
+            ).rightEdgeOfRightWall(),
+            y: info.top + info.note,
+            width: isAsync ? 28 : OCCURRENCE_WIDTH,
+            height,
+            label: info.label,
+            arrowStyle: isAsync ? "open" : "solid",
+            number: info.number,
+            style,
+            // As the HTML view: `assignee:type =` before the signature.
+            ...(!isAsync && info.assignment
+              ? { assignee: info.assignment.getText() }
+              : {}),
+          };
+          out.selfCalls.push(tagSource(call, info.key));
+        } else {
+          const arrowToX = isAsync
+            ? toX + (toRight ? -nesting : nesting)
+            : wall;
+          out.messages.push(
+            tagSource(
+              arrow(
+                fromX,
+                arrowToX,
+                messageY,
+                info.label,
+                isAsync ? "open" : "solid",
+                info.number,
+                style,
+              ),
+              info.key,
+            ),
           );
         }
-        out.maxReturnBottom = Math.max(out.maxReturnBottom, ret.bottom);
+        if (isAsync) break;
+        const assignee = info.isSelf ? undefined : info.assignment?.assignee;
+        // Stroke is centered; block returns need the remaining 4px of CSS height.
+        activate(
+          toX,
+          messageY - 1.5,
+          info.height -
+            height -
+            info.note +
+            2 +
+            info.inner +
+            (assignee && info.hasBlock ? 4 : 0),
+          () => {
+            // SVG endpoints include the lifeline or activation stroke.
+            let senderX = fromX;
+            if (info.senderOccurrenceDepth === 0)
+              senderX += toRight ? LIFELINE_WIDTH + 1 : LIFELINE_WIDTH;
+            else if (toRight) senderX += 2;
+            return [wall + 1, senderX, toRight];
+          },
+        );
+        break;
+      }
+      case "creation": {
+        const rawFromX = x(info.from);
+        const toX = x(info.to);
+        const isLTR = rawFromX < toX;
+        const depth = info.senderOccurrenceDepth;
+        // The arrow starts from the sender's near occurrence edge.
+        const fromX =
+          depth >= 1 ? rawFromX + (isLTR ? 1 : -1) * depth * SIDE : rawFromX;
+        const target = participants.find((p) => p.name === info.to);
+        if (target)
+          out.creations.push({
+            participant: target,
+            message: tagSource(
+              arrow(
+                fromX,
+                toX,
+                target.y + PARTICIPANT_VISUAL_HEIGHT / 2,
+                info.label,
+                "open",
+                info.number,
+                style,
+              ),
+              info.key,
+            ),
+          });
+        // -2px matches HTML's Occurrence mt-[-2px].
+        const occY = target
+          ? target.y + PARTICIPANT_VISUAL_HEIGHT - 2
+          : info.top + CREATION_MESSAGE_HEIGHT - 2;
+        activate(
+          toX,
+          occY,
+          Math.max(info.top + info.height - occY, OCCURRENCE_EMPTY_HEIGHT),
+          () => {
+            // The created lifeline is not shifted by earlier activations.
+            const nest = Math.max(depth - 1, 0) * SIDE;
+            const sender =
+              depth >= 1
+                ? rawFromX + nest + (isLTR ? SIDE + 2 : -SIDE)
+                : rawFromX;
+            const created = isLTR ? toX - SIDE + 1 : toX + SIDE + 1;
+            return [created, sender, created > sender];
+          },
+        );
+        break;
+      }
+      case "fragment": {
+        const isRef = info.fragment!.kind === "ref";
+        out.fragments.push(
+          tagSource(
+            fragmentGeometry(
+              info,
+              top,
+              isRef ? 0 : info.note,
+              layout,
+              coordinates,
+            ),
+            info.key,
+          ),
+        );
+        // A fragment comment aligns with the fragment's left border; a ref's
+        // sits above the box (the HTML view's absolute -top-4).
+        if (comment?.text)
+          out.comments.push(
+            note(
+              out.fragments[out.fragments.length - 1].x + 1,
+              top + 1 + (isRef ? -18 : 0) + COMMENT_FONT_ASCENT,
+              true,
+            ),
+          );
+        break;
+      }
+      case "return": {
+        const rawFromX = x(info.from);
+        const rawToX = x(info.to);
+        const isReverse = rawToX < rawFromX;
+        // Edge to edge between occurrence walls (the HTML Anchor2 arithmetic);
+        // +1 is the stroke beyond the fill, LIFELINE_WIDTH the RTL inner edge.
+        const from = new Anchor2(rawFromX, info.senderOccurrenceDepth);
+        const to = new Anchor2(rawToX, info.targetOccurrenceDepth || 0);
+        // A non-self return's comment takes its own row (#721). With it removed,
+        // a zero height (4 for a self return) marks the CSS margin collapse
+        // (16.5) from the rest (15.5).
+        const offset = info.isSelf ? 0 : info.note;
+        const collapsed = info.isSelf
+          ? info.height - info.note === 4
+          : info.height - offset === 0;
+        const y = top + (collapsed ? 16.5 : 15.5) + offset;
+        out.returns.push(
+          tagSource(
+            reply(
+              isReverse
+                ? from.leftEdgeOfRightWall()
+                : from.rightEdgeOfRightWall() + 1,
+              isReverse
+                ? to.rightEdgeOfRightWall() + LIFELINE_WIDTH
+                : to.leftEdgeOfRightWall(),
+              y,
+              info.label,
+              isReverse,
+              info.isSelf,
+              info.number,
+            ),
+            info.key,
+          ),
+        );
+        // Above a return, the comment starts at the arrow's left end (#721).
+        if (comment?.text && !info.isSelf)
+          out.comments.push(
+            commentAt(
+              isReverse ? info.to : info.from,
+              isReverse
+                ? info.targetOccurrenceDepth || 0
+                : info.senderOccurrenceDepth,
+            ),
+          );
+        out.maxReturnBottom = Math.max(
+          out.maxReturnBottom,
+          y + (collapsed ? 45.5 : 44.5),
+        );
         break;
       }
       case "divider":
-        out.dividers.push(buildDividerGeometry(info, ctx));
+        out.dividers.push({
+          y: top + info.height / 2,
+          width: coordinates.getWidth(),
+          label: info.label,
+          labelWidth: measureSvgFragmentLabelWidth(
+            resolveEmojiInText(info.label.replace(/^=+\s*|\s*=+$/g, "").trim()),
+          ),
+        });
         break;
     }
   }
 
-  enforceMinReturnGap(out.returns);
-  offsetNestedOccurrences(out.occurrences);
+  // Returns overlap only where an assignment return meets an explicit one.
+  out.returns.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < out.returns.length; i++) {
+    if (out.returns[i].y - out.returns[i - 1].y < 16)
+      out.returns[i] = retag(
+        { ...out.returns[i], y: out.returns[i - 1].y + 16 },
+        out.returns[i],
+      );
+  }
+  // HTML nests an inner occurrence of the same participant in the outer one,
+  // SIDE px to the right per level; detect nesting by y-range containment.
+  out.occurrences = out.occurrences.map((inner, i) => {
+    const depth = out.occurrences.filter(
+      (outer, j) =>
+        i !== j &&
+        outer.participantName === inner.participantName &&
+        outer.y <= inner.y &&
+        outer.y + outer.height >= inner.y + inner.height,
+    ).length;
+    return depth ? { ...inner, x: inner.x + depth * SIDE } : inner;
+  });
   return out;
 }
 
-/** Message style and above-the-statement height from a styling comment. */
-function commentMetrics(
+function fragmentGeometry(
   info: StatementInfo,
-  commentObj: CommentClass | undefined,
-): Pick<StatementContext, "messageStyle" | "commentHeight"> {
-  return {
-    // Applied to message/self-call/creation labels
-    messageStyle: commentObj
-      ? cssToSvgStyle(commentObj.messageStyle)
-      : undefined,
-    // HTML renders the comment above the statement, one COMMENT_LINE_HEIGHT
-    // line box per line (the same arithmetic MarkdownMeasurer runs for the
-    // vertical engine).
-    commentHeight: commentObj?.text
-      ? (info.comment?.trim().split("\n").length || 0) * COMMENT_LINE_HEIGHT
-      : 0,
-  };
-}
-
-function addCall(out: BuildMessagesResult, call: CallGeometry): void {
-  if (call.selfCall) out.selfCalls.push(call.selfCall);
-  if (call.message) out.messages.push(call.message);
-  if (call.occurrence) out.occurrences.push(call.occurrence);
-  if (call.assignmentReturn) out.returns.push(call.assignmentReturn);
-  if (call.returnBottom !== undefined) {
-    out.maxReturnBottom = Math.max(out.maxReturnBottom, call.returnBottom);
+  top: number,
+  note: number,
+  layout: Layout,
+  coordinates: Coordinates,
+) {
+  const fragment = info.fragment!;
+  const frame = contextFrame(info.statNode, coordinates);
+  const coordinateOf = (stat: any) =>
+    layout.coordinates.get(createStatementKey(stat) || "\0");
+  const sections: {
+    guardKeyword?: string;
+    condition?: string;
+    y: number;
+    height: number;
+    conditionWidth?: number;
+    contentInsetLeft?: number;
+  }[] = [];
+  // Hidden sections (an else or finally without a block) are not drawn, nor
+  // any section of a collapsed fragment.
+  const shown = info.collapsed ? [] : fragment.sections.filter(sectionVisible);
+  if (shown.length > 1) {
+    // A later section starts 8px below where the layout stood before it.
+    const ends = info.sectionEnds ?? [];
+    let y = top;
+    fragment.sections.forEach((section, i) => {
+      if (!sectionVisible(section)) return;
+      if (section !== shown[0] && ends[i] !== undefined) y = ends[i] + 8;
+      sections.push({
+        guardKeyword: section.guardKeyword,
+        condition: section.condition,
+        y,
+        height: section !== shown[shown.length - 1] ? 0 : top + info.height - y,
+        conditionWidth:
+          section.guardKeyword === "catch"
+            ? measureSvgFragmentLabelWidth(section.condition ?? "")
+            : undefined,
+      });
+    });
   }
-}
-
-function addCreation(
-  out: BuildMessagesResult,
-  created: CreationStatementGeometry,
-): void {
-  if (created.creation) out.creations.push(created.creation);
-  if (created.occurrence) out.occurrences.push(created.occurrence);
-  if (created.assignmentReturn) out.returns.push(created.assignmentReturn);
-  if (created.returnBottom !== undefined) {
-    out.maxReturnBottom = Math.max(out.maxReturnBottom, created.returnBottom);
-  }
-}
-
-function addFragment(
-  out: BuildMessagesResult,
-  info: StatementInfo,
-  ctx: StatementContext,
-  verticalCoordinates: VerticalCoordinates,
-  allParticipants: string[],
-  commentObj: CommentClass | undefined,
-): void {
-  if (!info.fragmentKind) return;
-  const { coord, adjust } = ctx;
-  const fragmentResult = buildFragmentGeometry(
-    info,
-    { top: coord.top + adjust, height: coord.height },
-    ctx.coordinates,
-    verticalCoordinates,
-    allParticipants,
-    ctx.measureText,
-    ctx.commentHeight,
-    commentObj?.text,
-    commentObj?.commentStyle
-      ? cssToSvgStyle(commentObj.commentStyle)
-      : undefined,
-    coord.top + adjust,
-  );
-  if (fragmentResult) {
-    out.fragments.push(fragmentResult.fragment);
-    if (fragmentResult.comment) out.comments.push(fragmentResult.comment);
-  }
-}
-
-/**
- * Block child count: how many direct children each parent number has.
- * Used to compute assignment return seq numbers (e.g. block with 3 children → return is N.4)
- */
-function countBlockChildren(statements: StatementInfo[]): Map<string, number> {
-  const blockChildCount = new Map<string, number>();
-  for (const s of statements) {
-    if (s.number) {
-      const lastDot = s.number.lastIndexOf(".");
-      const parent = lastDot >= 0 ? s.number.substring(0, lastDot) : "";
-      const ordinal = parseInt(s.number.substring(lastDot + 1), 10);
-      const prev = blockChildCount.get(parent) || 0;
-      if (ordinal > prev) blockChildCount.set(parent, ordinal);
+  // Par separators: HTML draws a 1px border-top above each later statement.
+  // The renderer skips sections[0] and draws a line at each later section.y.
+  const parStatements = fragment.sections[0]?.block?.stat?.() || [];
+  if (
+    fragment.kind === "par" &&
+    !info.collapsed &&
+    !sections.length &&
+    parStatements.length > 1
+  ) {
+    sections.push({ y: top, height: 0 });
+    for (const stat of parStatements.slice(1)) {
+      const inner = coordinateOf(stat);
+      if (inner)
+        sections.push({
+          y: inner.top - 1,
+          height: 0,
+          contentInsetLeft: frame.border.left + frame.halfLeft,
+        });
     }
   }
-  return blockChildCount;
-}
-
-/** Inline comment drawn above any statement except a fragment. */
-export function buildInlineComment(
-  info: StatementInfo,
-  commentObj: CommentClass,
-  ctx: StatementContext,
-): CommentGeometry {
-  const { coord, adjust, coordinates } = ctx;
-  // For RTL creation statements, HTML positions the comment at the target (left side).
-  // For all other cases, the comment is at the sender's position.
-  let commentParticipant = info.from;
-  if (info.kind === "creation" && info.from && info.to) {
-    const fX = coordinates.getPosition(info.from);
-    const tX = coordinates.getPosition(info.to);
-    if (fX > tX) commentParticipant = info.to;
-  }
-  const commentX = commentParticipant
-    ? coordinates.getPosition(commentParticipant)
-    : 10;
-  // SVG text y = baseline; HTML positions by visual top. Add font ascent (~12px for 14px text).
-  const COMMENT_FONT_ASCENT = 15;
-  // Inside an occurrence, HTML positions the comment at the occurrence
-  // bar's inner edge (OCCURRENCE_BAR_SIDE_WIDTH + 1). At the top level
-  // (no active occurrence), the comment sits near the lifeline center.
-  const commentXOffset =
-    info.senderOccurrenceDepth >= 1 ? OCCURRENCE_BAR_SIDE_WIDTH + 1 : 1;
-  // HTML wraps backtick text in <code> with padding:2px (Cosmetic.scss).
-  // Add the same left-padding offset so SVG text aligns with HTML.
-  const codeSpanPadding = commentObj.text.trimStart().startsWith("`") ? 2 : 0;
+  // A ref writes only its content, centred right of its label column.
+  const ref =
+    fragment.kind === "ref"
+      ? {
+          body:
+            (fragment.context as Context<"RefContext">)
+              .Content()
+              ?.getFormattedText() ?? "",
+          bodyLeft: frame.border.left + frame.halfLeft,
+        }
+      : undefined;
   return {
-    x: commentX + commentXOffset + codeSpanPadding,
-    y: coord.top + adjust + COMMENT_FONT_ASCENT,
-    text: commentObj.text,
-    style: cssToSvgStyle(commentObj.commentStyle),
+    kind: fragment.kind,
+    headerLabel: fragment.heading,
+    label: ref || info.collapsed ? "" : fragment.label || "",
+    guardKeyword:
+      fragment.kind === "loop" ? fragment.sections[0]?.guardKeyword : undefined,
+    labelWidth:
+      !ref && fragment.label
+        ? measureSvgFragmentLabelWidth(resolveEmojiInText(fragment.label))
+        : undefined,
+    x: frame.x,
+    y: top,
+    width:
+      frame.left && frame.right
+        ? TotalWidth(info.statNode, coordinates, frame)
+        : Math.max(FRAGMENT_MIN_WIDTH, coordinates.getWidth()),
+    height: info.height,
+    // The header sits inside the 1px top border, below any inline comment.
+    headerY: top + FRAGMENT_BORDER_WIDTH + note,
+    sections,
+    number: info.number as string | undefined,
+    depth: info.depth,
+    ...(info.collapsed && { collapsed: true }),
+    ...ref,
   };
-}
-
-/**
- * Comment above a return (#721). HTML renders it inside the return's own box
- * (Return.tsx), which spans the arrow: so it starts at the arrow's left end,
- * on its own row above the arrow, whichever way the arrow points.
- */
-export function buildReturnComment(
-  info: StatementInfo,
-  ret: ReturnGeometry,
-  commentObj: CommentClass,
-  ctx: StatementContext,
-): CommentGeometry {
-  const COMMENT_FONT_ASCENT = 15;
-  // The box's left edge is the left participant's lifeline, moved past its
-  // occurrence bar when it has one: the same offset buildInlineComment uses.
-  const left = ret.isReverse ? info.to : info.from;
-  const leftDepth = ret.isReverse
-    ? info.targetOccurrenceDepth || 0
-    : info.senderOccurrenceDepth;
-  const offset = leftDepth >= 1 ? OCCURRENCE_BAR_SIDE_WIDTH + 1 : 1;
-  const codeSpanPadding = commentObj.text.trimStart().startsWith("`") ? 2 : 0;
-  return {
-    x: ctx.coordinates.getPosition(left) + offset + codeSpanPadding,
-    y: ctx.coord.top + ctx.adjust + COMMENT_FONT_ASCENT,
-    text: commentObj.text,
-    style: cssToSvgStyle(commentObj.commentStyle),
-  };
-}
-
-/** A `return` statement, plus the lowest point it needs below it. */
-export function buildReturnGeometry(
-  info: StatementInfo,
-  ctx: StatementContext,
-): { geometry: ReturnGeometry; bottom: number } {
-  const { coord, adjust, coordinates } = ctx;
-  const rawFromX = coordinates.getPosition(info.from);
-  const rawToX = coordinates.getPosition(info.to);
-  const isReverse = rawToX < rawFromX;
-  // Return lines run edge-to-edge between occurrence walls; reuse the very
-  // same wall arithmetic the HTML path uses (src/positioning/Anchor2.ts).
-  // LTR: from.rightEdge → to.leftEdge;  RTL: to.rightEdge ← from.leftEdge
-  const fromAnchor = new Anchor2(rawFromX, info.senderOccurrenceDepth);
-  const toAnchor = new Anchor2(rawToX, info.targetOccurrenceDepth || 0);
-  // +1: occurrence stroke extends 1px beyond fill area (stroke-width=2,
-  // centered). Not part of Anchor2 — kept as a separate addition.
-  const RETURN_STROKE_OFFSET = 1;
-  const fromX = isReverse
-    ? fromAnchor.leftEdgeOfRightWall()
-    : fromAnchor.rightEdgeOfRightWall() + RETURN_STROKE_OFFSET;
-  // HTML Anchor2.edgeOffset subtracts LIFELINE_WIDTH from the container width.
-  // For RTL returns, add LIFELINE_WIDTH to reach the inner edge of the target.
-  // For LTR returns, the +1 stroke correction on fromX already accounts for
-  // the Anchor2 LIFELINE_WIDTH subtraction — applying it again on toX would
-  // double-count and shrink the arrow by 2px instead of 1px. Neither term is
-  // part of Anchor2, so both stay outside the accessor call.
-  const toX = isReverse
-    ? toAnchor.rightEdgeOfRightWall() + LIFELINE_WIDTH
-    : toAnchor.leftEdgeOfRightWall();
-  // Return Y positioning: subpixel browser measurement (scoring coord = attrY + 21)
-  // shows the two sub-cases that the positioning engine distinguishes with 0 vs 16px:
-  //   - return with coord.height=0: HTML collapses margin (CSS margin-bottom:-16px on
-  //     last child inside occurrence), SVG needs 16.5. This applies to returns inside
-  //     sync blocks AND returns inside fragment sections that are themselves inside an
-  //     occurrence (e.g. Alt inside a sync method call).
-  //   - all other returns (root/async, or height>0): SVG needs 15.5
-  // These are +0.5 adjustments on the original 16/15 split, validated by
-  // emoji-async-return (root returns: 87.4%->97%) and emoji-return-chain (block returns: 94.5%->98%).
-  // A comment above a non-self return takes its own row (#721); a self
-  // return keeps its existing layout. coord.height includes that row, so the
-  // two sub-cases above are told apart by the height without it.
-  const commentOffset = info.isSelf ? 0 : ctx.commentHeight;
-  const isCollapsed = coord.height - commentOffset === 0;
-  const returnOffset = isCollapsed ? 16.5 : 15.5;
-  const returnY = coord.top + adjust + returnOffset + commentOffset;
-  const returnBottomPad = isCollapsed ? 45.5 : 44.5;
-  return {
-    geometry: {
-      fromX,
-      toX,
-      y: returnY,
-      label: info.label,
-      isReverse,
-      isSelf: info.isSelf,
-      number: info.number,
-    },
-    bottom: returnY + returnBottomPad,
-  };
-}
-
-/** A `==== label ====` divider spanning the diagram width. */
-export function buildDividerGeometry(
-  info: StatementInfo,
-  ctx: StatementContext,
-): DividerGeometry {
-  const { coord, adjust, diagramWidth } = ctx;
-  const cleanLabel = info.label.replace(/^=+\s*|\s*=+$/g, "").trim();
-  return {
-    y: coord.top + adjust + coord.height / 2,
-    width: diagramWidth,
-    label: info.label,
-    labelWidth: measureSvgFragmentLabelWidth(resolveEmojiInText(cleanLabel)),
-  };
-}
-
-/**
- * With scope-aware return debt adjustments, returns are naturally spaced.
- * Only enforce minimum gap if returns genuinely overlap (e.g., assignment returns
- * at occurrence bottom that coincide with explicit returns).
- */
-export function enforceMinReturnGap(returns: ReturnGeometry[]): void {
-  const MIN_RETURN_GAP = 16;
-  returns.sort((a, b) => a.y - b.y);
-  for (let i = 1; i < returns.length; i++) {
-    if (returns[i].y - returns[i - 1].y < MIN_RETURN_GAP) {
-      returns[i] = { ...returns[i], y: returns[i - 1].y + MIN_RETURN_GAP };
-    }
-  }
-}
-
-/**
- * Offset nested occurrences: in HTML, inner occurrences on the same participant
- * are rendered inside the outer occurrence DOM element, offset right by
- * OCCURRENCE_BAR_SIDE_WIDTH (7px) per nesting level. Detect nesting by Y-range containment.
- */
-export function offsetNestedOccurrences(
-  occurrences: OccurrenceGeometry[],
-): void {
-  for (let i = 0; i < occurrences.length; i++) {
-    const inner = occurrences[i];
-    let depth = 0;
-    for (let j = 0; j < occurrences.length; j++) {
-      if (i === j) continue;
-      const outer = occurrences[j];
-      if (
-        outer.participantName === inner.participantName &&
-        outer.y <= inner.y &&
-        outer.y + outer.height >= inner.y + inner.height
-      ) {
-        depth++;
-      }
-    }
-    if (depth > 0) {
-      occurrences[i] = {
-        ...inner,
-        x: inner.x + depth * OCCURRENCE_BAR_SIDE_WIDTH,
-      };
-    }
-  }
 }

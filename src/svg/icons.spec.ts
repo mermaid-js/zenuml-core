@@ -38,7 +38,8 @@ describe("Icon definitions", () => {
       const icon = ICONS[key];
       const [, , w, h] = (icon.viewBox || "0 0 24 24").split(" ").map(Number);
       const scale = 24 / Math.max(w, h);
-      const shapes = icon.content.match(/<(path|ellipse|circle|line)\b[^>]*>/g) ?? [];
+      const shapes =
+        icon.content.match(/<(path|ellipse|circle|line)\b[^>]*>/g) ?? [];
       expect(shapes.length).toBeGreaterThan(0);
       for (const shape of shapes) {
         expect(shape).toContain('stroke="currentColor"');

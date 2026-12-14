@@ -8,6 +8,25 @@
 import { SINGLE_BLOCK_FRAGMENT_KINDS } from "@/positioning/vertical/StatementTypes";
 import type { SingleBlockFragmentKind } from "@/positioning/vertical/StatementTypes";
 import type { BlockNode, StatNode } from "./AntlrTypes";
+import type { Context, ContextOf } from "./semantics";
+
+type SingleBlockFragment = ContextOf<
+  | "LoopContext"
+  | "OptContext"
+  | "ParContext"
+  | "CriticalContext"
+  | "SectionContext"
+>;
+type SectionContext =
+  | SingleBlockFragment
+  | ContextOf<
+      | "IfBlockContext"
+      | "ElseIfBlockContext"
+      | "ElseBlockContext"
+      | "TryBlockContext"
+      | "CatchBlockContext"
+      | "FinallyBlockContext"
+    >;
 
 export type FragmentKind = SingleBlockFragmentKind | "alt" | "tcf" | "ref";
 
@@ -17,9 +36,9 @@ export interface FragmentSection {
   /** Editable guard text: the condition of if / else if / single-block kinds, the exception of catch. */
   condition?: string;
   /** The ANTLR condition node behind `condition` (if / else if / single-block kinds), for editable labels. */
-  conditionContext?: any;
+  conditionContext?: Context<"ConditionContext">;
   /** The section's ANTLR node (`ifBlock`, `catchBlock`, the fragment itself for single-block kinds...). */
-  context: any;
+  context: SectionContext;
   /** False for sections that follow the first one (else if, else, catch, finally). */
   isLeading: boolean;
   block: BlockNode | undefined;
@@ -28,115 +47,115 @@ export interface FragmentSection {
 export interface FragmentView {
   kind: FragmentKind;
   /** The fragment's ANTLR context (`stat.loop()`, `stat.alt()`, ...). */
-  context: any;
+  context:
+    | SingleBlockFragment
+    | ContextOf<"AltContext" | "TcfContext" | "RefContext">;
   /** Section blocks in source order. Empty for `ref`. */
   sections: FragmentSection[];
+  heading?: string;
+  /** Raw reference text or the leading condition used in the SVG labels. */
+  label: string;
 }
 
-const blockOf = (ctx: any): BlockNode | undefined =>
-  ctx?.braceBlock?.()?.block?.();
+const guard = (context: SectionContext) =>
+  "parExpr" in context ? context.parExpr()?.condition() : undefined;
+const exception = (context: SectionContext) =>
+  "invocation" in context ? context.invocation()?.parameters() : undefined;
 
-const conditionOf = (ctx: any): any => ctx?.parExpr?.()?.condition?.();
+function section(
+  context: SectionContext,
+  isLeading: boolean,
+  guardKeyword?: string,
+  readGuard?: typeof guard | typeof exception,
+): FragmentSection {
+  const node = readGuard?.(context);
+  return {
+    context,
+    isLeading,
+    guardKeyword,
+    ...(readGuard && { condition: node?.getFormattedText() || "" }),
+    ...(readGuard === guard && {
+      conditionContext: node as Context<"ConditionContext"> | undefined,
+    }),
+    block: context?.braceBlock()?.block(),
+  };
+}
 
-const conditionText = (ctx: any): string =>
-  conditionOf(ctx)?.getFormattedText?.() || "";
+type Row = [
+  sections: SectionContext | SectionContext[] | null,
+  keyword: string,
+  reader?: typeof guard | typeof exception,
+];
+
+function sectionsOf(rows: Row[]): FragmentSection[] {
+  return rows.flatMap(([child, keyword, reader], index) =>
+    child
+      ? (Array.isArray(child) ? child : [child]).map((node) =>
+          section(node, index === 0, keyword, reader),
+        )
+      : [],
+  );
+}
+
+function readFragment(stat: StatNode): FragmentView | null {
+  for (const kind of SINGLE_BLOCK_FRAGMENT_KINDS) {
+    const context = stat[kind]();
+    if (!context) continue;
+    const keyword = "WHILE" in context ? context.WHILE()?.getText() : undefined;
+    const main = section(context, true, keyword, guard);
+    return {
+      kind,
+      context,
+      label: main.condition ?? "",
+      sections: [main],
+      heading:
+        "atom" in context ? context.atom()?.getFormattedText() : undefined,
+    };
+  }
+
+  const alt = stat.alt();
+  const tcf = stat.tcf();
+  const multi =
+    (alt && {
+      kind: "alt" as const,
+      context: alt,
+      sections: sectionsOf([
+        [alt.ifBlock(), "if", guard],
+        [alt.elseIfBlock(), "else if", guard],
+        [alt.elseBlock(), "else"],
+      ]),
+    }) ||
+    (tcf && {
+      kind: "tcf" as const,
+      context: tcf,
+      sections: sectionsOf([
+        [tcf.tryBlock(), "try"],
+        [tcf.catchBlock(), "catch", exception],
+        [tcf.finallyBlock(), "finally"],
+      ]),
+    });
+  if (multi) {
+    const first = multi.sections[0];
+    return {
+      ...multi,
+      label: first?.guardKeyword === "if" ? (first.condition ?? "") : "",
+    };
+  }
+
+  const context = stat.ref();
+  return context
+    ? {
+        kind: "ref",
+        context,
+        sections: [],
+        label: context.getFormattedText() ?? "",
+      }
+    : null;
+}
+
+const fragments = new WeakMap<StatNode, FragmentView | null>();
 
 export function fragmentOf(stat: StatNode): FragmentView | null {
-  for (const kind of SINGLE_BLOCK_FRAGMENT_KINDS) {
-    const frag: any = stat[kind]?.();
-    if (frag) {
-      return {
-        kind,
-        context: frag,
-        sections: [
-          {
-            context: frag,
-            guardKeyword:
-              kind === "loop" ? frag.WHILE?.()?.getText?.() : undefined,
-            condition: conditionText(frag),
-            conditionContext: conditionOf(frag),
-            isLeading: true,
-            block: blockOf(frag),
-          },
-        ],
-      };
-    }
-  }
-
-  const alt: any = stat.alt?.();
-  if (alt) {
-    const sections: FragmentSection[] = [];
-    const ifBlock = alt.ifBlock?.();
-    if (ifBlock) {
-      sections.push({
-        context: ifBlock,
-        guardKeyword: "if",
-        condition: conditionText(ifBlock),
-        conditionContext: conditionOf(ifBlock),
-        isLeading: true,
-        block: blockOf(ifBlock),
-      });
-    }
-    for (const elseIf of alt.elseIfBlock?.() || []) {
-      sections.push({
-        context: elseIf,
-        guardKeyword: "else if",
-        condition: conditionText(elseIf),
-        conditionContext: conditionOf(elseIf),
-        isLeading: false,
-        block: blockOf(elseIf),
-      });
-    }
-    const elseBlock = alt.elseBlock?.();
-    if (elseBlock) {
-      sections.push({
-        context: elseBlock,
-        guardKeyword: "else",
-        isLeading: false,
-        block: blockOf(elseBlock),
-      });
-    }
-    return { kind: "alt", context: alt, sections };
-  }
-
-  const tcf: any = stat.tcf?.();
-  if (tcf) {
-    const sections: FragmentSection[] = [];
-    const tryBlock = tcf.tryBlock?.();
-    if (tryBlock) {
-      sections.push({
-        context: tryBlock,
-        guardKeyword: "try",
-        isLeading: true,
-        block: blockOf(tryBlock),
-      });
-    }
-    for (const catchBlock of tcf.catchBlock?.() || []) {
-      sections.push({
-        context: catchBlock,
-        guardKeyword: "catch",
-        condition:
-          catchBlock.invocation?.()?.parameters?.()?.getFormattedText?.() || "",
-        isLeading: false,
-        block: blockOf(catchBlock),
-      });
-    }
-    const finallyBlock = tcf.finallyBlock?.();
-    if (finallyBlock) {
-      sections.push({
-        context: finallyBlock,
-        guardKeyword: "finally",
-        isLeading: false,
-        block: blockOf(finallyBlock),
-      });
-    }
-    return { kind: "tcf", context: tcf, sections };
-  }
-
-  const ref: any = stat.ref?.();
-  if (ref) {
-    return { kind: "ref", context: ref, sections: [] };
-  }
-
-  return null;
+  if (!fragments.has(stat)) fragments.set(stat, readFragment(stat));
+  return fragments.get(stat) ?? null;
 }

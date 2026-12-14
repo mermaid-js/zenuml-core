@@ -59,7 +59,9 @@ test("title and fragment tabs fit their content in both renderers", async ({
     svg.innerHTML = renderToSvg(code, { theme: "theme-dark" }).svg;
 
     const title = dom.querySelector(".title.frame-tab")!;
-    const tab = dom.querySelector(".fragment-alt > .header > .name.frame-tab")!;
+    const tab = dom.querySelector(
+      ".fragment-alt > .header > .collapsible-header > .frame-tab",
+    )!;
     const size = (element: Element) => element.getBoundingClientRect().width;
     return {
       titleWidth: size(title),
@@ -67,7 +69,7 @@ test("title and fragment tabs fit their content in both renderers", async ({
       frameWidth: size(dom.querySelector(".frame")!),
       fragmentWidth: size(dom.querySelector(".fragment-alt")!),
       titlePadding: getComputedStyle(title).paddingRight,
-      fragmentPadding: getComputedStyle(tab).paddingRight,
+      fragmentCut: getComputedStyle(tab).getPropertyValue("--tab-cut").trim(),
       fragmentFill: getComputedStyle(tab).getPropertyValue("--tab-fill").trim(),
       ruleColor: getComputedStyle(tab).getPropertyValue("--tab-rule").trim(),
       svgTitleWidth: size(svg.querySelector(".frame-header-bg")!),
@@ -80,7 +82,7 @@ test("title and fragment tabs fit their content in both renderers", async ({
   expect(sizes.titleWidth).toBeLessThan(sizes.frameWidth);
   expect(sizes.fragmentTabWidth).toBeLessThan(sizes.fragmentWidth);
   expect(sizes.titlePadding).toBe("14px");
-  expect(sizes.fragmentPadding).toBe("14px");
+  expect(sizes.fragmentCut).toBe("10px");
   expect(sizes.fragmentFill).toBe("#e9e9e9");
   expect(sizes.ruleColor).toBe("#000000");
   expect(sizes.svgRuleColor).toBe("rgb(0, 0, 0)");
@@ -94,17 +96,16 @@ test("title and fragment tabs fit their content in both renderers", async ({
   await fragment.locator(".collapse-button").click();
   await expect(fragment.locator(":scope > .hidden")).toHaveCount(1);
   const collapsedTab = await fragment
-    .locator(":scope > .header > .frame-tab")
+    .locator(":scope > .header > .collapsible-header > .frame-tab")
     .boundingBox();
   expect(collapsedTab?.width).toBe(sizes.fragmentTabWidth);
 
   await page.emulateMedia({ forcedColors: "active" });
   const title = page.locator("#frame-tabs-dom .title.frame-tab");
   await expect(title).toHaveCSS("forced-color-adjust", "none");
-  await expect(fragment.locator(":scope > .header > .frame-tab")).toHaveCSS(
-    "forced-color-adjust",
-    "none",
-  );
+  await expect(
+    fragment.locator(":scope > .header > .collapsible-header > .frame-tab"),
+  ).toHaveCSS("forced-color-adjust", "none");
   await expect(title.locator(":scope > span")).toHaveCSS(
     "forced-color-adjust",
     "auto",

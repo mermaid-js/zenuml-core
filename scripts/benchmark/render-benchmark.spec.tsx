@@ -7,7 +7,7 @@
  * Measures two layers on a large generated diagram, simulating a user editing
  * code (each iteration uses a distinct code string so string-level memoization
  * cannot short-circuit the work):
- *   A. parse + layout pipeline (RootContext + Coordinates + VerticalCoordinates)
+ *   A. parse + layout pipeline (RootContext + Coordinates + layoutOf)
  *   B. full React render of SeqDiagram via the jotai store
  */
 import { test } from "bun:test";
@@ -16,7 +16,7 @@ import { render } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { RootContext } from "@/parser";
 import { Coordinates } from "@/positioning/Coordinates";
-import { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
+import { layoutOf } from "@/svg/walkStatements";
 import { WidthProviderOnCanvas } from "@/positioning/WidthProviderFunc";
 import { codeAtom } from "@/store/Store";
 import { SeqDiagram } from "@/components/DiagramFrame/SeqDiagram/SeqDiagram";
@@ -101,7 +101,7 @@ test("A. parse + layout pipeline", () => {
     const ctx = RootContext(code);
     const coordinates = new Coordinates(ctx, WidthProviderOnCanvas);
     coordinates.getWidth();
-    new VerticalCoordinates(ctx).getTotalHeight();
+    layoutOf(ctx).totalHeight;
     const dt = performance.now() - t0;
     if (i >= WARMUP) samples.push(dt);
   });

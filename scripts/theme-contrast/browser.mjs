@@ -4,11 +4,11 @@
 
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
-import { PNG } from "pngjs";
 import { TEXT_ROLES, LINE_ROLES, FILL_ROLES, CHROME_SELECTOR } from "./roles.mjs";
 import { walkDiagram } from "./walker.mjs";
-import { Screenshot, measure } from "./sample.mjs";
-import { composite, parseColorAlpha, toHex } from "../color/srgb.mjs";
+import { measureInPool } from "./measure-pool.mjs";
+
+export { resolveSurfaces } from "./measure.mjs";
 
 export async function waitForServer(url, timeoutMs = 120000) {
   const start = Date.now();
@@ -82,33 +82,8 @@ export async function walkAndMeasure(page, dpr, { mode = "dom", rootSelector, sk
     if (before === after) break;
     await page.waitForTimeout(300);
   }
-  const shot = new Screenshot(PNG.sync.read(buf), dpr);
-  const surfaces = resolveSurfaces(shot, walked.surfaces, walked.items);
-  const items = walked.items.map((it) => measure(shot, it, surfaces));
+  const { items, surfaces } = await measureInPool(buf, dpr, walked);
   return { items, screenshot: buf, surfaces };
-}
-
-/**
- * Surface colours as painted: the frame is the frame; a header or divider
- * box with alpha is composited over the frame.
- */
-export function resolveSurfaces(shot, raw, items) {
-  const out = {};
-  const frame = raw.frame ? toOpaque(raw.frame, null) : null;
-  out.frame = frame;
-  for (const k of ["occurrence", "header", "dividerBox"]) {
-    if (!raw[k]) continue;
-    out[k] = toOpaque(raw[k], frame, k === "header" && raw.headerOpacity != null ? Number(raw.headerOpacity) : 1);
-  }
-  return out;
-}
-
-function toOpaque(color, over, extraAlpha = 1) {
-  const [r, g, b, a] = parseColorAlpha(color);
-  const alpha = a * extraAlpha;
-  if (alpha >= 0.999) return toHex([r, g, b]);
-  if (!over) return null;
-  return toHex(composite([r, g, b, alpha], over));
 }
 
 /**

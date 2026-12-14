@@ -128,6 +128,45 @@ describe("flattenInventory", () => {
   });
 });
 
+describe("several Playwright projects", () => {
+  // The svg-view project runs the interaction specs again on another view:
+  // a spec then holds one test per project, and an unprefixed --test-list
+  // line would select the test in every project.
+  const twoProjects = () => {
+    const report = inventory();
+    report.suites[1].specs = report.suites[1].specs!.map((spec: any) => ({
+      ...spec,
+      tests: [
+        { projectName: "chromium", results: [] },
+        { projectName: "svg-view", results: [] },
+      ],
+    }));
+    return report;
+  };
+
+  it("yields one row per project and names the project in each line", () => {
+    const rows = flattenInventory(twoProjects());
+    expect(rows).toHaveLength(8);
+    const top = rows.filter((r) => r.titlePath.join() === "top level");
+    expect(top.map((r) => r.project)).toEqual(["chromium", "svg-view"]);
+    expect(formatTestList(top)).toBe(
+      "[chromium] › interaction/b.spec.ts › top level\n" +
+        "[svg-view] › interaction/b.spec.ts › top level\n",
+    );
+  });
+
+  it("places each project's test in exactly one shard", () => {
+    const rows = flattenInventory(twoProjects());
+    const { estimates } = estimateDurations(rows, timings);
+    const bins = planShards(rows, estimates, 3);
+    const lines = bins.flatMap((b) =>
+      formatTestList(b.tests).split("\n").filter(Boolean),
+    );
+    expect(lines).toHaveLength(8);
+    expect(new Set(lines).size).toBe(8);
+  });
+});
+
 describe("estimateDurations", () => {
   it("gives unknown tests the median of the known ones", () => {
     const rows = flattenInventory(inventory());
@@ -185,10 +224,10 @@ describe("formatTestList", () => {
     );
     const text = formatTestList(rows);
     expect(text.split("\n").filter(Boolean)).toEqual([
-      "interaction/b.spec.ts › top level",
-      "interaction/b.spec.ts › editor › opens",
-      "interaction/b.spec.ts › editor › closes",
-      "interaction/b.spec.ts › editor › nested › deep",
+      "[chromium] › interaction/b.spec.ts › top level",
+      "[chromium] › interaction/b.spec.ts › editor › opens",
+      "[chromium] › interaction/b.spec.ts › editor › closes",
+      "[chromium] › interaction/b.spec.ts › editor › nested › deep",
     ]);
     expect(formatTestList(rows.slice(0, 1), { project: "chromium" })).toBe(
       "[chromium] › interaction/b.spec.ts › top level\n",
@@ -302,7 +341,7 @@ describe("CLI entry points", () => {
     );
     expect(result.bins).toHaveLength(3);
     expect(fs.readFileSync(out, "utf8").trim().split("\n")).toEqual(
-      result.bins[0].tests.map(testKey),
+      result.bins[0].tests.map((test) => `[chromium] › ${testKey(test)}`),
     );
     expect(logs.join("\n")).toMatch(/^shard 1\/3: \d+ tests, estimated/);
     expect(logs.join("\n")).toContain("2 of 7 tests had no timing");

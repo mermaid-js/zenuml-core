@@ -1,23 +1,125 @@
-import { atom, type Atom } from "jotai";
+import { atom, type Atom, type WritableAtom } from "jotai";
 import {
   createMessageDragAtom,
   enableParticipantStyleEditingAtom,
   enableWritingAnimationAtom,
-  messageReorderDragAtom,
-  messageReorderDropAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
   modeAtom,
   renderCodeAtom,
   RenderMode,
   selectedAtom,
   textEditingAtom,
 } from "@/store/Store";
-import {
-  can,
-  type Capability,
-  type InteractionState,
-  type MenuState,
-} from "./policy";
+
+/**
+ * Diagram interaction policy (ADR 0002).
+ *
+ * The diagram is in exactly one primary interaction state. Each state allows
+ * a fixed set of capabilities; every on-canvas control asks `can()` (through
+ * `useCan`) instead of AND-ing its own subset of atoms.
+ *
+ * Embedder flags (`enable*Atom`) are orthogonal: a component still checks its
+ * own flag, because one capability can span several flags (`createMessage`
+ * covers message insertion and divider insertion).
+ */
+
+export type InteractionState =
+  | { kind: "idle" }
+  | { kind: "participantEditor"; participant: string }
+  | { kind: "messageMenu"; start: number; end: number }
+  | { kind: "gapMenu"; id: string }
+  | { kind: "createDrag"; source: string }
+  | { kind: "reorderDrag"; key: string }
+  | { kind: "writingHeld" };
+
+/** The primary states that are stored, not derived (P2): open menus. */
+export type MenuState = Extract<
+  InteractionState,
+  { kind: "messageMenu" } | { kind: "gapMenu" }
+>;
+
+export const CAPABILITIES = [
+  "select",
+  "insertParticipant",
+  "createMessage",
+  "reorder",
+  "collapse",
+  "textEdit",
+  "hoverAffordance",
+] as const;
+export type Capability = (typeof CAPABILITIES)[number];
+
+type Setter = <V>(target: WritableAtom<unknown, [V], void>, value: V) => void;
+
+/**
+ * Every primary state in one table: the capabilities it allows, whether a
+ * press outside its surface leaves it (a drag holds the pointer; only Escape
+ * ends it), and how leaving it writes the atoms that hold it.
+ */
+const STATES: Record<
+  InteractionState["kind"],
+  { allows: readonly Capability[]; press?: true; exit?: (set: Setter) => void }
+> = {
+  idle: { allows: CAPABILITIES },
+  // Click another participant to switch, click away to close. The editor's
+  // own slots and pickers are its active surface and are not gated here.
+  participantEditor: {
+    allows: ["select"],
+    press: true,
+    exit: (set) => set(selectedAtom, []),
+  },
+  // Reorder is allowed for the selected message only
+  // (`useCanReorderMessage`); the menu's own items are not gated here. A
+  // selected message whose menu is closed is `idle`.
+  messageMenu: {
+    allows: ["select", "reorder", "textEdit"],
+    press: true,
+    exit: (set) => set(openMenuAtom, null),
+  },
+  // Only the gap menu's own item (insert divider) works; it is not gated.
+  gapMenu: { allows: [], press: true, exit: (set) => set(openMenuAtom, null) },
+  // Each drag keeps its own capability so the drag can complete. The create
+  // drag selected its source participant; cancelling drops both.
+  createDrag: {
+    allows: ["createMessage"],
+    exit: (set) => {
+      set(createMessageDragAtom, null);
+      set(selectedAtom, []);
+    },
+  },
+  reorderDrag: {
+    allows: ["reorder"],
+    exit: (set) => set(messageReorderAtom, null),
+  },
+  // ADR 0009: the diagram draws gated text, so its token offsets do not match
+  // the document. Nothing may write code; collapse only changes the view.
+  // ADR 0009: the rendered text's token offsets may not match the document.
+  // Collapse is safe because it changes the view without writing source.
+  writingHeld: { allows: ["collapse"] },
+};
+
+/** Whether a press outside the surface of `state` leaves it. */
+export const pressExits = (state: InteractionState) =>
+  !!STATES[state.kind].press;
+
+export interface PolicyContext {
+  mode: RenderMode;
+  /** Overlay: a text editor is active somewhere in this diagram. */
+  textEditing: boolean;
+}
+
+export const can = (
+  state: InteractionState,
+  cap: Capability,
+  { mode, textEditing }: PolicyContext,
+): boolean => {
+  // Collapse only changes the view, so it stays live in `RenderMode.Static`:
+  // mermaid renders static diagrams and users collapse fragments there.
+  if (mode !== RenderMode.Dynamic && cap !== "collapse") return false;
+  // Text editing nests inside any state: nothing outside the active editor.
+  if (textEditing && cap !== "textEdit") return false;
+  return STATES[state.kind].allows.includes(cap);
+};
 
 /**
  * The open menu, stored (ADR 0002, P2). At most one menu is open per
@@ -60,8 +162,7 @@ export const derivedInteractionAtom = atom<InteractionState | null>((get) => {
   const createDrag = get(createMessageDragAtom);
   if (createDrag) return { kind: "createDrag", source: createDrag.source };
 
-  const reorderKey =
-    get(messageReorderDragAtom) ?? get(messageReorderPendingAtom)?.key;
+  const reorderKey = get(messageReorderAtom)?.key;
   if (reorderKey) return { kind: "reorderDrag", key: reorderKey };
 
   const selected = get(selectedAtom);
@@ -101,27 +202,8 @@ export const yieldMenuAtom = atom(null, (get, set) => {
 export const exitInteractionAtom = atom(
   null,
   (get, set, state: InteractionState) => {
-    const current = get(interactionAtom);
-    if (current.kind !== state.kind) return;
-    switch (current.kind) {
-      case "participantEditor":
-        set(selectedAtom, []);
-        break;
-      case "messageMenu":
-      case "gapMenu":
-        set(openMenuAtom, null);
-        break;
-      case "createDrag":
-        // The drag selected its source participant; cancelling drops both.
-        set(createMessageDragAtom, null);
-        set(selectedAtom, []);
-        break;
-      case "reorderDrag":
-        set(messageReorderPendingAtom, null);
-        set(messageReorderDragAtom, null);
-        set(messageReorderDropAtom, null);
-        break;
-    }
+    if (get(interactionAtom).kind === state.kind)
+      STATES[state.kind].exit?.(set);
   },
 );
 

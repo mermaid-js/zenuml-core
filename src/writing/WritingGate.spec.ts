@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RootContext } from "@/parser";
-import { shownOf } from "./shown";
+import { shownOf } from "./WritingGate";
 import { IDLE_FLUSH_MS, LOSS_HOLD_MS, Tempo, WritingGate } from "./WritingGate";
 
 const make = (code: string) => {

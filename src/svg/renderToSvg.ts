@@ -6,7 +6,6 @@
 import { RootContext } from "@/parser";
 import { DIAGRAM_HEADER_HEIGHT, FRAME_TAB_CUT } from "@/positioning/Constants";
 import { Coordinates } from "@/positioning/Coordinates";
-import { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
 import {
   measureTextWithFont,
   WidthProviderOnCanvas,
@@ -26,8 +25,17 @@ import { renderGroup } from "./components/group";
 import { esc } from "./components/svgUtils";
 import { messageNumberWidth } from "./components/numbering";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
-import type { DiagramGeometry } from "./geometry";
-import { buildThemeStyles, resolvePalette } from "./themes";
+import type { DiagramGeometry } from "./buildGeometry";
+import type { LayoutOptions } from "./walkStatements";
+import {
+  buildThemeStyles,
+  collapseIconStyles,
+  resolvePalette,
+  richCommentStyles,
+  themeBorderWidth,
+  themeDividerPadding,
+  themeShapeStyles,
+} from "./themes";
 import type { SvgPalette, SvgTheme } from "./themes";
 import { normaliseBackingColor, safeSvgPalette } from "@/surface";
 import type { RenderSurface } from "@/surface";
@@ -42,8 +50,22 @@ export interface RenderOptions {
   backingColor?: string;
   /** Show sequence references and their badges; defaults to true. */
   enableNumbering?: boolean;
-  /** Optional emoji shortcode-to-Unicode cache (for future use by Task 8) */
-  emojiCache?: Map<string, string>;
+  /**
+   * Draw no title band when the diagram has no title: the content starts
+   * right under the frame's top border. Off by default, which keeps the band.
+   */
+  omitEmptyTitleBand?: boolean;
+  /**
+   * @internal The editable SVG view's layout: the HTML view's first-gap
+   * clearance and the collapsed fragments and calls. Off by default.
+   */
+  layout?: LayoutOptions;
+  /**
+   * @internal The editable SVG view: draw the frame background as its own
+   * `rect.frame-background` under a border ring, so a host can blank it
+   * as it blanks the HTML view's `.bg-skin-frame`. Off by default.
+   */
+  separableFrameBackground?: boolean;
 }
 
 export interface RenderResult {
@@ -55,7 +77,7 @@ export interface RenderResult {
   width: number;
   height: number;
   viewBox: string;
-  /** The geometry IR used to produce this SVG (undefined for empty input) */
+  /** @internal The geometry IR behind this SVG (undefined for empty input) */
   geometry?: DiagramGeometry;
 }
 
@@ -91,13 +113,12 @@ export function renderToSvg(
 
   // 2. Layout (uses canvas provider — no DOM)
   const coordinates = new Coordinates(rootContext, WidthProviderOnCanvas);
-  const verticalCoordinates = new VerticalCoordinates(rootContext);
 
   // 3. Extract title (resolve emoji shortcodes)
   const titleContext = rootContext.title?.();
   const rawTitle =
-    titleContext && typeof (titleContext as any).content === "function"
-      ? (titleContext as any).content()
+    typeof titleContext?.content === "function"
+      ? titleContext.content()
       : undefined;
   const title = rawTitle ? resolveEmojiInText(rawTitle) : undefined;
 
@@ -105,20 +126,21 @@ export function renderToSvg(
   const geometry = buildGeometry({
     rootContext,
     coordinates,
-    verticalCoordinates,
     title,
-    measureText: WidthProviderOnCanvas,
     enableNumbering: options?.enableNumbering,
+    blank: !code.trim(),
+    layout: options?.layout,
   });
 
   // 5. Render to SVG
-  return { ...composeSvg(geometry, safeOptions), geometry };
+  return { ...composeSvg(geometry, safeOptions, surface), geometry };
 }
 
-function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
-  const surface = {
-    backgroundColor: options?.palette?.canvasBg ?? "transparent",
-  };
+function composeSvg(
+  g: DiagramGeometry,
+  options: RenderOptions | undefined,
+  surface: RenderSurface,
+): RenderResult {
   const padding = 10;
   const headerH = FRAME_VIEWPORT_HEADER_ALLOWANCE;
   // Content left offset = 1 (frame border) + 10 (seq-diagram px-2.5 padding) + frameBorderLeft
@@ -126,36 +148,17 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
   let contentLeftMargin = 1 + padding + g.frameBorderLeft;
   // Deep sequence references can be wider than their source participant's
   // left margin. Keep their full badge inside the exported frame.
-  let numberLeft = 0;
-  for (const message of [
-    ...g.messages,
-    ...g.creations.map((creation) => creation.message),
-  ]) {
-    if (!message.number) continue;
-    numberLeft = Math.min(
-      numberLeft,
-      Math.min(message.fromX, message.toX) +
-        1 -
-        4 -
-        messageNumberWidth(message.number),
-    );
-  }
-  for (const call of g.selfCalls) {
-    if (call.number)
-      numberLeft = Math.min(
-        numberLeft,
-        call.x - 3 - messageNumberWidth(call.number),
-      );
-  }
-  for (const returned of g.returns) {
-    if (returned.number && !returned.isSelf)
-      numberLeft = Math.min(
-        numberLeft,
-        Math.min(returned.fromX, returned.toX) -
-          4 -
-          messageNumberWidth(returned.number),
-      );
-  }
+  const badge = (right: number, number?: string) =>
+    number ? right - messageNumberWidth(number) : 0;
+  const numberLeft = [
+    ...[...g.messages, ...g.creations.map((c) => c.message)].map((m) =>
+      badge(Math.min(m.fromX, m.toX) + 1 - 4, m.number),
+    ),
+    ...g.selfCalls.map((call) => badge(call.x - 3, call.number)),
+    ...g.returns.map((r) =>
+      r.isSelf ? 0 : badge(Math.min(r.fromX, r.toX) - 4, r.number),
+    ),
+  ].reduce((min, x) => Math.min(min, x), 0);
   contentLeftMargin += Math.max(0, padding - contentLeftMargin - numberLeft);
   const titleTabWidth = g.title
     ? measureTextWithFont(g.title.replace(/\s+/g, " "), "14px") +
@@ -166,83 +169,47 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
     g.width + contentLeftMargin + padding + g.frameBorderRight + 1,
     Math.ceil(titleTabWidth) + 2,
   );
-  const viewHeight = g.height + padding * 2 + headerH - 1; // -1 to match HTML CSS border-box visual height
+  const band = !(options?.omitEmptyTitleBand && !g.title);
+  const contentTop = 1 + (band ? DIAGRAM_HEADER_HEIGHT : 0);
+  // Subtract the inner edge to match the HTML border-box height.
+  const viewHeight =
+    g.height + padding * 2 + headerH - 1 - (band ? 0 : DIAGRAM_HEADER_HEIGHT);
 
-  const parts: string[] = [];
-
-  // Groups (behind everything, dashed outline containers)
-  for (const grp of g.groups) {
-    parts.push(renderGroup(grp));
-  }
-
-  // Lifelines (behind everything except groups)
-  for (const l of g.lifelines) {
-    parts.push(renderLifeline(l));
-  }
-
-  // Participants — split into non-creation (painted before occurrences) and
-  // creation (painted after occurrences so the participant box covers the bar)
-  const creationNames = new Set(g.creations.map((c) => c.participant.name));
-  for (const p of g.participants) {
-    if (!creationNames.has(p.name)) {
-      parts.push(renderParticipant(p));
-    }
-  }
-
-  // Occurrences (activation boxes on lifelines — before messages so arrows paint on top)
-  for (const o of g.occurrences) {
-    parts.push(renderOccurrence(o));
-  }
-
-  // Creation participants (painted after occurrences so they appear on top of bars)
-  for (const p of g.participants) {
-    if (creationNames.has(p.name)) {
-      parts.push(renderParticipant(p));
-    }
-  }
-
-  // Messages
-  for (const m of g.messages) {
-    parts.push(renderMessage(m));
-  }
-
-  // Self-calls
-  for (const s of g.selfCalls) {
-    parts.push(renderSelfCall(s));
-  }
-
-  // Creation arrows (dashed line to newly created participant)
-  for (const c of g.creations) {
-    parts.push(renderCreation(c));
-  }
-
-  // Returns (dashed lines)
-  for (const r of g.returns) {
-    parts.push(renderReturn(r));
-  }
-
-  // Fragments (on top of occurrences, below dividers/comments)
-  for (const f of g.fragments) {
-    parts.push(renderFragment(f));
-  }
-
-  // Dividers (full-width lines with labels)
-  for (const d of g.dividers) {
-    parts.push(renderDivider(d));
-  }
-
-  // Comments (inline text above statements)
-  for (const c of g.comments) {
-    parts.push(renderComment(c));
-  }
+  // Paint order: groups and lifelines at the back; created participants
+  // after occurrences so their box covers the bar; fragments, dividers and
+  // comments on top.
+  const created = new Set(g.creations.map((c) => c.participant.name));
+  const border = themeBorderWidth(options?.theme);
+  const participant = (p: (typeof g.participants)[number]) =>
+    renderParticipant(p, border);
+  const parts = [
+    ...g.groups.map(renderGroup),
+    ...g.lifelines.map(renderLifeline),
+    ...g.participants.filter((p) => !created.has(p.name)).map(participant),
+    ...g.occurrences.map((o) => renderOccurrence(o, border)),
+    ...g.participants.filter((p) => created.has(p.name)).map(participant),
+    ...g.messages.map(renderMessage),
+    ...g.selfCalls.map(renderSelfCall),
+    ...g.creations.map(renderCreation),
+    ...g.returns.map(renderReturn),
+    ...g.fragments.map(renderFragment),
+    ...g.dividers.map((d) =>
+      renderDivider(d, themeDividerPadding(options?.theme)),
+    ),
+    ...g.comments.map(renderComment),
+  ];
 
   // Frame: border as two nested rects (matches CSS border-box rendering)
   const r = FRAME_BORDER_RADIUS;
-  const frameSvg = [
-    `<rect class="frame-border-outer" x="0" y="0" width="${viewWidth}" height="${viewHeight}" rx="${r}" fill="#666"/>`,
-    `<rect class="frame-border-inner" x="1" y="1" width="${viewWidth - 2}" height="${viewHeight - 2}" rx="${Math.max(0, r - 1)}" fill="#fff"/>`,
-  ].join("\n");
-  const contentTop = 1 + DIAGRAM_HEADER_HEIGHT;
+  const frameSvg = options?.separableFrameBackground
+    ? [
+        `<rect class="frame-background" x="1" y="1" width="${viewWidth - 2}" height="${viewHeight - 2}" rx="${r - 1}" fill="#fff"/>`,
+        `<path class="frame-border-outer" fill-rule="evenodd" d="${roundedRect(0, 0, viewWidth, viewHeight, r)} ${roundedRect(1, 1, viewWidth - 2, viewHeight - 2, r - 1)}" fill="#666"/>`,
+      ].join("\n")
+    : [
+        `<rect class="frame-border-outer" x="0" y="0" width="${viewWidth}" height="${viewHeight}" rx="${r}" fill="#666"/>`,
+        `<rect class="frame-border-inner" x="1" y="1" width="${viewWidth - 2}" height="${viewHeight - 2}" rx="${Math.max(0, r - 1)}" fill="#fff"/>`,
+      ].join("\n");
   const titleSvg = g.title
     ? renderFrameTab(
         1,
@@ -258,9 +225,21 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
 
   const viewBox = `0 0 ${viewWidth} ${viewHeight}`;
 
-  const defs = `<defs>\n  <style>${buildThemeStyles(resolveSvgPalette(options))}</style>\n</defs>`;
-  const frame = `${frameSvg}\n${titleSvg}`;
-  const content = `<g transform="translate(${contentLeftMargin}, ${contentTop})">\n${parts.join("\n")}\n</g>`;
+  const body = parts.join("\n");
+  const rich = /class="(?:comment-text comment-code|http-method-)/.test(body)
+    ? richCommentStyles(options?.theme)
+    : "";
+  const palette = resolveSvgPalette(options);
+  const collapse = body.includes('class="collapse-icon')
+    ? collapseIconStyles(palette)
+    : "";
+  const separable = options?.separableFrameBackground
+    ? `\n  .frame-background { fill: ${palette.frameBg}; }${palette.titleBg ? "" : "\n  .frame-header-bg { fill: none; }"}`
+    : "";
+  const shapes = themeShapeStyles(options?.theme);
+  const defs = `<defs>\n  <style>${buildThemeStyles(palette)}${shapes}${rich}${collapse}${separable}</style>\n</defs>`;
+  const frame = titleSvg ? `${frameSvg}\n${titleSvg}` : frameSvg;
+  const content = `<g transform="translate(${contentLeftMargin}, ${contentTop})">\n${body}\n</g>`;
   const backing =
     options?.backingColor !== undefined
       ? `<rect class="export-backing" x="0" y="0" width="${viewWidth}" height="${viewHeight}" style="fill: ${normaliseBackingColor(options.backingColor)} !important"/>`
@@ -281,6 +260,12 @@ function composeSvg(g: DiagramGeometry, options?: RenderOptions): RenderResult {
     viewBox,
     surface,
   };
+}
+
+/** A closed rounded-rectangle subpath, as `<rect rx>` draws it. */
+function roundedRect(x: number, y: number, w: number, h: number, r: number) {
+  const arc = (dx: number, dy: number) => `a${r},${r} 0 0 1 ${dx},${dy}`;
+  return `M${x + r},${y}h${w - 2 * r}${arc(r, r)}v${h - 2 * r}${arc(-r, r)}h${-(w - 2 * r)}${arc(-r, -r)}v${-(h - 2 * r)}${arc(r, -r)}z`;
 }
 
 function resolveSvgPalette(options?: RenderOptions): SvgPalette {

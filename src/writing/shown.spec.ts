@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RootContext } from "@/parser";
-import { lostElements, shownOf } from "./shown";
+import { lostElements, shownOf } from "./WritingGate";
 
 const shown = (code: string) => shownOf(RootContext(code));
 

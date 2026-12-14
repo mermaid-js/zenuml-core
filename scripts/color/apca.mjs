@@ -26,9 +26,14 @@ const SA98G = {
   deltaYmin: 0.0005,
 };
 
+// The audit asks for the luminance of every pixel it samples, and a pixel
+// channel is one of 256 integers. The table holds the same Math.pow results,
+// so a lookup returns the identical double; any other value is computed.
+const LINEAR = Float64Array.from({ length: 256 }, (_, c) => Math.pow(c / 255, SA98G.mainTRC));
+const lin = (c) => (Number.isInteger(c) && c >= 0 && c <= 255 ? LINEAR[c] : Math.pow(c / 255, SA98G.mainTRC));
+
 /** APCA luminance (Ys) of an opaque sRGB colour given as [r, g, b] 0..255. */
 export function apcaLuminance([r, g, b]) {
-  const lin = (c) => Math.pow(c / 255, SA98G.mainTRC);
   return SA98G.sRco * lin(r) + SA98G.sGco * lin(g) + SA98G.sBco * lin(b);
 }
 

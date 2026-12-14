@@ -1,3 +1,4 @@
+import { describeMessageEdit } from "@/utils/messageEdit";
 import { RootContext } from "@/parser";
 import {
   codeAtom,
@@ -38,7 +39,10 @@ const renderPanel = () => {
   const openMenu = async () => {
     const context = RootContext(CODE)?.block()?.stat()[0]?.message();
     await act(async () => {
-      store.get(onMessageClickAtom)(context, view.getByTestId("message"));
+      store.get(onMessageClickAtom)(
+        describeMessageEdit("sync", context),
+        view.getByTestId("message"),
+      );
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
   };

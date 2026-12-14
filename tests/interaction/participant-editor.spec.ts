@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { drawn, expect, test } from "../fixtures";
 
 const lastCode = (page: Page) =>
   page.evaluate(() => (window as any).__lastContentChange ?? "");
@@ -37,7 +38,7 @@ const pickColor = async (page: Page, name: string) => {
 };
 
 test.describe("participant editor", () => {
-  test("shows the pill, both slots and the name row, with no none options", async ({
+  test("shows the pill, both slots and the name row; each picker starts with a none item", async ({
     page,
   }) => {
     await page.goto("/e2e/fixtures/insert-participant.html");
@@ -57,7 +58,7 @@ test.describe("participant editor", () => {
     await expect(panel.getByLabel("Display as", { exact: true })).toHaveValue(
       "",
     );
-    // Empty slots have no clear half.
+    // No slot has a clear button; clearing is in the pickers.
     await expect(panel.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
 
     // The DSL line shows only while the editor is hovered or focused.
@@ -74,9 +75,11 @@ test.describe("participant editor", () => {
     await expect(colorPicker(page)).toBeVisible();
     await expect(typePicker(page)).toHaveCount(0);
     await expect(page.getByText("Default", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("No color")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: /no colou?r|remove colou?r/i }),
+      colorPicker(page).getByRole("button").first(),
+    ).toHaveAccessibleName("No colour");
+    await expect(
+      page.getByRole("button", { name: /remove colou?r/i }),
     ).toHaveCount(0);
   });
 
@@ -128,6 +131,7 @@ test.describe("participant editor", () => {
 
   test("finds cloud icons by search and applies the key as the type", async ({
     page,
+    view,
   }) => {
     await page.goto("/e2e/fixtures/insert-participant.html");
     const participant = page.locator('.participant[data-participant-id="A"]');
@@ -148,7 +152,7 @@ test.describe("participant editor", () => {
       "@s3glacier A",
     );
     await expect(options).toHaveCount(0);
-    await expect(participant.locator("svg").first()).toBeVisible();
+    await expect(drawn(page, view).icon("A").first()).toBeVisible();
   });
 
   test("renames the identifier everywhere, even with a display label", async ({
@@ -293,12 +297,15 @@ test.describe("participant editor", () => {
 
   test("hovering a swatch previews the box without editing the code", async ({
     page,
+    view,
   }) => {
     await page.goto("/e2e/fixtures/insert-participant.html");
-    const participant = page.locator('.participant[data-participant-id="A"]');
+    const { box, fill, name, ink } = drawn(page, view);
+    const participant = box("A");
     await openPanel(page, "A");
     const before = await participant.evaluate(
-      (el) => getComputedStyle(el).backgroundColor,
+      (el, fill) => getComputedStyle(el).getPropertyValue(fill),
+      fill,
     );
 
     await colorSlot(page).click();
@@ -307,21 +314,21 @@ test.describe("participant editor", () => {
       exact: true,
     });
     await deepBlue.hover();
-    await expect(participant).toHaveCSS("background-color", "rgb(29, 78, 216)");
-    await expect(participant).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(participant).toHaveCSS(fill, "rgb(29, 78, 216)");
+    await expect(name("A")).toHaveCSS(ink, "rgb(255, 255, 255)");
     expect(await lastCode(page)).toBe("");
 
     // Leaving the swatches drops the preview.
     await page.mouse.move(600, 600);
-    await expect(participant).toHaveCSS("background-color", before);
+    await expect(participant).toHaveCSS(fill, before);
     expect(await lastCode(page)).toBe("");
 
     await deepBlue.click();
     await expect.poll(() => lastCode(page)).toBe("A #1d4ed8\nC\nA->C: Ping");
-    await expect(participant).toHaveCSS("background-color", "rgb(29, 78, 216)");
+    await expect(participant).toHaveCSS(fill, "rgb(29, 78, 216)");
   });
 
-  test("the split-slot clear half removes the type and the colour", async ({
+  test("the pickers' none item removes the type and the colour", async ({
     page,
   }) => {
     await page.goto("/e2e/fixtures/insert-participant.html");
@@ -333,19 +340,70 @@ test.describe("participant editor", () => {
     await pickColor(page, "Deep blue");
     await expect(preview).toHaveText("@Database A #1d4ed8");
 
+    // A filled slot shows no clear button on hover.
     await iconSlot(page).hover();
-    await panel
-      .getByRole("button", { name: "Remove type", exact: true })
+    await expect(panel.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+
+    await iconSlot(page).click();
+    await typePicker(page)
+      .getByRole("button", { name: "No icon", exact: true })
       .click();
     await expect(preview).toHaveText("A #1d4ed8");
+    await expect(typePicker(page)).toHaveCount(0);
 
-    await colorSlot(page).hover();
-    await panel
-      .getByRole("button", { name: "Remove colour", exact: true })
+    await colorSlot(page).click();
+    await colorPicker(page)
+      .getByRole("button", { name: "No colour", exact: true })
       .click();
     await expect(preview).toHaveText("A");
+    await expect(colorPicker(page)).toHaveCount(0);
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+    await expect(colorSlot(page)).toBeFocused();
+  });
+
+  test("the none item is reachable from the keyboard", async ({ page }) => {
+    await page.goto("/e2e/fixtures/insert-participant.html");
+    await openPanel(page, "A");
+    const panel = page.getByTestId("participant-style-panel");
+    const preview = panel.getByTestId("participant-dsl-preview");
+    await pickColor(page, "Rose");
+    await expect(preview).toHaveText("A #fda4af");
+
+    await colorSlot(page).focus();
+    await page.keyboard.press("Enter");
+    // Focus starts on the current swatch; Shift+Tab reaches the none item.
+    await expect(
+      colorPicker(page).getByRole("button", { name: "Rose", exact: true }),
+    ).toBeFocused();
+    const none = colorPicker(page).getByRole("button", {
+      name: "No colour",
+      exact: true,
+    });
+    while (!(await none.evaluate((el) => el === document.activeElement))) {
+      await page.keyboard.press("Shift+Tab");
+    }
+    await page.keyboard.press("Enter");
+    await expect(preview).toHaveText("A");
+  });
+
+  test("the none item on an empty slot is the current choice and writes no code", async ({
+    page,
+  }) => {
+    await page.goto("/e2e/fixtures/insert-participant.html");
+    await openPanel(page, "A");
+    await colorSlot(page).click();
+    const none = colorPicker(page).getByRole("button", {
+      name: "No colour",
+      exact: true,
+    });
+    await expect(none).toHaveAttribute("aria-pressed", "true");
+    // Focus still starts on the first swatch, not on the none item.
+    await expect(
+      colorPicker(page).getByRole("button", { name: "Rose", exact: true }),
+    ).toBeFocused();
+    await none.click();
+    await expect(colorPicker(page)).toHaveCount(0);
+    expect(await lastCode(page)).toBe("");
   });
 
   test("Delete or Backspace on a focused filled slot clears it", async ({
@@ -640,7 +698,7 @@ test.describe("participant editor", () => {
     expect(await lastCode(page)).toBe("");
   });
 
-  test("a mouse pick leaves a plain colour slot, not the split pill", async ({
+  test("a mouse pick returns focus to the plain colour slot", async ({
     page,
   }) => {
     await page.goto("/e2e/fixtures/insert-participant.html");
@@ -649,12 +707,12 @@ test.describe("participant editor", () => {
 
     await pickColor(page, "Blue");
     await page.mouse.move(600, 600);
-    await expect(panel.getByRole("button", { name: "Remove colour" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
     // Keyboard flow is kept: focus returns to the slot.
     await expect(colorSlot(page)).toBeFocused();
   });
 
-  test("keyboard focus on a filled colour slot splits it and rings the wrapper", async ({
+  test("keyboard focus on a filled colour slot rings the slot itself", async ({
     page,
   }) => {
     await page.goto("/e2e/fixtures/insert-participant.html");
@@ -668,12 +726,10 @@ test.describe("participant editor", () => {
     await page.keyboard.press("Shift");
     await colorSlot(page).focus();
 
-    await expect(panel.getByRole("button", { name: "Remove colour" })).toBeVisible();
-    const shadows = await colorSlot(page).evaluate((el) => ({
-      main: getComputedStyle(el).boxShadow,
-      wrapper: getComputedStyle(el.parentElement!).boxShadow,
-    }));
-    expect(shadows.main).toBe("none");
-    expect(shadows.wrapper).not.toBe("none");
+    await expect(panel.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+    const shadow = await colorSlot(page).evaluate(
+      (el) => getComputedStyle(el).boxShadow,
+    );
+    expect(shadow).not.toBe("none");
   });
 });

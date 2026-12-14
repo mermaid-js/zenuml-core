@@ -14,10 +14,18 @@
   pointer-events: none;
 }
 
-.fragment > .header > .frame-tab {
+.zenuml .fragment > .header > .collapsible-header > .frame-tab {
   --tab-fill: var(
     --color-bg-fragment-header,
     var(--color-bg-frame, var(--color-bg-base, var(--color-backup-white, #fff)))
+  );
+  padding-right: 0;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--tab-cut)),
+    calc(100% - var(--tab-cut)) 100%,
+    0 100%
   );
   --tab-rule: var(
     --color-border-fragment-header-rule,
@@ -25,7 +33,16 @@
   );
 }
 
-.fragment > .rounded-t > .frame-tab {
+.fragment > .header > .collapsible-header > .frame-tab > .name {
+  padding-right: 4px;
+}
+
+/* Keep the diagonal clear of text even if a host styles .name's padding. */
+.fragment > .header > .collapsible-header > .frame-tab > .name > label {
+  margin-right: var(--tab-cut);
+}
+
+.fragment > .rounded-t > .collapsible-header > .frame-tab {
   border-top-left-radius: 3px;
 }
 

@@ -24,12 +24,10 @@ export const PARTICIPANT_TOP_SPACE = _HTML_PARTICIPANT_TOP + 8;
 export const PARTICIPANT_BOX_PADDING = 16;
 export const PARTICIPANT_ICON_ROW_WIDTH = 28; // 24px icon + 4px right margin
 /**
- * Extra width for an emoji prefix in the participant label.
- * The SVG renderer prepends a `<tspan>` with one emoji character (~16px at 16px font)
- * plus an em-space (&#x2003; ≈ 16px), but the label text measurement only covers
- * the plain name. Add ~20px to account for both glyphs.
+ * Width of an emoji prefix in the participant label: the HTML view draws the
+ * emoji at 14px (18px wide) with a 4px right margin.
  */
-export const PARTICIPANT_EMOJI_WIDTH = 20;
+export const PARTICIPANT_EMOJI_WIDTH = 22;
 
 /** Visual height of participant box, matching HTML renderer's h-10 (40px) */
 export const PARTICIPANT_VISUAL_HEIGHT = 40;
@@ -39,6 +37,35 @@ export const PARTICIPANT_MAX_WIDTH = 250;
 // Note: X coordinates from `coordinates.getPosition(...)` are used as-is,
 // without rounding — sub-pixel precision improves parity with the HTML
 // renderer. (Formerly wrapped in a `snapX` identity helper; inlined away.)
+
+/** Tailwind's font-weight classes, which a comment style such as `[font-bold]` names. */
+const TAILWIND_FONT_WEIGHTS: Record<string, string> = {
+  "font-thin": "100",
+  "font-extralight": "200",
+  "font-light": "300",
+  "font-normal": "400",
+  "font-medium": "500",
+  "font-semibold": "600",
+  "font-bold": "700",
+  "font-extrabold": "800",
+  "font-black": "900",
+};
+
+/**
+ * The text style the HTML view gets from a comment's Tailwind classes and
+ * its plain style words. The words are inline CSS there, so they win.
+ * Classes other than font weights are not drawn.
+ */
+export function commentTextStyle(
+  classNames: string[],
+  css: import("react").CSSProperties,
+): Record<string, string> | undefined {
+  const weight = classNames
+    .map((name) => TAILWIND_FONT_WEIGHTS[name])
+    .filter(Boolean)
+    .pop();
+  return cssToSvgStyle(weight ? { fontWeight: weight, ...css } : css);
+}
 
 /**
  * Convert React CSSProperties to SVG-compatible style record.

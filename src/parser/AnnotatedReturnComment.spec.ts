@@ -1,34 +1,40 @@
 import { describe, expect, it } from "vitest";
 import sequenceParser from "@/generated-parser/sequenceParser";
-import { RootContext as langiumRoot } from "@/parser-langium/compat";
-import { StatContext as LangiumStat } from "@/parser-langium/facade/nodes";
 import { parse } from "./index";
 
 // #713 / ADR 0005: an annotation may stand on the line above its message. A comment
 // written between that annotation line and the message belongs to the statement,
 // exactly like a comment written above the annotation.
-const PARSERS = [
-  ["ANTLR", (code: string) => parse(code).rootContext, sequenceParser.StatContext],
-  ["Langium", (code: string) => langiumRoot(code), LangiumStat],
-] as const;
-
-describe.each(PARSERS)("comment on an annotated return (%s)", (_name, root, Stat) => {
+describe("comment on an annotated return", () => {
   const returnStatComment = (code: string): string | null | undefined => {
     const find = (node: any): any => {
-      if (node instanceof (Stat as any) && node.ret?.()) return node;
+      if (node instanceof sequenceParser.StatContext && node.ret?.())
+        return node;
       for (const child of node.children ?? []) {
         const found = find(child);
         if (found) return found;
       }
       return null;
     };
-    return find(root(code))?.getComment();
+    return find(parse(code).rootContext)?.getComment();
   };
 
   it.each([
-    ["above the annotation", "A.m() {\n  // note\n  @return B->A: reply\n}", " note"],
-    ["between the annotation and its message", "A.m() {\n  @return\n  // note\n  B->A: reply\n}", " note"],
-    ["between, with the @reply alias", "A.m() {\n  @reply\n  // note\n  B->A: reply\n}", " note"],
+    [
+      "above the annotation",
+      "A.m() {\n  // note\n  @return B->A: reply\n}",
+      " note",
+    ],
+    [
+      "between the annotation and its message",
+      "A.m() {\n  @return\n  // note\n  B->A: reply\n}",
+      " note",
+    ],
+    [
+      "between, with the @reply alias",
+      "A.m() {\n  @reply\n  // note\n  B->A: reply\n}",
+      " note",
+    ],
     ["between, at the top level", "@return\n// note\nB->A: reply", " note"],
     [
       "both above and between, in source order",
@@ -50,6 +56,8 @@ describe.each(PARSERS)("comment on an annotated return (%s)", (_name, root, Stat
   });
 
   it("keeps a comment on a plain return", () => {
-    expect(returnStatComment("A.m() {\n  // note\n  return x\n}")).toBe(" note");
+    expect(returnStatComment("A.m() {\n  // note\n  return x\n}")).toBe(
+      " note",
+    );
   });
 });

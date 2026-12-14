@@ -1,7 +1,12 @@
-import type { MessageGeometry, SelfCallGeometry } from "../geometry";
+import { arrowHeadPath } from "@/positioning/arrowHeadShape";
+import type {
+  BuildMessagesResult,
+  MessageGeometry,
+} from "../buildStatementGeometry";
 import { esc, styleToAttr } from "./svgUtils";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { renderMessageNumber } from "./numbering";
+import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 
 export function renderMessage(m: MessageGeometry): string {
   // HTML arrow SVG container spans from left_lifeline_center+1 to right_lifeline_center.
@@ -19,7 +24,6 @@ export function renderMessage(m: MessageGeometry): string {
   // Number badges retain their independent 12px baseline.
   const labelY = m.y - 2.5;
 
-  const dashAttr = m.arrowStyle === "dashed" ? ' stroke-dasharray="6,4"' : "";
   const styleAttr = m.style ? ` style="${styleToAttr(m.style)}"` : "";
 
   // Sequence badge sits to the left of the message with a 4px gutter.
@@ -31,21 +35,23 @@ export function renderMessage(m: MessageGeometry): string {
   const headCenterY = m.y - 0.5;
   const lineY = headCenterY + 0.5;
   return `<g class="message">
-  <line x1="${fromX}" y1="${lineY}" x2="${toX}" y2="${lineY}" class="message-line"${dashAttr}/>
+  <line x1="${fromX}" y1="${lineY}" x2="${toX}" y2="${lineY}" class="message-line"/>
   ${renderArrowHead(toX, headCenterY, m.isReverse, m.arrowStyle)}
   <text x="${labelX}" y="${labelY}" text-anchor="middle" class="message-label"${styleAttr}>${esc(resolveEmojiInText(m.label))}</text>
   ${numberSvg}
 </g>`;
 }
 
-export function renderSelfCall(s: SelfCallGeometry): string {
+export function renderSelfCall(
+  s: BuildMessagesResult["selfCalls"][number],
+): string {
   const x1 = s.x;
   // HTML SelfInvocation layout (flex-col): label on top, SVG arrow below.
   // s.y = coord.top = top of the self-invocation element.
-  // Label: sync self calls sit 1px lower than async in the DOM.
+  // Label: a sync self call's baseline is 13px below its top in the DOM.
   const isAsync = s.arrowStyle === "open";
   const labelX = x1 + 6;
-  const labelY = s.y + (isAsync ? 15 : 12);
+  const labelY = s.y + (isAsync ? 15 : 13);
 
   // Sequence number: positioned to the left of the self-call origin.
   // HTML positions the number at the container top (flush), while the label is 2px below.
@@ -60,10 +66,10 @@ export function renderSelfCall(s: SelfCallGeometry): string {
   //     <g transform="translate({0|7}, 10)"><ArrowHead {open|fill} rtl/></g>
   //   </svg>
   // Position: +1px right of s.x (matching HTML CSS border offset).
-  // Browser-native screenshots show sync self-call arrows need to sit 2px lower
-  // than the previous SVG placement, while async self-call arrows already match.
+  // In the DOM a sync self-call's arrow starts 15px below the statement top,
+  // an async one's 20px.
   const svgX = x1 + 1;
-  const svgY = s.y + (isAsync ? 20 : 14);
+  const svgY = s.y + (isAsync ? 20 : 15);
 
   // Async: open arrowhead at left edge (L1,15, translate(0,10), fill=none, no Z)
   // Sync: filled arrowhead at midpoint (L14,15, translate(7,10), fill=#000, Z)
@@ -72,9 +78,7 @@ export function renderSelfCall(s: SelfCallGeometry): string {
   // Colours come from the palette classes (.self-call-line, .arrow-head);
   // an open (async) head keeps fill="none".
   const arrowFill = isAsync ? ' fill="none"' : "";
-  const arrowPath = isAsync
-    ? "M1 1.25 L6.15 4.5 L1 7.75"
-    : "M1 1.25 L6.15 4.5 L1 7.75 Z";
+  const arrowPath = arrowHeadPath(!isAsync);
 
   return `<g class="message self-call">
   <svg x="${svgX}" y="${svgY}" width="30" height="24">
@@ -87,9 +91,25 @@ export function renderSelfCall(s: SelfCallGeometry): string {
       </svg>
     </g>
   </svg>
-  <text x="${labelX}" y="${labelY}" text-anchor="start" class="message-label"${s.style ? ` style="${styleToAttr(s.style)}"` : ""}>${esc(resolveEmojiInText(s.label.trim()))}</text>
+  <text x="${labelX}" y="${labelY}" text-anchor="start" class="message-label"${s.style ? ` style="${styleToAttr(s.style)}"` : ""}>${selfCallLabel(labelX, s.label, s.assignee)}</text>
   ${numberSvg}
 </g>`;
+}
+
+/**
+ * A self-call's label. An assignment comes first as in SelfInvocation.tsx:
+ * the assignee with px-1, then "=", then the signature with px-1.
+ */
+function selfCallLabel(x: number, label: string, assignee?: string) {
+  const signature = esc(resolveEmojiInText(label.trim()));
+  if (!assignee) return signature;
+  const assigneeWidth = measureTextWithFont(assignee, "15px");
+  const equals = x + assigneeWidth + 4;
+  return (
+    `<tspan class="message-assignee">${esc(assignee)}</tspan>` +
+    `<tspan x="${equals}">=</tspan>` +
+    `<tspan x="${equals + measureTextWithFont("=", "15px") + 4}" class="message-signature">${signature}</tspan>`
+  );
 }
 
 /**
@@ -106,11 +126,8 @@ function renderArrowHead(
   pointsLeft: boolean,
   style: string,
 ): string {
-  const isFilled = style !== "open" && style !== "dashed";
-  const pathD = isFilled
-    ? "M1 1.25 L6.15 4.5 L1 7.75 Z"
-    : "M1 1.25 L6.15 4.5 L1 7.75";
-  const fillAttr = isFilled ? "#000" : "none";
+  const isFilled = style !== "open";
+  const pathD = arrowHeadPath(isFilled);
 
   // Match the HTML renderer's placement exactly: the 7x10 arrowhead SVG is
   // anchored flush to the message edge, and the path sits inside that box.
@@ -124,7 +141,7 @@ function renderArrowHead(
 
   return `<svg x="${svgX}" y="${svgY}" width="7" height="10" viewBox="0 0 7 9" overflow="visible" class="arrow-head${isFilled ? "" : " arrow-open"}">
     <g${rtlTransform}>
-      <path d="${pathD}" transform="translate(1 0.5)" stroke-linecap="round" stroke-width="1"${fillAttr === "none" ? ' fill="none"' : ""}/>
+      <path d="${pathD}" transform="translate(1 0.5)" stroke-linecap="round" stroke-width="1"${!isFilled ? ' fill="none"' : ""}/>
     </g>
   </svg>`;
 }

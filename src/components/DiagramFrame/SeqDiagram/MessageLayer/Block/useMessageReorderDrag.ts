@@ -1,16 +1,16 @@
+import { listenToPointerDrag } from "@/store/interaction/useCan";
 import { useCommitCode } from "@/store/useCommitCode";
-import { useEffect, useRef } from "react";
-import { useAtom, useAtomValue, useStore } from "jotai";
+import { useEffect } from "react";
+import { useAtomValue, useStore } from "jotai";
 import {
   codeAtom,
   diagramElementAtom,
   enableMessageReorderAtom,
-  messageReorderDragAtom,
-  messageReorderDropAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
+  type MessageDrop,
 } from "@/store/Store";
 import { reorderMessageInDsl } from "@/utils/messageReorderTransform";
-import { useCan } from "@/store/interaction/useCan";
+import { canAtom } from "@/store/interaction/interactionAtom";
 import { parseStatementKey } from "@/positioning/vertical/StatementIdentifier";
 
 const DRAG_THRESHOLD = 4;
@@ -24,7 +24,7 @@ const DRAG_THRESHOLD = 4;
 export const rowUnderPointer = (
   event: PointerEvent,
   diagramElement: HTMLElement | null | undefined,
-): { key: string; place: "before" | "after" } | null => {
+): (MessageDrop & { gap?: true }) | null => {
   const hit =
     event.pointerType === "touch"
       ? document.elementFromPoint(event.clientX, event.clientY)
@@ -33,6 +33,17 @@ export const rowUnderPointer = (
     event.pointerType === "touch" && !diagramElement?.contains(hit)
       ? null
       : hit;
+  // A gap between rows names the drop its line is drawn for.
+  const gap = target?.closest?.("[data-drop-key]");
+  const gapKey = gap?.getAttribute("data-drop-key");
+  if (gapKey) {
+    const place = gap!.getAttribute("data-drop-place");
+    return {
+      key: gapKey,
+      place: place === "before" ? "before" : "after",
+      gap: true,
+    };
+  }
   const row = target?.closest?.(
     ".statement-container[data-statement-key]",
   ) as HTMLElement | null;
@@ -53,161 +64,90 @@ export const rowUnderPointer = (
  */
 export const useMessageReorderDrag = () => {
   const store = useStore();
-  const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
-  const diagramElement = useAtomValue(diagramElementAtom);
-  const [dragKey, setDragKey] = useAtom(messageReorderDragAtom);
-  const dragKeyRef = useRef<string | null>(null);
-  const [pendingDrag, setPendingDrag] = useAtom(messageReorderPendingAtom);
-  const [dropState, setDropState] = useAtom(messageReorderDropAtom);
-  const enableMessageReorder = useAtomValue(enableMessageReorderAtom);
-  const canReorder = useCan("reorder");
-  // Unlike every other editing surface, this drag used to run with no
-  // `enable*` flag and no respect for `RenderMode.Static` — a render-only
-  // host (SVG export, a static embed) could have its diagram silently
-  // rewritten by an accidental drag. `reorder` also covers the mode, text
-  // editing and any other interaction that owns the diagram (ADR 0002).
-  const reorderEnabled = enableMessageReorder && canReorder;
-
-  // A reorder that loses its capability (a text edit started) ends. While a
-  // reorder runs, `reorder` is allowed unless a text edit overlays it.
-  useEffect(() => {
-    if (canReorder) return;
-    setPendingDrag(null);
-    setDragKey(null);
-    setDropState(null);
-  }, [canReorder, setDragKey, setDropState, setPendingDrag]);
+  const active = Boolean(useAtomValue(messageReorderAtom));
+  const canReorder = useAtomValue(canAtom("reorder"));
 
   useEffect(() => {
-    dragKeyRef.current = dragKey;
-  }, [dragKey]);
-
-  useEffect(() => {
-    if (!pendingDrag && !dragKey) {
+    const clear = () => store.set(messageReorderAtom, null);
+    if (!canReorder) {
+      clear();
       return;
     }
+    if (!active) return;
 
+    const enabled = () =>
+      store.get(enableMessageReorderAtom) && store.get(canAtom("reorder"));
     const previousCursor = document.body.style.cursor;
     document.body.style.cursor = "grabbing";
 
+    const cleanup = listenToPointerDrag(
+      (event) => {
+        if (!enabled()) return;
+        const session = store.get(messageReorderAtom);
+        if (!session) return;
+        if (
+          session.phase === "pending" &&
+          Math.max(
+            Math.abs(event.clientX - session.startX),
+            Math.abs(event.clientY - session.startY),
+          ) < DRAG_THRESHOLD
+        )
+          return;
+
+        const row = rowUnderPointer(event, store.get(diagramElementAtom));
+        // Mouse rows publish the drop through their bubbling handler. Touch
+        // cannot, because its handle captured the pointer at press time; nor
+        // can the gaps between rows, which are not rows.
+        const publish = event.pointerType === "touch" || Boolean(row?.gap);
+        const drop =
+          row && row.key !== session.key && publish
+            ? { key: row.key, place: row.place }
+            : null;
+        if (
+          session.phase === "pending" ||
+          publish ||
+          !row ||
+          row.key === session.key
+        ) {
+          const previous = session.phase === "dragging" ? session.drop : null;
+          if (
+            session.phase === "pending" ||
+            previous?.key !== drop?.key ||
+            previous?.place !== drop?.place
+          )
+            store.set(messageReorderAtom, {
+              phase: "dragging",
+              key: session.key,
+              drop,
+            });
+        }
+      },
+      () => {
+        const session = store.get(messageReorderAtom);
+        if (
+          enabled() &&
+          session?.phase === "dragging" &&
+          session.drop &&
+          session.drop.key !== session.key
+        ) {
+          const { key, drop } = session;
+          const next = reorderMessageInDsl({
+            code: store.get(codeAtom),
+            sourceRange: parseStatementKey(key),
+            targetRange: parseStatementKey(drop.key),
+            place: drop.place,
+          });
+          commitCode(next, { action: "message_reordered" });
+        }
+        clear();
+      },
+      clear,
+    );
+
     return () => {
+      cleanup();
       document.body.style.cursor = previousCursor;
     };
-  }, [dragKey, pendingDrag]);
-
-  useEffect(() => {
-    if (!reorderEnabled) {
-      return;
-    }
-    if (!pendingDrag || dragKey) {
-      return;
-    }
-
-    const onPointerMove = (event: PointerEvent) => {
-      const deltaX = Math.abs(event.clientX - pendingDrag.startX);
-      const deltaY = Math.abs(event.clientY - pendingDrag.startY);
-      if (Math.max(deltaX, deltaY) < DRAG_THRESHOLD) {
-        return;
-      }
-      if (event.pointerType === "touch") {
-        const row = rowUnderPointer(event, diagramElement);
-        if (row && row.key !== pendingDrag.key) {
-          setDropState(row);
-        }
-      }
-      setDragKey(pendingDrag.key);
-      setPendingDrag(null);
-    };
-
-    const onPointerUp = () => {
-      setPendingDrag(null);
-    };
-
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp, { once: true });
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-    };
-  }, [
-    diagramElement,
-    dragKey,
-    pendingDrag,
-    reorderEnabled,
-    setDragKey,
-    setDropState,
-    setPendingDrag,
-  ]);
-
-  useEffect(() => {
-    if (!dragKey) {
-      return;
-    }
-    const onPointerMove = (event: PointerEvent) => {
-      const row = rowUnderPointer(event, diagramElement);
-      if (!row || row.key === dragKey) {
-        setDropState(null);
-      } else if (event.pointerType === "touch") {
-        setDropState(row);
-      }
-    };
-    const onPointerUp = () => {
-      // Read the store, not this render: Escape can cancel the drag after
-      // this listener was installed and before React re-renders.
-      const sourceKey = store.get(messageReorderDragAtom)
-        ? dragKeyRef.current
-        : null;
-      if (
-        !reorderEnabled ||
-        !sourceKey ||
-        !dropState ||
-        dropState.key === sourceKey
-      ) {
-        setDragKey(null);
-        setDropState(null);
-        return;
-      }
-      const nextCode = reorderMessageInDsl({
-        code,
-        sourceRange: parseStatementKey(sourceKey),
-        targetRange: parseStatementKey(dropState.key),
-        place: dropState.place,
-      });
-      commitCode(nextCode, { action: "message_reordered" });
-      setDragKey(null);
-      setDropState(null);
-    };
-
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp, { once: true });
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-    };
-  }, [
-    code,
-    diagramElement,
-    dragKey,
-    dropState,
-    reorderEnabled,
-    commitCode,
-    setDragKey,
-    setDropState,
-    store,
-  ]);
-
-  // Escape cancels through the interaction state (ADR 0002, P3). A pointer
-  // cancel ends this drag's own press, so it stays here.
-  useEffect(() => {
-    if (!pendingDrag && !dragKey) return;
-    const cancel = () => {
-      setPendingDrag(null);
-      setDragKey(null);
-      setDropState(null);
-    };
-    window.addEventListener("pointercancel", cancel);
-    return () => {
-      window.removeEventListener("pointercancel", cancel);
-    };
-  }, [dragKey, pendingDrag, setDragKey, setDropState, setPendingDrag]);
+  }, [active, canReorder, commitCode, store]);
 };

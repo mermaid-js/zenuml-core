@@ -44,7 +44,7 @@ const PRESENTATION_ATTRIBUTES = new Set([
   "preserveAspectRatio",
 ]);
 
-function parseRawSvg(raw: string): IconDefinition {
+export function parseRawSvg(raw: string): IconDefinition {
   const outer = raw.match(/<svg\b([^>]*)>/i)?.[1];
   const viewBox = raw.match(/viewBox="([^"]+)"/i)?.[1];
   const inner = raw.match(/<svg\b[^>]*>([\s\S]*?)<\/svg>/i)?.[1]?.trim();

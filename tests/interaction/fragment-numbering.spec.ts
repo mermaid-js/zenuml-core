@@ -167,7 +167,7 @@ A -> B.loadCustomerAccountAndValidateSubscription() {
       dom: {
         title: styles(host, ".title"),
         participant: styles(host, ".participant"),
-        fragment: styles(host, ".collapsible-header > label"),
+        fragment: styles(host, ".collapsible-header .name > label"),
         message: styles(host, ".message .name, .return > .flex .name"),
         fragmentNumber: styles(host, ".fragment-number"),
         messageNumber: styles(host, ".message > div.absolute.text-xs"),
@@ -291,7 +291,7 @@ test("fragment numbers stay inside the title before its icon and type", async ({
     elements.map((header) => {
       const number = header.querySelector(".fragment-number")!;
       const icon = header.querySelector("svg")!;
-      const label = header.querySelector(".collapsible-header > label")!;
+      const label = header.querySelector(".collapsible-header .name > label")!;
       const h = header.getBoundingClientRect();
       const n = number.getBoundingClientRect();
       const i = icon.getBoundingClientRect();
@@ -359,7 +359,7 @@ test("long nested fragment numbers fit their header and enclosing frame", async 
         ":scope > .header .fragment-number",
       )!;
       const label = fragment.querySelector(
-        ":scope > .header .collapsible-header > label",
+        ":scope > .header .collapsible-header .name > label",
       )!;
       const frame = fragment.getBoundingClientRect();
       const parentFrame = fragments[index - 1]?.getBoundingClientRect();
@@ -398,7 +398,7 @@ test("nested custom section titles fit their fragment and enclosing frames", asy
       element.getBoundingClientRect(),
     );
     const sectionTitle = host
-      .querySelector(".fragment-section .collapsible-header > label")!
+      .querySelector(".fragment-section .collapsible-header .name > label")!
       .getBoundingClientRect();
     return {
       count: frames.length,

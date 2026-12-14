@@ -8,12 +8,11 @@ export function cn(...inputs: ClassValue[]) {
 export function waitUntil(
   condition: () => boolean,
   callback: () => void,
+  timeout?: { at: number; expire: () => void },
 ): void {
-  if (condition()) {
-    callback();
-  } else {
-    setTimeout(() => waitUntil(condition, callback), 100);
-  }
+  if (condition()) callback();
+  else if (timeout && Date.now() > timeout.at) timeout.expire();
+  else setTimeout(() => waitUntil(condition, callback, timeout), 100);
 }
 
 export function debounce<T extends (...args: unknown[]) => unknown>(

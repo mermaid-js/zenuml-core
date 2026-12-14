@@ -13,7 +13,6 @@ export default tseslint.config({
     "dist",
     "node_modules",
     "src/generated-parser/**",
-    "src/parser-langium/generated/**",
     "**/*.spec.js",
   ],
 }, {

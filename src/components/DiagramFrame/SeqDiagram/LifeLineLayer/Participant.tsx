@@ -1,8 +1,8 @@
 import { getEmojiUnicode } from "@/emoji/resolveEmoji";
 import useDocumentScroll from "@/functions/useDocumentScroll";
 import useIntersectionTop from "@/functions/useIntersectionTop";
+import { stickyOffset as calcStickyOffset } from "@/functions/stickyOffset";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
-import { PARTICIPANT_HEIGHT } from "@/positioning/Constants";
 import {
   diagramElementAtom,
   modeAtom,
@@ -24,7 +24,6 @@ import { AsyncIcon } from "../../Tutorial/AsyncIcon";
 import { hasIconFor } from "../../Tutorial/IconKeys";
 // import iconPath from "../../Tutorial/Icons"; // Removed eager import
 
-const INTERSECTION_ERROR_MARGIN = 10;
 // Read on first use, not at module load: this module is reachable from the
 // package entry, which must import in Node (and in a browser that blocks site
 // data) without throwing.
@@ -86,25 +85,20 @@ export const Participant = (props: {
     participants.GetAssigneePositions(props.entity.name) ?? [],
   ).sort((a, b) => b[0] - a[0]);
 
-  const calcOffset = () => {
-    const participantOffsetTop = props.offsetTop2 || 0;
-    let top = intersectionTop + scrollTop;
-    if (intersectionTop > INTERSECTION_ERROR_MARGIN && stickyOffset !== false)
-      top += stickyOffset;
-    const diagramHeight = diagramElement?.clientHeight || 0;
-    const diagramTop = diagramElement
-      ? getElementDistanceToTop(diagramElement)
-      : 0;
-    if (top < participantOffsetTop + diagramTop) return 0;
-    return (
-      Math.min(top - diagramTop, diagramHeight - PARTICIPANT_HEIGHT - 50) -
-      participantOffsetTop
-    );
-  };
-
   // We use this method to simulate sticky behavior. CSS sticky is not working out of an iframe.
   const stickyVerticalOffset =
-    mode === RenderMode.Static || stickyOffset === false ? 0 : calcOffset();
+    mode === RenderMode.Static || stickyOffset === false
+      ? 0
+      : calcStickyOffset({
+          intersectionTop,
+          scrollTop,
+          stickyOffset,
+          diagramTop: diagramElement
+            ? getElementDistanceToTop(diagramElement)
+            : 0,
+          diagramHeight: diagramElement?.clientHeight || 0,
+          participantOffsetTop: props.offsetTop2 || 0,
+        });
 
   const activePreview = preview?.name === props.entity.name ? preview : null;
   const effectiveColor = activePreview?.color ?? props.entity.color;
