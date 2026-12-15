@@ -11,6 +11,7 @@ import { TEST_CASES } from "../test-cases";
  * its line box, because small caps only fill the lower part of the line.
  */
 
+const CODE = `${TEST_CASES["fragment"]}\nref(Shared flow)`;
 const DPRS = [1, 2];
 const HEADER_INNER_HEIGHT = 24; // 25px band minus the 1px bottom border
 
@@ -87,7 +88,7 @@ async function assertHeadersAligned(
   dpr: number,
   headers: Header[],
 ) {
-  expect(headers.length).toBeGreaterThan(0);
+  expect(headers.map(({ label }) => label)).toContain("Ref");
   const png = PNG.sync.read(await page.screenshot({ fullPage: true }));
   const centre = HEADER_INNER_HEIGHT / 2;
   for (const header of headers) {
@@ -118,7 +119,9 @@ test.describe("fragment header alignment", () => {
         deviceScaleFactor: dpr,
       });
       try {
-        await page.goto("/e2e/fixtures/fixture.html?case=fragment");
+        await page.goto(
+          `/e2e/fixtures/creation.html?dsl=${encodeURIComponent(CODE)}`,
+        );
         await expect(
           page.locator(".sequence-diagram .participant").first(),
         ).toBeVisible();
@@ -130,13 +133,9 @@ test.describe("fragment header alignment", () => {
             return { x: b.x, y: b.y, width: b.width, height: b.height };
           };
           return [
-            ...document.querySelectorAll(
-              ".fragment > .header > .collapsible-header > .frame-tab",
-            ),
+            ...document.querySelectorAll(".fragment > .header .frame-tab"),
           ].map((header) => {
-            const title = header.querySelector(
-              ".name > label",
-            )!;
+            const title = header.querySelector(".name > label")!;
             const parts = [
               {
                 name: "number",
@@ -174,10 +173,7 @@ test.describe("fragment header alignment", () => {
       });
       try {
         await page.goto("/e2e/fixtures/svg-test.html");
-        await page.evaluate(
-          (c) => (window as any).__renderSvg(c),
-          TEST_CASES["fragment"],
-        );
+        await page.evaluate((c) => (window as any).__renderSvg(c), CODE);
         await expect(page.locator("#svg-output > svg")).toBeVisible();
         const headers = await page.evaluate(() => {
           const rect = (el: Element | null | undefined) => {

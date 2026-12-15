@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Icon from "@/components/Icon/Icons";
 import { cn } from "@/utils";
+import { FragmentTab, FragmentTabLabel } from "./FragmentTab";
 import { useCapClick } from "@/store/interaction/useCan";
 
 export const CollapseButton = (props: {
@@ -18,28 +19,16 @@ export const CollapseButton = (props: {
     pressProps,
     onClick,
   } = useCapClick("collapse", props.onClick);
-  const title = (
-    <label className="mb-0 -translate-y-[1.5px] [font-variant-caps:all-small-caps]">
-      {props.label}
-    </label>
-  );
   return (
     <div
       className={cn("collapsible-header flex", props.className)}
       style={props.style}
       {...pressProps}
     >
-      {/* Small caps only fill the lower part of the 16px line box, so their ink
-          sits ~1.5px below the icon and number centres; nudge them back up. */}
       {props.leading ? (
-        <div className="frame-tab w-max">
-          <div className="name flex items-center gap-0.5 whitespace-nowrap font-normal pl-1 pt-1 pb-[5px]">
-            {props.leading}
-            {title}
-          </div>
-        </div>
+        <FragmentTab label={props.label} leading={props.leading} />
       ) : (
-        title
+        <FragmentTabLabel>{props.label}</FragmentTabLabel>
       )}
       {props.collapsed ? (
         <Icon
