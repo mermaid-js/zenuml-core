@@ -156,7 +156,9 @@ describe("SVG ref box", () => {
     const body = ref.querySelector(".ref-body")!;
     expect(body.textContent).toBe("Login");
     expect(body.getAttribute("text-anchor")).toBe("middle");
-    expect(ref.querySelector(".ref-label")).not.toBeNull();
+    expect(ref.querySelector(".fragment-label")?.textContent).toBe("Ref");
+    expect(ref.querySelector(".fragment-icon")).not.toBeNull();
+    expect(ref.querySelector(".fragment-header-rule")).not.toBeNull();
     expect(ref.querySelector(".guard-row")).toBeNull();
   });
 
