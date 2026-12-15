@@ -1,5 +1,13 @@
 # @zenuml/core
 
+## 4.17.2
+
+### Patch Changes
+
+- [#788](https://github.com/mermaid-js/zenuml-core/pull/788) [`21fe420`](https://github.com/mermaid-js/zenuml-core/commit/21fe420df915e22c246634e190669d8ccc9616bb) Thanks [@MrCoder](https://github.com/MrCoder)! - Match the Ref label to the 25px fragment tab in the diagram and SVG exports.
+
+- [#745](https://github.com/mermaid-js/zenuml-core/pull/745) [`d682c06`](https://github.com/mermaid-js/zenuml-core/commit/d682c0678fa246c7580eec3ea0db12e3b2a04605) Thanks [@MrCoder](https://github.com/MrCoder)! - Draw diagram titles and fragment headers as compact UML tabs with a 45-degree corner in the diagram and SVG exports.
+
 ## 4.17.1
 
 ### Patch Changes
