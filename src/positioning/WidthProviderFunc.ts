@@ -1,3 +1,4 @@
+import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { TextType } from "@/positioning/Coordinate";
 import {
   clearPersistentCache,
@@ -174,6 +175,22 @@ export function measureTextWithFont(
   }
   setCache(cacheKey, width, true);
   return width;
+}
+
+export function measureSelfCallLabelWidth(
+  label: string,
+  assignee?: string,
+): number {
+  const signature = measureTextWithFont(
+    resolveEmojiInText(label),
+    FONT_SIZE_MESSAGE,
+  );
+  return assignee
+    ? signature +
+        measureTextWithFont(assignee, FONT_SIZE_MESSAGE) +
+        measureTextWithFont("=", FONT_SIZE_MESSAGE) +
+        8
+    : signature;
 }
 
 export function measureSvgFragmentLabelWidth(text: string): number {

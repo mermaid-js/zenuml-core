@@ -7,6 +7,9 @@ import { fragmentGuardKeyword, fragmentGuardWidth } from "./FragmentGuardWidth";
 import type { Coordinates } from "./Coordinates";
 import FrameBuilder from "@/parser/FrameBuilder";
 import { contextFrame } from "./ContextFrame";
+import Comment from "@/components/Comment/Comment";
+import { measureCommentWidth } from "@/svg/components/comment";
+import { dividerWidth } from "@/svg/components/divider";
 import { measureTextWithFont } from "./WidthProviderFunc";
 
 export const fragmentHeaderLabel = (kind: string): string => {
@@ -87,11 +90,13 @@ export const fragmentMinimumWidth = (
   let width = FRAGMENT_MIN_WIDTH;
   for (const info of infos) {
     const fragment = info.fragment;
-    if (
-      !fragment ||
-      (info !== own && !info.number?.startsWith(`${own.number}.`))
-    )
-      continue;
+    if (info !== own && !info.number?.startsWith(`${own.number}.`)) continue;
+    if (info.kind === "divider") {
+      const widthNeeded = dividerWidth(info.label);
+      if (widthNeeded > coordinates.getWidth())
+        width = Math.max(width, widthNeeded + 16);
+    }
+    if (!fragment) continue;
     const number = headerNumber
       ? headerNumber + info.number!.slice(own.number!.length)
       : undefined;
@@ -111,7 +116,9 @@ export const fragmentMinimumWidth = (
       fragment.sections[0]?.guardKeyword,
       fragment.sections,
     );
-    width = Math.max(width, minimum + inset);
+    const comment = info.comment ? new Comment(info.comment).text : "";
+    const commentWidth = comment ? measureCommentWidth(comment) + 5 : 0;
+    width = Math.max(width, Math.max(minimum, commentWidth) + inset);
   }
   return width;
 };

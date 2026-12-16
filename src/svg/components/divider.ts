@@ -1,9 +1,16 @@
 import type { BuildMessagesResult } from "../buildStatementGeometry";
 import { esc } from "./svgUtils";
+import { measureSvgFragmentLabelWidth } from "@/positioning/WidthProviderFunc";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 
 const PAD_X = 8;
 const BOX_HEIGHT = 28;
+
+export const dividerWidth = (label: string) =>
+  measureSvgFragmentLabelWidth(
+    resolveEmojiInText(label.replace(/^=+\s*|\s*=+$/g, "").trim()),
+  ) +
+  2 * (PAD_X + 1);
 
 /** `padding` is the name box's [top, left/right] padding. */
 export function renderDivider(

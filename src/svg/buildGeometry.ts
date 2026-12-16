@@ -17,6 +17,7 @@ import { TextType } from "@/positioning/Coordinate";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
 import {
   measureTextWithFont,
+  measureSelfCallLabelWidth,
   WidthProviderOnCanvas,
 } from "@/positioning/WidthProviderFunc";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
@@ -28,6 +29,7 @@ import {
   buildLifelines,
   buildGroups,
 } from "./buildParticipantGeometry";
+import { measureCommentWidth } from "./components/comment";
 import { buildMessages } from "./buildStatementGeometry";
 
 export interface BuildGeometryInput {
@@ -54,10 +56,20 @@ export function buildGeometry(input: BuildGeometryInput) {
   const rootFrame = contextFrame(rootContext, coordinates);
   const frameBorder = rootFrame.border;
 
+  // HTML uses the unadjusted walk for lifeline placement. SVG adds the same
+  // return spacing to the first creation box that it adds to its message row.
+  const creationTops = new Map(layout.creationTops);
+  const seen = new Set<string>();
+  for (const info of layout.infos) {
+    if (info.kind !== "creation" || seen.has(info.to)) continue;
+    seen.add(info.to);
+    if (creationTops.get(info.to) === info.top + info.note - 8)
+      creationTops.set(info.to, info.top + info.note + info.adjust - 8);
+  }
   const participants = buildParticipants(
     participantModels,
     coordinates,
-    layout.creationTops,
+    creationTops,
   );
   const buildResult = buildMessages(layout, coordinates, participants);
   const {
@@ -85,7 +97,12 @@ export function buildGeometry(input: BuildGeometryInput) {
   }
 
   // The layout's height; a trailing return's arrow can reach lower.
-  const diagramHeight = Math.max(totalHeight + 28, buildResult.maxReturnBottom);
+  const last = layout.infos.at(-1);
+  const diagramHeight = Math.max(
+    totalHeight + 28,
+    buildResult.maxReturnBottom,
+    last ? last.top + last.adjust + last.height + 28 : 0,
+  );
   const lifelineBottom = diagramHeight + PARTICIPANT_VISUAL_HEIGHT - 28;
 
   // Build lifelines AFTER height adjustment so they extend to the correct bottom
@@ -151,6 +168,48 @@ export function buildGeometry(input: BuildGeometryInput) {
     }
   });
 
+  for (const comment of comments) {
+    const right = comment.x + measureCommentWidth(comment.text);
+    diagramWidth = Math.max(diagramWidth, right + 4 - frameBorder.right);
+    for (const frame of fragments) {
+      if (
+        comment.y < frame.y ||
+        comment.y >= frame.y + frame.height ||
+        comment.x < frame.x
+      )
+        continue;
+      frame.width = Math.max(frame.width, right + 4 - frame.x);
+    }
+  }
+  for (const call of selfCalls) {
+    const right =
+      call.x +
+      Math.max(29, 6 + measureSelfCallLabelWidth(call.label, call.assignee));
+    diagramWidth = Math.max(diagramWidth, right + 4 - frameBorder.right);
+    for (const frame of fragments) {
+      if (
+        call.y < frame.y ||
+        call.y >= frame.y + frame.height ||
+        call.x < frame.x
+      )
+        continue;
+      frame.width = Math.max(frame.width, right + 4 - frame.x);
+    }
+  }
+  for (const divider of dividers) {
+    const containing = fragments.filter(
+      (frame) => divider.y >= frame.y && divider.y <= frame.y + frame.height,
+    );
+    const left = containing.reduce((max, frame) => Math.max(max, frame.x), 0);
+    const minimum = divider.labelWidth + 26 + left * 2;
+    if (divider.width >= minimum) continue;
+    divider.width = minimum;
+    diagramWidth = Math.max(diagramWidth, minimum - frameBorder.right);
+    const right = (divider.width + divider.labelWidth + 18) / 2;
+    for (const frame of containing)
+      frame.width = Math.max(frame.width, right + 4 - frame.x);
+  }
+
   // Size titles after spatial nesting is established, then keep their enclosing
   // fragments and the exported viewBox large enough for the complete header.
   for (const inner of [...fragments].sort((a, b) => a.height - b.height)) {
@@ -193,6 +252,12 @@ export function buildGeometry(input: BuildGeometryInput) {
     diagramHeight,
     groupScenes(rootContext?.head?.()),
   );
+
+  for (const group of groups)
+    diagramWidth = Math.max(
+      diagramWidth,
+      group.x + group.width + 1 - frameBorder.right,
+    );
 
   return {
     width: diagramWidth,

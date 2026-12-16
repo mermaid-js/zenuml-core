@@ -139,8 +139,8 @@ export function buildMessages(
     const style = comment
       ? commentTextStyle(comment.messageClassNames, comment.messageStyle)
       : undefined;
-    // The comment sits on the sender lifeline, inside its occurrence bar when
-    // there is one; HTML wraps backtick text in <code> with 2px padding.
+    // Start at the sender's right occurrence wall. HTML wraps backtick
+    // text in <code> with 2px padding.
     // Ordinary comments historically have no fragmentComment own key.
     const note = (left: number, y: number, fragmentComment?: true) => ({
       x: left,
@@ -155,7 +155,7 @@ export function buildMessages(
     const commentAt = (participant: string, depth: number) =>
       note(
         (participant ? x(participant) : 10) +
-          (depth >= 1 ? SIDE + 1 : 1) +
+          (depth * SIDE + 1) +
           (comment!.text.trimStart().startsWith("`") ? 2 : 0),
         top + COMMENT_FONT_ASCENT,
       );
@@ -249,7 +249,7 @@ export function buildMessages(
               fromX,
               info.senderOccurrenceDepth,
             ).rightEdgeOfRightWall(),
-            y: info.top + info.note,
+            y: top + info.note,
             width: isAsync ? 28 : OCCURRENCE_WIDTH,
             height,
             label: info.label,
@@ -264,7 +264,9 @@ export function buildMessages(
           out.selfCalls.push(tagSource(call, info.key));
         } else {
           const arrowToX = isAsync
-            ? toX + (toRight ? -nesting : nesting)
+            ? new Anchor2(toX, info.targetOccurrenceDepth ?? 0).facingEdge(
+                !toRight,
+              )
             : wall;
           out.messages.push(
             tagSource(
@@ -313,6 +315,7 @@ export function buildMessages(
         const fromX =
           depth >= 1 ? rawFromX + (isLTR ? 1 : -1) * depth * SIDE : rawFromX;
         const target = participants.find((p) => p.name === info.to);
+        const creationTop = top + info.note;
         if (target)
           out.creations.push({
             participant: target,
@@ -320,7 +323,7 @@ export function buildMessages(
               arrow(
                 fromX,
                 toX,
-                target.y + PARTICIPANT_VISUAL_HEIGHT / 2,
+                creationTop + PARTICIPANT_VISUAL_HEIGHT / 2,
                 info.label,
                 "open",
                 info.number,
@@ -330,13 +333,14 @@ export function buildMessages(
             ),
           });
         // -2px matches HTML's Occurrence mt-[-2px].
-        const occY = target
-          ? target.y + PARTICIPANT_VISUAL_HEIGHT - 2
-          : info.top + CREATION_MESSAGE_HEIGHT - 2;
+        const occY =
+          creationTop +
+          (target ? PARTICIPANT_VISUAL_HEIGHT : CREATION_MESSAGE_HEIGHT) -
+          2;
         activate(
           toX,
           occY,
-          Math.max(info.top + info.height - occY, OCCURRENCE_EMPTY_HEIGHT),
+          Math.max(top + info.height - occY, OCCURRENCE_EMPTY_HEIGHT),
           () => {
             // The created lifeline is not shifted by earlier activations.
             const nest = Math.max(depth - 1, 0) * SIDE;
@@ -482,8 +486,7 @@ function fragmentGeometry(
     conditionWidth?: number;
     contentInsetLeft?: number;
   }[] = [];
-  // Hidden sections (an else or finally without a block) are not drawn, nor
-  // any section of a collapsed fragment.
+  // Incomplete sections without a guard and collapsed sections are hidden.
   const shown = info.collapsed ? [] : fragment.sections.filter(sectionVisible);
   if (shown.length > 1) {
     // A later section starts 8px below where the layout stood before it.

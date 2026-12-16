@@ -4,6 +4,7 @@ import { getStyle } from "@/utils/messageStyling";
 import { resolveBracketContent, getEmojiUnicode } from "@/emoji/resolveEmoji";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
+import { dividerWidth } from "@/svg/components/divider";
 import { centerOf } from "../utils";
 
 // Theme slots for the divider. These stay inline (not Tailwind classes) so a
@@ -37,12 +38,14 @@ export const Divider = (props: {
       const remainingNote = note.slice(endIndex + 1);
 
       const resolution = resolveBracketContent(bracketContent);
-      const emojiPrefix = resolution.emojis
-        .map((name) => getEmojiUnicode(name))
-        .join("") + (resolution.emojis.length > 0 ? " " : "");
+      const emojiPrefix =
+        resolution.emojis.map((name) => getEmojiUnicode(name)).join("") +
+        (resolution.emojis.length > 0 ? " " : "");
 
       // Build CSS style from resolution (non-emoji values)
-      const cssValues = resolution.classNames.filter((c) => !resolution.emojis.includes(c));
+      const cssValues = resolution.classNames.filter(
+        (c) => !resolution.emojis.includes(c),
+      );
       return {
         style: getStyle(cssValues),
         note: emojiPrefix + remainingNote,
@@ -65,8 +68,9 @@ export const Divider = (props: {
       className={cn("divider", props.className)}
       data-origin={props.origin}
       style={{
-        width: diagramWidth + "px",
-        transform: "translateX(" + (-1 * centerOfOrigin) + "px)",
+        width:
+          Math.max(diagramWidth, dividerWidth(messageStyle.note) + 4) + "px",
+        transform: "translateX(" + -1 * centerOfOrigin + "px)",
         display: "flex",
         alignItems: "center",
         height: 40,
@@ -74,7 +78,10 @@ export const Divider = (props: {
       }}
     >
       {/* Rules are borders, not backgrounds: forced-colors mode keeps borders. */}
-      <div className="left" style={{ flex: 1, height: 0, borderTop: `1px solid ${DIVIDER_LINE}` }}></div>
+      <div
+        className="left"
+        style={{ flex: 1, height: 0, borderTop: `1px solid ${DIVIDER_LINE}` }}
+      ></div>
       <div
         style={{
           ...messageStyle.style.textStyle,
@@ -93,7 +100,10 @@ export const Divider = (props: {
       >
         {cleanNote}
       </div>
-      <div className="right" style={{ flex: 1, height: 0, borderTop: `1px solid ${DIVIDER_LINE}` }}></div>
+      <div
+        className="right"
+        style={{ flex: 1, height: 0, borderTop: `1px solid ${DIVIDER_LINE}` }}
+      ></div>
     </div>
   );
 };

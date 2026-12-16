@@ -1,3 +1,4 @@
+import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 import { groupScene } from "@/parser/groupScene";
 import {
   GROUP_MARGIN,
@@ -82,10 +83,12 @@ export const LifeLineGroup = (props: {
     if (!measured) return;
     const containerRect = el.getBoundingClientRect();
     // Match the native SVG: the shared group margin excludes the half-stroke.
+    const outlineWidth = Math.max(
+      measured.right - measured.left + 2 * (GROUP_MARGIN + GROUP_SW2),
+      name ? measureTextWithFont(name, "13px") + 8 : 0,
+    );
     const outlineLeft =
-      measured.left - containerRect.left - GROUP_MARGIN - GROUP_SW2;
-    const outlineRight =
-      measured.right - containerRect.left + GROUP_MARGIN + GROUP_SW2;
+      (measured.left + measured.right - outlineWidth) / 2 - containerRect.left;
     // SVG: rectY = g.y - sw - 0.5, where g.y = minY - 20 + 1.5
     // Relative to the container top, this should be -0.5px for sw=1,
     // so the top border sits above the title chip rather than under it.
@@ -96,7 +99,7 @@ export const LifeLineGroup = (props: {
       const next = {
         left: outlineLeft,
         top: outlineTop,
-        width: outlineRight - outlineLeft,
+        width: outlineWidth,
         height: outlineHeight,
       };
       if (
@@ -110,7 +113,7 @@ export const LifeLineGroup = (props: {
       }
       return next;
     });
-  }, [diagramElement, entities]);
+  }, [diagramElement, entities, name]);
 
   useLayoutEffect(() => {
     // Defer to allow participant boxes to render in the other layer
