@@ -1,3 +1,4 @@
+import { dividerWidth } from "@/svg/components/divider";
 import FrameBuilder from "@/parser/FrameBuilder";
 import {
   coordinatesAtom,
@@ -77,6 +78,11 @@ export const SeqDiagram = (props: {
     const builder = new FrameBuilder(participants);
     let contentWidth = contextWidth - frameBorderLeft;
     for (const info of infos) {
+      if (info.kind === "divider") {
+        const widthNeeded = dividerWidth(info.label);
+        if (widthNeeded > coordinates.getWidth())
+          contentWidth = Math.max(contentWidth, widthNeeded + 4);
+      }
       if (info.kind !== "fragment") continue;
       const frame = contextFrame(info.statNode, coordinates, builder);
       if (!frame.left) continue;

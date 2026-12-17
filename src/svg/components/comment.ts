@@ -219,6 +219,23 @@ const width = (run: Run) =>
     : measureTextWithFont(`|${run.text}|`, "14px") -
       measureTextWithFont("||", "14px");
 
+export function measureCommentWidth(text: string): number {
+  const lines: Line[] = [];
+  blocks(lexComment(text), 0, lines);
+  return lines.reduce(
+    (max, line) =>
+      Math.max(
+        max,
+        collapse(line.runs).reduce(
+          (sum, run) =>
+            sum + width(run) + (run.open ? 2 : 0) + (run.close ? 2 : 0),
+          line.indent,
+        ),
+      ),
+    0,
+  );
+}
+
 function renderRichComment(
   c: CommentGeometry,
   lines: Line[],

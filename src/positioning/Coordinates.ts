@@ -3,8 +3,15 @@ import {
   MARGIN,
   MIN_PARTICIPANT_WIDTH,
   OCCURRENCE_WIDTH,
+  OCCURRENCE_BAR_SIDE_WIDTH,
   PARTICIPANT_ICON_WIDTH,
 } from "./Constants";
+import { groupScenes } from "@/parser/groupScene";
+import {
+  measureSelfCallLabelWidth,
+  measureTextWithFont,
+} from "./WidthProviderFunc";
+import { layoutOf } from "@/svg/walkStatements";
 import { TextType } from "./Coordinate";
 import type { WidthFunc } from "./Coordinate";
 import { _STARTER_, OrderedParticipants } from "@/parser/OrderedParticipants";
@@ -31,6 +38,7 @@ export class Coordinates {
     IParticipantModel
   >();
   private readonly participantIndexByName = new Map<string, number>();
+  private readonly groupSlotWidths = new Map<string, number>();
   private readonly participantWidthCache = new Map<string, number>();
   // Solved positions for all participants; the solver runs once per instance.
   private positionsCache: number[] | null = null;
@@ -44,7 +52,34 @@ export class Coordinates {
     });
 
     this.widthProvider = widthProvider;
+    const groups = groupScenes(ctx?.head?.());
+    for (const { name, members } of groups) {
+      if (name && members.length === 1)
+        this.groupSlotWidths.set(
+          members[0].name,
+          measureTextWithFont(name, "13px") + MARGIN,
+        );
+    }
     this.walkThrough();
+    for (const { name, members } of groups) {
+      if (!name || members.length < 2) continue;
+      const indices = members.flatMap(({ name }) => {
+        const index = this.participantIndexByName.get(name);
+        return index === undefined ? [] : [index];
+      });
+      if (indices.length < 2) continue;
+      const left = Math.min(...indices);
+      const right = Math.max(...indices);
+      const minimum = measureTextWithFont(name, "13px") + 8;
+      this.m[left][right] = Math.max(
+        this.m[left][right],
+        minimum -
+          this.half(this.participantModels[left].name) -
+          this.half(this.participantModels[right].name) +
+          MARGIN,
+      );
+    }
+    if (ctx?.block) this.withSelfCallGaps(ctx);
   }
 
   orderedParticipantNames(): string[] {
@@ -134,6 +169,30 @@ export class Coordinates {
       );
     }
   }
+  private withSelfCallGaps(ctx: Parameters<typeof layoutOf>[0]) {
+    let originalPositions: number[] | undefined;
+    let expanded = false;
+    for (const info of layoutOf(ctx).infos) {
+      if (!info.isSelf || (info.kind !== "sync" && info.kind !== "async"))
+        continue;
+      const index = this.participantIndexByName.get(info.from);
+      if (index === undefined || index >= this.participantModels.length - 1)
+        continue;
+      const labelRight =
+        6 + measureSelfCallLabelWidth(info.label, info.assignment?.getText());
+      const reach =
+        info.senderOccurrenceDepth * OCCURRENCE_BAR_SIDE_WIDTH +
+        Math.max(labelRight, 30);
+      const next = index + 1;
+      if (reach <= this.m[index][next]) continue;
+      originalPositions ??= find_optimal(this.m);
+      if (reach <= originalPositions[next] - originalPositions[index]) continue;
+      this.m[index][next] = reach + 8;
+      expanded = true;
+    }
+    if (!expanded && originalPositions) this.positionsCache = originalPositions;
+  }
+
   private withParticipantGaps(participantModels: IParticipantModel[]) {
     this.m = participantModels.map((_, i) => {
       return participantModels.map((v, j) => {
@@ -177,12 +236,14 @@ export class Coordinates {
           TextType.ParticipantName,
         )
       : 0;
-    const participantWidth =
+    const participantWidth = Math.max(
       Math.max(
         labelWidth + iconWidth + emojiWidth,
         stereotypeWidth,
         MIN_PARTICIPANT_WIDTH,
-      ) + MARGIN;
+      ) + MARGIN,
+      this.groupSlotWidths.get(participant.name) ?? 0,
+    );
 
     this.participantWidthCache.set(participant.name, participantWidth);
     return participantWidth;

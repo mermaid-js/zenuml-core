@@ -42,9 +42,10 @@ const RETURN_HEIGHT = 16;
 export const sectionGuardHeight = (kind: string, keyword?: string) =>
   keyword === "try" ? 0 : kind === "alt" ? FRAGMENT_GUARD_HEIGHT : 20;
 
-/** An alt/tcf section is drawn when it has a block or a guard of its own. */
+/** An alt/tcf section is drawn when it has braces or a guard of its own. */
 export const sectionVisible = (section: FragmentView["sections"][number]) =>
   Boolean(section.block) ||
+  section.context.braceBlock()?.start?.text === "{" ||
   (section.guardKeyword !== "else" && section.guardKeyword !== "finally");
 
 export interface StatementInfo {
@@ -149,6 +150,7 @@ class Walk {
   constructor(
     private readonly participants: string[],
     private readonly collapsed: ReadonlySet<string>,
+    private readonly firstCreationKeys?: ReadonlySet<string>,
   ) {}
 
   private leftParticipant(node: RuleContext, origin: string) {
@@ -185,12 +187,18 @@ class Walk {
         cursor += STATEMENT_MARGIN;
         continue;
       }
+      const firstInfo = this.infos.length;
       const height = this.statement(stat, key, number, scope, cursor);
-      this.coordinates.set(key, { top: cursor, height });
+      const info = this.infos[firstInfo];
+      this.coordinates.set(key, { top: cursor + (info?.adjust ?? 0), height });
       cursor += height + STATEMENT_MARGIN;
     }
     this.last = last;
     return statements.length ? cursor : top;
+  }
+
+  private get adjustment() {
+    return this.debts.reduce((sum, debt) => sum + debt.total + debt.shift, 0);
   }
 
   private statement(
@@ -217,7 +225,7 @@ class Walk {
       hasBlock: false,
       isSelf: false,
       top,
-      adjust: debts.reduce((sum, d) => sum + d.total + d.shift, 0),
+      adjust: this.adjustment,
       inner: 0,
       note: 0,
       children: 0,
@@ -263,7 +271,7 @@ class Walk {
     if (kind !== "divider") info.senderOccurrenceDepth = depthAt(from);
     if (kind !== "return" && kind !== "divider")
       info.targetHasOccurrence = active.has(info.to);
-    if (kind === "sync" || kind === "return")
+    if (kind === "sync" || kind === "async" || kind === "return")
       info.targetOccurrenceDepth = depthAt(info.to);
     if (kind === "sync" || kind === "creation" || kind === "return")
       info.parentBlockKind = scope.kind;
@@ -275,8 +283,14 @@ class Walk {
         const creation = kind === "creation";
         const self =
           !creation && (context.From?.() || _STARTER_) === (owner || _STARTER_);
-        if (creation && (owner || place))
-          this.creationTops.set(owner || place, top + note - 8);
+        const created = owner || place;
+        if (
+          creation &&
+          created &&
+          !this.creationTops.has(created) &&
+          (!this.firstCreationKeys || this.firstCreationKeys.has(key))
+        )
+          this.creationTops.set(created, top + note - 8);
         Object.assign(info, {
           statNode: stat,
           assignment,
@@ -405,6 +419,7 @@ class Walk {
       : sections.slice(0, 1)
     ).entries()) {
       const statements = section.block?.stat?.() || [];
+      if (multi) info.sectionEnds[index] = end + info.adjust;
       const sectionDebt = this.debts[depth + 1];
       if (
         !section.isLeading &&
@@ -419,7 +434,6 @@ class Walk {
       }
       if (multi) {
         if (!sectionVisible(section)) continue;
-        info.sectionEnds[index] = end;
         end +=
           sectionGuardHeight(kind, section.guardKeyword) +
           (section.isLeading ? 0 : SECTION_SEPARATOR_HEIGHT);
@@ -471,9 +485,20 @@ export function layoutOf(
     const block = "block" in rootContext ? rootContext.block?.() : rootContext;
     const clearance = block?.stat?.()?.length ? firstGapClearance : 0;
     const origin = AllMessages(rootContext)[0]?.from || _STARTER_;
+    const expanded = collapsed.size
+      ? layoutOf(rootContext, { firstGapClearance })
+      : undefined;
+    const firstCreations = expanded && new Map<string, string>();
+    if (firstCreations) {
+      for (const info of expanded.infos) {
+        if (info.kind === "creation" && !firstCreations.has(info.to))
+          firstCreations.set(info.to, info.key);
+      }
+    }
     const walk = new Walk(
       OrderedParticipants(rootContext).map((p) => p.name),
       collapsed,
+      firstCreations && new Set(firstCreations.values()),
     );
     const scope = {
       origin: _STARTER_,
@@ -490,11 +515,8 @@ export function layoutOf(
       // A creation the viewer collapsed away keeps the top the expanded
       // layout gives it, as in the HTML view; a drawn one moves with its
       // «create» arrow.
-      creationTops: collapsed.size
-        ? new Map([
-            ...layoutOf(rootContext, { firstGapClearance }).creationTops,
-            ...walk.creationTops,
-          ])
+      creationTops: expanded
+        ? new Map([...expanded.creationTops, ...walk.creationTops])
         : walk.creationTops,
       totalHeight,
     };

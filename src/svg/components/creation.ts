@@ -9,7 +9,8 @@ export function renderCreation(
 
   // Arrow stops at participant box edge (not center)
   const isRTL = m.toX < m.fromX;
-  const toX = isRTL ? p.x + p.width / 2 : p.x - p.width / 2;
+  const createsBox = m.y === p.y + p.height / 2;
+  const toX = createsBox ? p.x + ((isRTL ? 1 : -1) * p.width) / 2 : m.toX;
 
   // fromX: +1 on left endpoint (matching message.ts lifeline offset convention).
   // toX: stop AT the participant rect edge — no +1, because SVG has no

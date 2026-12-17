@@ -3,7 +3,10 @@
  * and the positioning engine output.
  */
 import type { Coordinates } from "@/positioning/Coordinates";
-import { measureSvgParticipantLabelWidth } from "@/positioning/WidthProviderFunc";
+import {
+  measureSvgParticipantLabelWidth,
+  measureTextWithFont,
+} from "@/positioning/WidthProviderFunc";
 import {
   participantDisplayName,
   participantHasIcon,
@@ -19,7 +22,7 @@ import {
   PARTICIPANT_ICON_ROW_WIDTH,
   PARTICIPANT_EMOJI_WIDTH,
   PARTICIPANT_VISUAL_HEIGHT,
-  PARTICIPANT_MAX_WIDTH,
+  PARTICIPANT_NAME_MAX_WIDTH,
 } from "./svgConstants";
 
 export type ParticipantGeometry = ReturnType<typeof buildParticipants>[number];
@@ -62,16 +65,14 @@ export function buildParticipants(
         measuredStereotypeWidth != null
           ? measuredStereotypeWidth + STEREOTYPE_BOX_OVERHEAD
           : 0;
-      width = Math.min(
-        Math.max(
-          textWidth + padding + iconWidth + emojiWidth,
-          stereotypeBoxWidth,
-          MIN_PARTICIPANT_WIDTH,
-        ),
-        PARTICIPANT_MAX_WIDTH,
+      width = Math.max(
+        textWidth + padding + iconWidth + emojiWidth,
+        stereotypeBoxWidth,
+        MIN_PARTICIPANT_WIDTH,
       );
+      if (!m.label) width = Math.min(width, PARTICIPANT_NAME_MAX_WIDTH);
     } else {
-      width = Math.min(halfWidth * 2 - MARGIN, PARTICIPANT_MAX_WIDTH);
+      width = halfWidth * 2 - MARGIN;
     }
     if (m.name === _STARTER_) width = Math.min(width, 80); // match HTML min-width: 80px
     const creationTop = creationTops.get(m.name);
@@ -141,8 +142,12 @@ export function buildGroups(
       };
     });
     if (!bounds) return [];
-    const x = bounds.left - GROUP_MARGIN;
-    const width = bounds.right - bounds.left + 2 * GROUP_MARGIN;
+    const center = (bounds.left + bounds.right) / 2;
+    const width = Math.max(
+      bounds.right - bounds.left + 2 * GROUP_MARGIN,
+      spec.name ? measureTextWithFont(spec.name, "13px") + 8 : 0,
+    );
+    const x = center - width / 2;
     // The HTML group container starts at the top of the content region and uses an
     // absolutely-positioned title strip, so the outer outline should stop at the
     // content bottom rather than adding a separate header band to its height.
