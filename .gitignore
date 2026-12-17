@@ -66,5 +66,9 @@ storybook-static
 docs/harness/
 /theme-contrast/
 
+# Cloudflare local dev secrets
+.dev.vars
+.wrangler/
+
 # Site build of the build-site CI job (bun run build:site --outDir site-dist)
 site-dist
