@@ -1,5 +1,11 @@
 # @zenuml/core
 
+## 4.17.3
+
+### Patch Changes
+
+- [#789](https://github.com/mermaid-js/zenuml-core/pull/789) [`00997f7`](https://github.com/mermaid-js/zenuml-core/commit/00997f7cc8116c1de9297231dcaf3b4c6ac8a0ec) Thanks [@MrCoder](https://github.com/MrCoder)! - Fix sequence diagram layout for participant creation after an assigned return, repeated creation, nested self-calls, and asynchronous message anchors. Keep long fragment labels, notes, separators, and mirrored participant headers within the diagram bounds.
+
 ## 4.17.2
 
 ### Patch Changes
