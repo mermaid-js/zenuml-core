@@ -227,6 +227,16 @@ A->B: ping`;
       measureTextWithFont(group.name, "13px"),
     );
   });
+  it("retains the ordinary box width for an unaliased constructor name", () => {
+    const constructor = "AHasAVeryLongNameLongNameLongNameLongName";
+    const geometry = getGeometry(`new ${constructor}()`);
+    const participant = geometry.participants.find(
+      (row) => row.name === constructor,
+    )!;
+    expect(participant.labelWidth!).toBeGreaterThan(250);
+    expect(participant.width).toBe(250);
+  });
+
   it("fits an unbroken alias inside its participant box", () => {
     const source = `A as "ReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabel"
 B

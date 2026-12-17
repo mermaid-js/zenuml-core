@@ -168,33 +168,29 @@ export function buildGeometry(input: BuildGeometryInput) {
     }
   });
 
-  for (const comment of comments) {
-    const right = comment.x + measureCommentWidth(comment.text);
-    diagramWidth = Math.max(diagramWidth, right + 4 - frameBorder.right);
+  // Preserve existing frame sizes when ink already fits in the frame or
+  // the viewport's 10px composition padding. Grow only for actual overflow.
+  const fitInk = (left: number, y: number, right: number) => {
+    if (right > diagramWidth + frameBorder.right + 10)
+      diagramWidth = right + 4 - frameBorder.right;
     for (const frame of fragments) {
       if (
-        comment.y < frame.y ||
-        comment.y >= frame.y + frame.height ||
-        comment.x < frame.x
+        y < frame.y ||
+        y >= frame.y + frame.height ||
+        left < frame.x ||
+        right <= frame.x + frame.width
       )
         continue;
-      frame.width = Math.max(frame.width, right + 4 - frame.x);
+      frame.width = right + 4 - frame.x;
     }
-  }
+  };
+  for (const comment of comments)
+    fitInk(comment.x, comment.y, comment.x + measureCommentWidth(comment.text));
   for (const call of selfCalls) {
     const right =
       call.x +
       Math.max(29, 6 + measureSelfCallLabelWidth(call.label, call.assignee));
-    diagramWidth = Math.max(diagramWidth, right + 4 - frameBorder.right);
-    for (const frame of fragments) {
-      if (
-        call.y < frame.y ||
-        call.y >= frame.y + frame.height ||
-        call.x < frame.x
-      )
-        continue;
-      frame.width = Math.max(frame.width, right + 4 - frame.x);
-    }
+    fitInk(call.x, call.y, right);
   }
   for (const divider of dividers) {
     const containing = fragments.filter(
@@ -223,9 +219,10 @@ export function buildGeometry(input: BuildGeometryInput) {
         inner.guardKeyword,
         inner.sections,
       ),
-      // A ref's body: its left padding, the text and 4px (Chromium: 515px frame).
+      // The ref text is centered between its inset and the trailing 8px.
+      // Also reserve 4px on each side of the ink and the two frame borders.
       inner.body
-        ? (inner.bodyLeft ?? 0) + measureTextWithFont(inner.body, "14px") + 4
+        ? (inner.bodyLeft ?? 0) + measureTextWithFont(inner.body, "14px") + 18
         : 0,
     );
     for (const outer of fragments) {

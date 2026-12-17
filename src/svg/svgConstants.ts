@@ -31,6 +31,7 @@ export const PARTICIPANT_EMOJI_WIDTH = 22;
 
 /** Visual height of participant box, matching HTML renderer's h-10 (40px) */
 export const PARTICIPANT_VISUAL_HEIGHT = 40;
+export const PARTICIPANT_NAME_MAX_WIDTH = 250;
 
 // Note: X coordinates from `coordinates.getPosition(...)` are used as-is,
 // without rounding — sub-pixel precision improves parity with the HTML

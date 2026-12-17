@@ -22,6 +22,7 @@ import {
   PARTICIPANT_ICON_ROW_WIDTH,
   PARTICIPANT_EMOJI_WIDTH,
   PARTICIPANT_VISUAL_HEIGHT,
+  PARTICIPANT_NAME_MAX_WIDTH,
 } from "./svgConstants";
 
 export type ParticipantGeometry = ReturnType<typeof buildParticipants>[number];
@@ -64,13 +65,12 @@ export function buildParticipants(
         measuredStereotypeWidth != null
           ? measuredStereotypeWidth + STEREOTYPE_BOX_OVERHEAD
           : 0;
-      width = Math.min(
-        Math.max(
-          textWidth + padding + iconWidth + emojiWidth,
-          stereotypeBoxWidth,
-          MIN_PARTICIPANT_WIDTH,
-        ),
+      width = Math.max(
+        textWidth + padding + iconWidth + emojiWidth,
+        stereotypeBoxWidth,
+        MIN_PARTICIPANT_WIDTH,
       );
+      if (!m.label) width = Math.min(width, PARTICIPANT_NAME_MAX_WIDTH);
     } else {
       width = halfWidth * 2 - MARGIN;
     }

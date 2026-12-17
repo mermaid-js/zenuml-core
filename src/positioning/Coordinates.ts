@@ -170,6 +170,8 @@ export class Coordinates {
     }
   }
   private withSelfCallGaps(ctx: Parameters<typeof layoutOf>[0]) {
+    let originalPositions: number[] | undefined;
+    let expanded = false;
     for (const info of layoutOf(ctx).infos) {
       if (!info.isSelf || (info.kind !== "sync" && info.kind !== "async"))
         continue;
@@ -181,8 +183,14 @@ export class Coordinates {
       const reach =
         info.senderOccurrenceDepth * OCCURRENCE_BAR_SIDE_WIDTH +
         Math.max(labelRight, 30);
-      this.m[index][index + 1] = Math.max(this.m[index][index + 1], reach + 8);
+      const next = index + 1;
+      if (reach <= this.m[index][next]) continue;
+      originalPositions ??= find_optimal(this.m);
+      if (reach <= originalPositions[next] - originalPositions[index]) continue;
+      this.m[index][next] = reach + 8;
+      expanded = true;
     }
+    if (!expanded && originalPositions) this.positionsCache = originalPositions;
   }
 
   private withParticipantGaps(participantModels: IParticipantModel[]) {

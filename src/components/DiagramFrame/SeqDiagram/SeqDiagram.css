@@ -19,6 +19,7 @@
   border-width: 1px;
   padding: 1px 3px;
   min-width: 80px;
+  max-width: 250px;
   text-align: center;
   pointer-events: all;
 }

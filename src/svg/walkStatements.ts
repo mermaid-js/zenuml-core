@@ -419,7 +419,7 @@ class Walk {
       : sections.slice(0, 1)
     ).entries()) {
       const statements = section.block?.stat?.() || [];
-      if (multi) info.sectionEnds[index] = end + this.adjustment;
+      if (multi) info.sectionEnds[index] = end + info.adjust;
       const sectionDebt = this.debts[depth + 1];
       if (
         !section.isLeading &&
@@ -429,10 +429,8 @@ class Walk {
             createStatementKey(s) && statementScene(s).kind !== "empty",
         )
       ) {
-        end += sectionDebt.total + sectionDebt.shift;
         sectionDebt.total = 0;
         sectionDebt.direct = 0;
-        sectionDebt.shift = 0;
       }
       if (multi) {
         if (!sectionVisible(section)) continue;
@@ -446,8 +444,6 @@ class Walk {
       ).length;
     }
     // A fragment's inner return gaps do not carry past it.
-    const fragmentDebt = this.debts[depth + 1];
-    if (fragmentDebt) end += fragmentDebt.total + fragmentDebt.shift;
     this.debts.length = depth + 1;
     return end + FRAGMENT_PADDING_BOTTOM + FRAGMENT_BORDER_WIDTH - info.top;
   }

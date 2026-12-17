@@ -139,6 +139,7 @@ export const Participant = (props: {
         color: isDefaultStarter ? undefined : color,
         transform: `translateY(${stickyVerticalOffset}px)`,
         pointerEvents: "auto",
+        maxWidth: props.entity.label ? "none" : undefined,
       }}
       onClick={() => onSelect(props.entity.name)}
       onKeyDown={(e) => {
