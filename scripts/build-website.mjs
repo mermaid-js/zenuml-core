@@ -5,6 +5,7 @@
 // Usage: node scripts/build-website.mjs [--version 4.13.1]
 // The version defaults to the one in package.json.
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildWebsite } from "./build-website/core.mjs";
@@ -22,6 +23,21 @@ const { files, substituted } = buildWebsite({
   output: join(root, "dist-website"),
   version,
 });
+for (const page of ["renderer", "embed"]) {
+  execFileSync(
+    "bun",
+    ["run", "--bun", "vite", "build", "--mode", "released-pages"],
+    {
+      cwd: root,
+      env: {
+        ...process.env,
+        ZENUML_WEBSITE_VERSION: version,
+        ZENUML_WEBSITE_PAGE: page,
+      },
+      stdio: "inherit",
+    },
+  );
+}
 console.log(
-  `Built dist-website/ for @zenuml/core@${version}: ${files} files, version written into ${substituted}.`,
+  `Built dist-website/ for @zenuml/core@${version}: two app pages plus ${files} static files, version written into ${substituted} static files.`,
 );

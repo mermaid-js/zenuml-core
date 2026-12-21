@@ -320,6 +320,8 @@ jobs:
       - name: Read the released version
         id: version
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
       - name: Build website
         run: node scripts/build-website.mjs --version "${{ steps.version.outputs.version }}"
       # The page loads the library and the parser from jsDelivr at this exact
@@ -332,6 +334,8 @@ jobs:
           urls=(
             "https://registry.npmjs.org/@zenuml%2fcore/$VERSION"
             "https://cdn.jsdelivr.net/npm/@zenuml/core@$VERSION/dist/zenuml.js"
+            "https://cdn.jsdelivr.net/npm/@zenuml/core@$VERSION/dist/zenuml.esm.mjs"
+            "https://cdn.jsdelivr.net/npm/@zenuml/core@$VERSION/dist/fonts/MS-Sans-Serif.ttf"
             "https://cdn.jsdelivr.net/npm/@zenuml/core@$VERSION/dist/parser/index.mjs/+esm"
           )
           for url in "${urls[@]}"; do

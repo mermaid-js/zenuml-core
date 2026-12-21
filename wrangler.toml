@@ -7,9 +7,20 @@ directory = "dist"
 
 [env.production]
 name = "zenuml-web-renderer"
+main = "apps/workbench/public-surfaces.mjs"
+
+[env.production.vars]
+PUBLIC_SURFACES_ORIGIN = "https://core.zenuml.com"
+# Enable after both released pages have been verified on core.zenuml.com.
+PUBLIC_SURFACES_REDIRECT = "off"
 
 [env.production.assets]
 directory = "dist"
+binding = "ASSETS"
+run_worker_first = [
+  "/renderer", "/renderer.html", "/renderer/",
+  "/embed", "/embed.html", "/embed/",
+]
 
 [env.staging]
 name = "zenuml-web-renderer-staging"
