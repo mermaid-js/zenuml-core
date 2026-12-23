@@ -1,5 +1,13 @@
 # @zenuml/core
 
+## 4.17.4
+
+### Patch Changes
+
+- [#792](https://github.com/mermaid-js/zenuml-core/pull/792) [`3ce0d74`](https://github.com/mermaid-js/zenuml-core/commit/3ce0d74079d6766bc1652a6fc9ae7ed803ad1c91) Thanks [@MrCoder](https://github.com/MrCoder)! - Fix the arrow of a repeated `new X()`. The participant keeps one box, on its first creation, and every later `«create»` arrow now ends on the participant's lifeline or on the activation open there. The HTML view used to stop it half a box short, in empty space.
+
+- [#792](https://github.com/mermaid-js/zenuml-core/pull/792) [`fa72a4d`](https://github.com/mermaid-js/zenuml-core/commit/fa72a4d7f5b13547f4ca9862dbc86bd2badffa15) Thanks [@MrCoder](https://github.com/MrCoder)! - Limit how far a self-call's label pushes participants apart. Since 4.17.3 a label opened the gap to the next participant to its full length, without a limit. It now opens the gap to 240px at most; a longer label wraps onto further lines, in the HTML view and in `renderToSvg` alike. A label that fits a gap which is wider for another reason, and the labels of the rightmost participant, stay on one line.
+
 ## 4.17.3
 
 ### Patch Changes
