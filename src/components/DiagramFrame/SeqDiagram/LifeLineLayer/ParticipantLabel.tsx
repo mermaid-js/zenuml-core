@@ -86,9 +86,15 @@ export const ParticipantLabel = (props: {
       }
     }
 
+    // Rewrite only the part that changed: writing the other one back would
+    // still normalize its source, for example drop its quotes.
     replaceCodeAtPositions([
-      { positions: props.assigneePositions ?? [], text: nextAssignee },
-      { positions: props.labelPositions ?? [], text: nextLabel },
+      ...(nextAssignee === props.assignee
+        ? []
+        : [{ positions: props.assigneePositions ?? [], text: nextAssignee }]),
+      ...(nextLabel === props.labelText
+        ? []
+        : [{ positions: props.labelPositions ?? [], text: nextLabel }]),
     ]);
   };
 

@@ -74,7 +74,7 @@ for (const scenario of cases) {
         expect(events).toHaveLength(2);
         expect(events[0]).toEqual({
           kind: "content",
-          value: "A\nB\nA->B:Updated",
+          value: "A\nB\nA->B: Updated",
         });
         expect(events[1]).toMatchObject({
           kind: "trackEvent",

@@ -75,6 +75,7 @@ export const EditableSpan = ({
   const ignoreEnterKeyupRef = useRef(false);
   const consumedAutoEditTokenRef = useRef<number | undefined>(undefined);
   const editingRef = useRef(false);
+  const unchangedTextRef = useRef("");
   const onEditingChangeRef = useRef(onEditingChange);
   onEditingChangeRef.current = onEditingChange;
 
@@ -84,6 +85,14 @@ export const EditableSpan = ({
     setEditing(next);
     onEditingChangeRef.current?.(next);
   };
+
+  // What the browser shows is not `text`: it collapses spaces, and `text` can
+  // start with one. Only the shown text tells whether the user changed it.
+  const readShownText = () =>
+    (spanRef.current?.innerText ?? "").replace(/\s+/g, " ").trim();
+  useLayoutEffect(() => {
+    if (editing) unchangedTextRef.current = readShownText();
+  }, [editing, text]);
 
   // Focus synchronously after the DOM has contentEditable=true, so no
   // keystroke (a fast typist, or a test typing as soon as it sees the
@@ -119,7 +128,14 @@ export const EditableSpan = ({
     if (restore) restore.innerText = originalTextRef.current;
     changeEditing(false);
     setIsHovered(false);
-    if (restore === undefined) onSave(spanRef.current?.innerText?.trim() ?? "");
+    if (restore !== undefined) return;
+    const span = spanRef.current;
+    if (readShownText() !== unchangedTextRef.current) {
+      onSave(span?.innerText?.trim() ?? "");
+    } else if (span && span.textContent !== text) {
+      // Drop what typing and deleting left behind, such as extra spaces.
+      span.textContent = text;
+    }
   };
 
   const handleKeydown = (e: KeyboardEvent) => {
