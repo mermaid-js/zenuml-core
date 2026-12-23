@@ -81,4 +81,21 @@ describe("ParticipantLabel", () => {
       expect(store.get(codeAtom)).toBe("c = new C()");
     });
   });
+
+  it("leaves the type's source alone when only the assignee changes", () => {
+    const { container, store } = renderParticipantLabel(
+      {
+        labelText: "B",
+        assignee: "b",
+        labelPositions: [[8, 11]],
+        assigneePositions: [[0, 1]],
+      },
+      'b = new "B"()',
+    );
+    const span = container.querySelector<HTMLElement>(".editable-span-base")!;
+    fireEvent.click(span);
+    span.innerText = "c:B";
+    fireEvent.blur(span);
+    expect(store.get(codeAtom)).toBe('c = new "B"()');
+  });
 });

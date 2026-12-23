@@ -32,8 +32,8 @@ export const DiagramTitle = (props: { context: any; overlay?: boolean }) => {
       // The `title` rule spans `TITLE TITLE_CONTENT? TITLE_END?`, so its stop
       // token may be the line break. Replace only the content token so the
       // newline after the title survives the edit. TITLE_CONTENT also carries
-      // the whitespace around the text: keep the separator after `title`,
-      // drop any trailing spaces.
+      // the whitespace around the text, which is not part of the title: keep
+      // the separator after `title` and any trailing spaces.
       const contentToken = props.context.TITLE_CONTENT()?.symbol;
       const titleEnd = props.context.TITLE().symbol.stop + 1;
       const tokenText: string = contentToken?.text ?? "";
@@ -41,7 +41,9 @@ export const DiagramTitle = (props: { context: any; overlay?: boolean }) => {
       const contentStart = contentToken
         ? contentToken.start + leading
         : titleEnd;
-      const contentEnd = contentToken ? contentToken.stop + 1 : titleEnd;
+      const contentEnd = contentToken
+        ? contentToken.start + tokenText.trimEnd().length
+        : titleEnd;
       const replacement = (leading > 0 ? "" : " ") + trimmed;
       const newCode = replaceDslRange(
         code,

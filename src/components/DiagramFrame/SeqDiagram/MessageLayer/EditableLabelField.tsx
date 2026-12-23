@@ -100,11 +100,15 @@ export const EditableLabelField = ({
       return;
     }
 
-    commitCode(
-      replaceDslRange(code, start, end + 1, normalizedText),
-      trackAs,
-    );
-    afterSave?.({ start, end: start + normalizedText.length - 1 });
+    // The range of an async label holds the spaces around it. They are not
+    // part of the label, so they stay.
+    const source = code.slice(start, end + 1);
+    const leading = source.slice(0, source.length - source.trimStart().length);
+    const trailing = source.slice(source.trimEnd().length);
+    const replacement = leading + normalizedText + trailing;
+
+    commitCode(replaceDslRange(code, start, end + 1, replacement), trackAs);
+    afterSave?.({ start, end: start + replacement.length - 1 });
     if (shouldAutoEdit) {
       setPendingEditableRange(null);
     }

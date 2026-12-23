@@ -91,7 +91,7 @@ test.describe("Message Rename Panel", () => {
       .poll(() =>
         page.evaluate(() => (window as any).__lastContentChange ?? null),
       )
-      .toContain("D->C:Hello Alice");
+      .toContain("D->C: Hello Alice");
   });
 
   test("rename is aria-disabled for a message with no label and explains why", async ({
