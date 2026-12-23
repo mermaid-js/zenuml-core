@@ -1,5 +1,19 @@
 # @zenuml/core
 
+## 4.17.5
+
+### Patch Changes
+
+- [#797](https://github.com/mermaid-js/zenuml-core/pull/797) [`eb55fb8`](https://github.com/mermaid-js/zenuml-core/commit/eb55fb8fe19d9467f8d65c6745cd5168059cf37e) Thanks [@MrCoder](https://github.com/MrCoder)! - Stop the hidden `zenuml-intersection-detector` elements from adding scrollable space to the page. They were laid over the document at the height it had when the diagram was drawn, so a host that then scaled the diagram down kept an empty area below it, and even an unscaled page could scroll by up to 9px. They are now fixed to the frame. The participant header still follows the outer page's scroll, and it no longer stays behind after a fast scroll.
+
+- [#795](https://github.com/mermaid-js/zenuml-core/pull/795) [`4e1e91f`](https://github.com/mermaid-js/zenuml-core/commit/4e1e91f7eb73bd6b98e914b0dd928a486d3019c1) Thanks [@MrCoder](https://github.com/MrCoder)! - Keep a self-call's label inside the borders in the HTML view. A label of the last participant starts after its activation bars, but the width of the diagram and of its fragments did not count them, so the text could cross the border by a few pixels, more with each nested call. The borders now move out to contain it, as `renderToSvg` already did. A label that already fits does not move anything.
+
+- [#795](https://github.com/mermaid-js/zenuml-core/pull/795) [`15774bf`](https://github.com/mermaid-js/zenuml-core/commit/15774bf83d2b52bb758fa3d58554ee4d871d42d3) Thanks [@MrCoder](https://github.com/MrCoder)! - Wrap the variable name of an assigned self-call when the name is longer than the space before the next lifeline. The name could not wrap, so it crossed that lifeline.
+
+- [#795](https://github.com/mermaid-js/zenuml-core/pull/795) [`010ffce`](https://github.com/mermaid-js/zenuml-core/commit/010ffcef7e75a579519bca6d16934d147197c01b) Thanks [@MrCoder](https://github.com/MrCoder)! - Keep an opening bracket with the text after it when a self-call's label wraps. A line could end in `(`, with the first argument on the next line. A bracket and its content are split only when they are longer than a whole line.
+
+- [#796](https://github.com/mermaid-js/zenuml-core/pull/796) [`f9423d5`](https://github.com/mermaid-js/zenuml-core/commit/f9423d54176da2b67e0701dbc5a497d44c1c0ee2) Thanks [@MrCoder](https://github.com/MrCoder)! - Leave the DSL as it is when a label is opened and left without an edit. Opening an async message, an async return or the title and leaving it by a click elsewhere, Enter or Tab removed the space after the colon, merged repeated spaces, and called `onContentChange`. An edit now replaces the label only: the spaces around it stay, and renaming the assignee of `b = new B()` no longer rewrites the type.
+
 ## 4.17.4
 
 ### Patch Changes
