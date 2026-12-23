@@ -28,38 +28,54 @@ function initializeDetectors() {
   return [container, detectors] as const;
 }
 
+/**
+ * The top of the part of this document that is on screen, measured from the
+ * top of its own frame. In an iframe that is as tall as its content only the
+ * outer page scrolls, so scroll events and CSS sticky cannot tell.
+ */
 export default function useIntersectionTop() {
   const [top, setTop] = useState(0);
   useEffect(() => {
     const [container, detectors] = initializeDetectors();
-    const { scrollHeight, scrollWidth } = document.documentElement;
-    // Exclude scrollbar space and sample at one-pixel steps per detector.
-    container.style.height = scrollHeight - 20 + "px";
-    container.style.width = scrollWidth - 20 + "px";
-    const height = Math.ceil(document.documentElement.scrollHeight / DETECTOR_COUNT);
-    const threshold = height
-      ? Array.from({ length: height + 1 }, (_, i) => i / height)
-      : [];
-
+    // Fixed to the frame, not laid over the document: a fixed box never adds
+    // scrollable space, and it stays right when the host resizes the diagram.
+    Object.assign(container.style, {
+      position: "fixed",
+      width: "100%",
+      height: "100%",
+    });
+    const size = 100 / DETECTOR_COUNT;
     for (const [index, detector] of detectors.entries()) {
       Object.assign((detector as HTMLElement).style, {
-        top: index * height + "px",
-        height: height + "px",
+        top: index * size + "%",
+        height: size + "%",
       });
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const top = entry.intersectionRect.top;
-        if (
-          top - entry.boundingClientRect.top > 1 ||
-          entry.target === detectors[0]
-        )
-          setTop(top);
-      },
-      { threshold },
-    );
-    detectors.forEach((detector) => observer.observe(detector));
-    return () => observer.disconnect();
+
+    let observer: IntersectionObserver | undefined;
+    const observe = () => {
+      observer?.disconnect();
+      // Sample at one-pixel steps per detector.
+      const steps = Math.max(1, Math.ceil(window.innerHeight / DETECTOR_COUNT));
+      const latest = new Map<Element, IntersectionObserverEntry>();
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) latest.set(entry.target, entry);
+          // The first detector on screen is the one cut at the visible top.
+          const first = detectors.find((d) => latest.get(d)?.isIntersecting);
+          // Off screen, the last position stays.
+          if (first) setTop(latest.get(first)!.intersectionRect.top);
+        },
+        { threshold: Array.from({ length: steps + 1 }, (_, i) => i / steps) },
+      );
+      for (const detector of detectors) observer.observe(detector);
+    };
+    observe();
+    window.addEventListener("resize", observe);
+    return () => {
+      window.removeEventListener("resize", observe);
+      observer?.disconnect();
+    };
   }, []);
   return top;
 }
