@@ -201,3 +201,58 @@ for (const [name, assigned] of Object.entries({
     for (const row of html) expect(row.right).toBeLessThan(next);
   });
 }
+
+const nested = (depth: number, body: string) =>
+  `A B\nA->B.run() {\n${"open() {\n".repeat(depth)}${body}\n${"}\n".repeat(depth + 1)}`;
+const CALL = "recordLedgerEntry(invoiceNumber)";
+for (const [name, dsl] of Object.entries({
+  "one activation bar": nested(0, CALL),
+  "three activation bars": nested(2, CALL),
+  "an assignee": nested(1, `entry = ${CALL}`),
+  "a fragment": nested(0, `if (approved) {\n${CALL}\n}`),
+  "nested fragments": nested(
+    1,
+    `while (open) {\nif (approved) {\n${CALL}\n}\n}`,
+  ),
+})) {
+  test(`the borders contain a self-call label of the last participant (${name})`, async ({
+    page,
+  }) => {
+    await page.goto("/e2e/fixtures/svg-test.html");
+    await page.evaluate((c) => (window as any).__renderSvg(c), dsl);
+    const svgWidth = await page
+      .locator("#svg-output > svg")
+      .evaluate((svg) => svg.getBoundingClientRect().width);
+    await page.goto(
+      `/e2e/fixtures/creation.html?dsl=${encodeURIComponent(dsl)}`,
+    );
+    const label = page
+      .locator(".message.self .label")
+      .filter({ hasText: CALL });
+    await expect(label).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.querySelector(".frame")!.getBoundingClientRect().width,
+        ),
+      )
+      .toBeCloseTo(svgWidth, 0);
+    const [row] = await label.evaluate(rowsOf);
+    const borders = await label.evaluate((element) => {
+      const right = (e: Element) => e.getBoundingClientRect().right;
+      const around: number[] = [];
+      let fragment = element.closest(".fragment");
+      while (fragment) {
+        around.push(right(fragment));
+        fragment = fragment.parentElement!.closest(".fragment");
+      }
+      return [...around, right(document.querySelector(".frame")!)];
+    });
+    // Each border is outside the label and outside the one it encloses.
+    borders.reduce((inside, border) => {
+      expect(border - inside).toBeGreaterThan(2);
+      return border;
+    }, row.right);
+  });
+}
