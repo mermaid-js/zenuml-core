@@ -78,6 +78,21 @@ for (const [name, dsl] of Object.entries(cases)) {
       .toBeLessThanOrEqual(0.5);
     const h = await html();
     expect(h.lines).toEqual(svg.lines);
+    // The same step separates every two lines, the first two included.
+    const steps = await page.evaluate(() => {
+      const label = document.querySelector(".wrapped-label")!;
+      const range = document.createRange();
+      const base = label.querySelector(".editable-span-base")!;
+      range.selectNodeContents(base.firstChild!);
+      const tops = [
+        range.getBoundingClientRect().top,
+        ...[...label.querySelectorAll(".editable-span-line")].map(
+          (line) => line.getBoundingClientRect().top,
+        ),
+      ];
+      return tops.slice(1).map((top, i) => top - tops[i]);
+    });
+    for (const step of steps) expect(Math.abs(step - 20)).toBeLessThan(0.6);
     // Every line sits at the same height above the created box's centre.
     h.tops.forEach((top, i) =>
       expect(Math.abs(top - svg.tops[i])).toBeLessThanOrEqual(1.5),
@@ -88,5 +103,46 @@ for (const [name, dsl] of Object.entries(cases)) {
     expect(
       Math.abs(h.height - h.created - (svg.height - svg.created)),
     ).toBeLessThanOrEqual(2);
+  });
+}
+
+for (const [kind, call] of [
+  ["sync", (label: string) => `A B\nA.run() {\n  ${label}\n}\nA->B: next`],
+  ["async", (label: string) => `A B\nA->A: ${label}\nA->B: next`],
+] as const) {
+  test(`the first line of a wrapped ${kind} label sits where a one-line label does`, async ({
+    page,
+  }) => {
+    const firstLine = async (label: string) => {
+      await page.goto(
+        `/e2e/fixtures/creation.html?dsl=${encodeURIComponent(call(label))}`,
+      );
+      await page.evaluate(() => document.fonts.ready);
+      const text = page.locator(".self .label .editable-span-base").last();
+      await expect(text).toBeVisible();
+      return text.evaluate((span) => {
+        const message = span.closest(".message")!;
+        const range = document.createRange();
+        range.selectNodeContents(span.firstChild!);
+        const arrow = message.querySelector("svg.arrow")!;
+        return {
+          top:
+            range.getBoundingClientRect().top -
+            message.getBoundingClientRect().top,
+          arrow:
+            arrow.getBoundingClientRect().top -
+            message.getBoundingClientRect().top,
+          further: span.querySelectorAll(".editable-span-line").length,
+        };
+      });
+    };
+    const short = await firstLine("check()");
+    const long = await firstLine(
+      "validateCustomerOrder(customerId, shippingAddress, billingAddress, discountCode)",
+    );
+    expect(short.further).toBe(0);
+    expect(long.further).toBeGreaterThan(0);
+    expect(long.top).toBe(short.top);
+    expect(long.arrow).toBe(short.arrow + 20 * long.further);
   });
 }

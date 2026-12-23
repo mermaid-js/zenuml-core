@@ -98,7 +98,7 @@ export function renderSelfCall(
       </svg>
     </g>
   </svg>
-  <text x="${labelX}" y="${labelY}" text-anchor="start" class="message-label"${s.style ? ` style="${styleToAttr(s.style)}"` : ""}>${selfCallLabel(labelX, lines, isAsync, s.assignee)}</text>
+  <text x="${labelX}" y="${labelY}" text-anchor="start" class="message-label"${s.style ? ` style="${styleToAttr(s.style)}"` : ""}>${selfCallLabel(labelX, lines, s.assignee)}</text>
   ${numberSvg}
 </g>`;
 }
@@ -107,19 +107,13 @@ export function renderSelfCall(
  * A self-call's label. An assignment comes first as in SelfInvocation.tsx:
  * the assignee with px-1, then "=", then the signature with px-1.
  */
-function selfCallLabel(
-  x: number,
-  lines: readonly string[],
-  isAsync: boolean,
-  assignee?: string,
-) {
+function selfCallLabel(x: number, lines: readonly string[], assignee?: string) {
   const signature = lines
     .map((line, i) => {
       const text = esc(resolveEmojiInText(line));
-      // A sync label's first line box is 15px, not 20px, tall in the HTML
-      // view, so its second baseline is half the difference closer.
-      const dy = SELF_CALL_LINE_HEIGHT - (i === 1 && !isAsync ? 2.5 : 0);
-      return i ? `<tspan x="${x}" dy="${dy}">${text}</tspan>` : text;
+      return i
+        ? `<tspan x="${x}" dy="${SELF_CALL_LINE_HEIGHT}">${text}</tspan>`
+        : text;
     })
     .join("");
   if (!assignee) return signature;

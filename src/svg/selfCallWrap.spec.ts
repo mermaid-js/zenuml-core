@@ -57,6 +57,20 @@ describe("a self-call label with a lifeline to its right", () => {
     );
   });
 
+  it("spaces every line alike", () => {
+    for (const code of [cases.prose, cases["one long signature"]]) {
+      const doc = new DOMParser().parseFromString(
+        draw(code).svg,
+        "image/svg+xml",
+      );
+      const steps = [...doc.querySelectorAll(".self-call tspan[dy]")].map(
+        (line) => line.getAttribute("dy"),
+      );
+      expect(steps.length).toBeGreaterThan(1);
+      expect(new Set(steps)).toEqual(new Set(["20"]));
+    }
+  });
+
   it("breaks after a word or a comma before it splits a name", () => {
     const { geometry } = draw(
       "A B\nA->A: load(idA, idB, idC, idD, idE, idF, idG, idH, idI)\nA->B: next",

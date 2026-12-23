@@ -22,20 +22,19 @@
   box-shadow: var(--zu-focus-ring);
 }
 
-/* A further line of a wrapped label is SELF_CALL_LINE_HEIGHT tall; the first
-   keeps the label's own line box. Every line starts at the same text edge. */
+/* Every line of a wrapped label is SELF_CALL_LINE_HEIGHT tall. */
+.wrapped-label {
+  line-height: 20px;
+}
+
+/* Every line starts at the same text edge. */
 .wrapped-label .editable-span-base {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-}
-
-.editable-span-line {
-  line-height: 20px;
 }
 
 /* The whole text wraps inside the space its lines took while it is edited. */
 .wrapped-label .editable-span-editing {
   white-space: normal;
   overflow-wrap: anywhere;
-  line-height: 20px;
 }

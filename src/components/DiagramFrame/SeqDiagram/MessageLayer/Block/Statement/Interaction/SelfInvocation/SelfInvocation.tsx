@@ -38,7 +38,10 @@ export const SelfInvocation = (props: {
           measureSelfCallLabelWidth(line, i ? undefined : assignee),
         ),
       ) + 12,
-    minHeight: (isAsync ? 20 : 15) + (lines.length - 1) * SELF_CALL_LINE_HEIGHT,
+    minHeight: lines.length * SELF_CALL_LINE_HEIGHT,
+    // A sync label on one line is 15px tall, not 20px. This keeps the first
+    // line and the arrow where that height puts them.
+    margin: isAsync ? undefined : "-2px 0 -3px",
   };
 
   const { ref, onClick, isSelected, reorderEnabled } = useMessageSelection(

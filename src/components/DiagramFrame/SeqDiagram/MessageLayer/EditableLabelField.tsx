@@ -100,7 +100,10 @@ export const EditableLabelField = ({
       return;
     }
 
-    commitCode(replaceDslRange(code, start, end + 1, normalizedText), trackAs);
+    commitCode(
+      replaceDslRange(code, start, end + 1, normalizedText),
+      trackAs,
+    );
     afterSave?.({ start, end: start + normalizedText.length - 1 });
     if (shouldAutoEdit) {
       setPendingEditableRange(null);

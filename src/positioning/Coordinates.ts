@@ -215,11 +215,13 @@ export class Coordinates {
     this.positionsCache = find_optimal(this.m);
     const gap = (index: number) =>
       this.positionsCache![index + 1] - this.positionsCache![index];
-    const tight = calls.filter(({ index, reach }) => reach > gap(index));
-    if (!tight.length) return;
+    const tight = new Set(
+      calls.filter(({ index, reach }) => reach > gap(index)),
+    );
+    if (!tight.size) return;
 
     for (const call of calls) {
-      const wanted = call.reach + (tight.includes(call) ? LABEL_CLEARANCE : 0);
+      const wanted = call.reach + (tight.has(call) ? LABEL_CLEARANCE : 0);
       this.m[call.index][call.index + 1] = Math.max(
         this.m[call.index][call.index + 1],
         Math.min(wanted, MAX_SELF_CALL_GAP),
