@@ -76,7 +76,39 @@ describe("a self-call label with a lifeline to its right", () => {
       "A B\nA->A: load(idA, idB, idC, idD, idE, idF, idG, idH, idI)\nA->B: next",
     );
     const { lines } = geometry.selfCalls[0] as { lines?: string[] };
-    for (const line of lines!.slice(0, -1)) expect(line).toMatch(/[\s,(]$/);
+    for (const line of lines!.slice(0, -1)) expect(line).toMatch(/[\s,]$/);
+  });
+
+  it.each([
+    "requestManualApproval(orderIdentifier, reasonCode, escalationLevel)",
+    "validateAllTheOrders([alphaIdentifier, betaIdentifier], other)",
+    'publishMonthlyReport("everything in the region", recipients)',
+    "outer(middle(inner(theFirstArgument, theSecondArgument)), other)",
+    "校验库存并锁定商品然后写入审计日志同时通知仓库拣（超时三十分钟后自动释放）再通知仓库",
+  ])("keeps an opening bracket with what follows it: %s", (label) => {
+    const { geometry } = draw(`A B\nA->A: ${label}\nA->B: next`);
+    const { lines } = geometry.selfCalls[0] as { lines?: string[] };
+    expect(lines!.length).toBeGreaterThan(1);
+    expect(lines!.join("")).toBe(label);
+    for (const line of lines!) expect(line).not.toMatch(/\p{Ps}["\s]*$/u);
+  });
+
+  it("keeps empty brackets with the name before them", () => {
+    for (const padding of [0, 4, 8, 12, 16, 20, 24]) {
+      const label = `${"word ".repeat(4)}${"x".repeat(padding)} refresh() then stop`;
+      const { geometry } = draw(`A B\nA->A: ${label}\nA->B: next`);
+      const { lines = [] } = geometry.selfCalls[0] as { lines?: string[] };
+      for (const line of lines) expect(line).not.toMatch(/^\(|\($/);
+    }
+  });
+
+  it("splits what follows an opening bracket when it is wider than a line", () => {
+    const label = `load(${"reservation".repeat(6)})`;
+    const { geometry, x, right } = draw(`A B\nA->A: ${label}\nA->B: next`);
+    const { lines } = geometry.selfCalls[0] as { lines?: string[] };
+    expect(lines!.join("")).toBe(label);
+    for (const line of lines!) expect(line).not.toMatch(/\($/);
+    expect(right()).toBeLessThanOrEqual(x("B"));
   });
 
   it("starts the call on the next line when it does not fit after the assignee", () => {

@@ -31,8 +31,12 @@ const FONT_SIZE = "15px";
 const CJK =
   "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}";
 const JOINED = "\\p{M}\\u200d\\ufe0f";
-const END = `[\\p{P}\\p{S}${JOINED}]*\\s*`;
-const CJK_CHARACTER = `[${CJK}][\\p{P}${JOINED}]*\\s*`;
+/** Opening brackets, with a quote or sign after them, go with what follows. */
+const OPEN = "(?:\\p{Ps}(?:(?![\\p{Ps}\\p{Pe}])[\\p{P}\\p{S}])*\\s*)*";
+/** Other punctuation and an empty pair of brackets go with what is before. */
+const closing = (marks: string) =>
+  `(?:\\p{Ps}\\s*\\p{Pe}|(?!\\p{Ps})[${marks}${JOINED}])*\\s*`;
+const END = closing("\\p{P}\\p{S}");
 /**
  * Where a line may end, best first: after a word with its punctuation and
  * spaces (or one CJK character), after a camelCase hump, after any character.
@@ -40,9 +44,9 @@ const CJK_CHARACTER = `[${CJK}][\\p{P}${JOINED}]*\\s*`;
  * pieces of each level together cover the whole text.
  */
 const LEVELS = [
-  `${CJK_CHARACTER}|[^\\s\\p{P}\\p{S}${CJK}]*${END}`,
-  `\\p{Lu}*[^\\s\\p{P}\\p{S}\\p{Lu}]*${END}`,
-  `[^${JOINED}][${JOINED}]*|[${JOINED}]+`,
+  `${OPEN}(?:[${CJK}]${closing("\\p{P}")}|[^\\s\\p{P}\\p{S}${CJK}]*${END})`,
+  `${OPEN}\\p{Lu}*[^\\s\\p{P}\\p{S}\\p{Lu}]*${END}`,
+  `\\p{Ps}?[^${JOINED}][${JOINED}]*|[${JOINED}]+`,
 ].map((level) => new RegExp(level, "gu"));
 
 /** Breaks a self-call's label, its assignee included, to fit `room`. */
