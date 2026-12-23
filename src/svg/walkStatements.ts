@@ -10,6 +10,7 @@ import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { _STARTER_, OrderedParticipants } from "@/parser/OrderedParticipants";
 import { AllMessages } from "@/parser/ToCollector";
 import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
+import { SELF_CALL_LINE_HEIGHT } from "@/positioning/Constants";
 import { type FragmentView } from "@/parser/fragmentOf";
 import { lexComment } from "@/parser/commentMarkdown";
 import Comment from "@/components/Comment/Comment";
@@ -92,6 +93,8 @@ export interface Layout {
   coordinates: Map<string, { top: number; height: number }>;
   /** Where created participants start: centred on the «create» arrow. */
   creationTops: Map<string, number>;
+  /** The statement that draws each created participant's box: the first one. */
+  creators: Map<string, string>;
   totalHeight: number;
 }
 
@@ -140,18 +143,29 @@ interface Scope {
   hidden?: boolean;
 }
 
+type SelfCallLines = ReadonlyMap<string, readonly string[]>;
+
 class Walk {
   readonly infos: StatementInfo[] = [];
   readonly coordinates = new Map<string, { top: number; height: number }>();
   readonly creationTops = new Map<string, number>();
+  readonly creators = new Map<string, string>();
   private readonly debts = [new Debt()];
   /** Highest numbered non-empty statement of the last block laid out. */
   private last = 0;
   constructor(
     private readonly participants: string[],
     private readonly collapsed: ReadonlySet<string>,
-    private readonly firstCreationKeys?: ReadonlySet<string>,
+    private readonly selfCallLines?: SelfCallLines,
+    /** The expanded layout's creators, when some statements are collapsed. */
+    private readonly expandedCreators?: ReadonlyMap<string, string>,
   ) {}
+
+  /** What a self-call's label adds to its height when it wraps. */
+  private wrappedHeight(key: string) {
+    const lines = this.selfCallLines?.get(key)?.length ?? 1;
+    return (lines - 1) * SELF_CALL_LINE_HEIGHT;
+  }
 
   private leftParticipant(node: RuleContext, origin: string) {
     const local = getLocalParticipantNames(node) || [];
@@ -284,13 +298,20 @@ class Walk {
         const self =
           !creation && (context.From?.() || _STARTER_) === (owner || _STARTER_);
         const created = owner || place;
-        if (
-          creation &&
-          created &&
-          !this.creationTops.has(created) &&
-          (!this.firstCreationKeys || this.firstCreationKeys.has(key))
-        )
-          this.creationTops.set(created, top + note - 8);
+        if (creation && created) {
+          const creator =
+            this.expandedCreators?.get(created) ??
+            this.creators.get(created) ??
+            key;
+          if (creator === key) {
+            this.creators.set(created, key);
+            this.creationTops.set(created, top + note - 8);
+          } else {
+            // The box is already drawn: the arrow ends on the lifeline or on
+            // the activation open there, as a message's does.
+            info.targetOccurrenceDepth = depthAt(created);
+          }
+        }
         Object.assign(info, {
           statNode: stat,
           assignment,
@@ -303,7 +324,7 @@ class Walk {
           (creation
             ? CREATION_MESSAGE_HEIGHT
             : self
-              ? SELF_MESSAGE_HEIGHT
+              ? SELF_MESSAGE_HEIGHT + this.wrappedHeight(key)
               : MESSAGE_HEIGHT);
         if (block) {
           const blockDebt = new Debt(info);
@@ -337,7 +358,9 @@ class Walk {
           context.Owner?.() || context.to?.()?.getFormattedText?.() || source;
         info.height =
           note +
-          (source === target ? ASYNC_SELF_MESSAGE_HEIGHT : MESSAGE_HEIGHT);
+          (source === target
+            ? ASYNC_SELF_MESSAGE_HEIGHT + this.wrappedHeight(key)
+            : MESSAGE_HEIGHT);
         break;
       }
       case "return": {
@@ -458,6 +481,8 @@ export interface LayoutOptions {
   firstGapClearance?: number;
   /** Statement keys of the fragments and calls the viewer collapsed. */
   collapsed?: ReadonlySet<string>;
+  /** Wrapped self-call labels (`Coordinates.selfCallLines`): they are taller. */
+  selfCallLines?: SelfCallLines;
 }
 
 const layouts = new WeakMap<object, Map<string, Layout>>();
@@ -470,11 +495,16 @@ export function layoutOf(
 ): Layout {
   const firstGapClearance = options.firstGapClearance ?? 0;
   const collapsed = options.collapsed ?? noKeys;
-  const cacheKey = `${firstGapClearance}|${[...collapsed].sort().join(",")}`;
+  const { selfCallLines } = options;
+  const wrapped = [...(selfCallLines ?? [])].map(
+    ([key, lines]) => `${key}:${lines.length}`,
+  );
+  const cacheKey = `${firstGapClearance}|${[...collapsed].sort().join(",")}|${wrapped.join(",")}`;
   const empty = {
     infos: [],
     coordinates: new Map(),
     creationTops: new Map(),
+    creators: new Map(),
     totalHeight: 56,
   };
   if (!rootContext) return empty;
@@ -486,19 +516,13 @@ export function layoutOf(
     const clearance = block?.stat?.()?.length ? firstGapClearance : 0;
     const origin = AllMessages(rootContext)[0]?.from || _STARTER_;
     const expanded = collapsed.size
-      ? layoutOf(rootContext, { firstGapClearance })
+      ? layoutOf(rootContext, { firstGapClearance, selfCallLines })
       : undefined;
-    const firstCreations = expanded && new Map<string, string>();
-    if (firstCreations) {
-      for (const info of expanded.infos) {
-        if (info.kind === "creation" && !firstCreations.has(info.to))
-          firstCreations.set(info.to, info.key);
-      }
-    }
     const walk = new Walk(
       OrderedParticipants(rootContext).map((p) => p.name),
       collapsed,
-      firstCreations && new Set(firstCreations.values()),
+      selfCallLines,
+      expanded?.creators,
     );
     const scope = {
       origin: _STARTER_,
@@ -518,6 +542,7 @@ export function layoutOf(
       creationTops: expanded
         ? new Map([...expanded.creationTops, ...walk.creationTops])
         : walk.creationTops,
+      creators: expanded?.creators ?? walk.creators,
       totalHeight,
     };
     cached.set(cacheKey, layout);

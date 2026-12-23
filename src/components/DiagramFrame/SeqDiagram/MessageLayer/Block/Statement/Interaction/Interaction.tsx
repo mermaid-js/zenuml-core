@@ -2,7 +2,8 @@ import { describeMessageEdit } from "@/utils/messageEdit";
 import type CommentClass from "@/components/Comment/Comment";
 import { CodeRange } from "@/parser/CodeRange";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
-import { cursorAtom, onElementClickAtom } from "@/store/Store";
+import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
+import { coordinatesAtom, cursorAtom, onElementClickAtom } from "@/store/Store";
 import { cn } from "@/utils";
 import {
   asyncMessageNormalizer,
@@ -67,6 +68,9 @@ function Call({
   const signature = async
     ? edit.payload?.getFormattedText()
     : message?.SignatureText();
+  const lines = useAtomValue(coordinatesAtom).selfCallLines.get(
+    createStatementKey(context),
+  );
   const styles = commentObj?.messageStyle;
   const classes = commentObj?.messageClassNames;
 
@@ -122,6 +126,7 @@ function Call({
           classNames={async ? cn(classes) : classes}
           textStyle={styles}
           context={message}
+          lines={lines}
           edit={edit}
           signature={signature}
           number={number}

@@ -37,6 +37,8 @@ const MESSAGE_LABEL_EDITED: TrackedEdit = { action: "message_label_edited" };
 
 interface EditableLabelFieldProps {
   text: string;
+  /** The text's lines, when the layout wraps it. */
+  lines?: readonly string[];
   /** `[start, end]` of the label in the code; `end` is inclusive. */
   position: readonly [number | undefined, number | undefined];
   normalizeText?: (text: string) => string;
@@ -57,6 +59,7 @@ interface EditableLabelFieldProps {
 
 export const EditableLabelField = ({
   text,
+  lines,
   position,
   normalizeText,
   afterSave,
@@ -110,6 +113,7 @@ export const EditableLabelField = ({
   return (
     <EditableSpan
       text={formattedText}
+      lines={lines}
       isEditable={isEditable}
       className={className}
       onSave={handleSave}

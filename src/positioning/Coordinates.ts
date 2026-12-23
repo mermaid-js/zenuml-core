@@ -1,16 +1,20 @@
 import {
   ARROW_HEAD_WIDTH,
   MARGIN,
+  MAX_SELF_CALL_GAP,
   MIN_PARTICIPANT_WIDTH,
   OCCURRENCE_WIDTH,
   OCCURRENCE_BAR_SIDE_WIDTH,
   PARTICIPANT_ICON_WIDTH,
+  SELF_CALL_LABEL_INSET,
 } from "./Constants";
 import { groupScenes } from "@/parser/groupScene";
 import {
   measureSelfCallLabelWidth,
   measureTextWithFont,
 } from "./WidthProviderFunc";
+import { wrapSelfCallLabel } from "./wrapSelfCallLabel";
+import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { layoutOf } from "@/svg/walkStatements";
 import { TextType } from "./Coordinate";
 import type { WidthFunc } from "./Coordinate";
@@ -28,7 +32,17 @@ import {
   type OwnableMessage,
 } from "@/parser/ToCollector";
 
+/** Space between a self-call's label and the next lifeline. */
+const LABEL_CLEARANCE = 8;
+/** Deep nesting never squeezes a wrapped label below this width. */
+const MIN_WRAPPED_LABEL = 60;
+
 export class Coordinates {
+  /**
+   * The lines of each self-call label that had to wrap, by statement key.
+   * Labels on one line are not listed.
+   */
+  readonly selfCallLines = new Map<string, readonly string[]>();
   private m: Array<Array<number>> = [];
   private readonly widthProvider: WidthFunc;
   private readonly participantModels: IParticipantModel[];
@@ -129,6 +143,14 @@ export class Coordinates {
     return Math.max(calculatedWidth, 200);
   }
 
+  /** The space right of a participant's lifeline; unbounded for the last. */
+  gapAfter(participantName: string): number {
+    const index = this.participantIndexByName.get(participantName);
+    const next =
+      index === undefined ? undefined : this.participantModels[index + 1];
+    return next ? this.distance(participantName, next.name) : Infinity;
+  }
+
   distance(left: string, right: string) {
     return this.getPosition(right) - this.getPosition(left);
   }
@@ -169,28 +191,52 @@ export class Coordinates {
       );
     }
   }
+  /**
+   * A self-call's label sits between its lifeline and the next one. It may
+   * widen that gap up to MAX_SELF_CALL_GAP; a longer label wraps. A gap that
+   * is wider for another reason is used in full. The rightmost participant has
+   * no next lifeline: the frame grows for its labels (see WidthOfContext).
+   */
   private withSelfCallGaps(ctx: Parameters<typeof layoutOf>[0]) {
-    let originalPositions: number[] | undefined;
-    let expanded = false;
-    for (const info of layoutOf(ctx).infos) {
+    const calls = layoutOf(ctx).infos.flatMap((info) => {
       if (!info.isSelf || (info.kind !== "sync" && info.kind !== "async"))
-        continue;
+        return [];
       const index = this.participantIndexByName.get(info.from);
       if (index === undefined || index >= this.participantModels.length - 1)
-        continue;
-      const labelRight =
-        6 + measureSelfCallLabelWidth(info.label, info.assignment?.getText());
-      const reach =
+        return [];
+      const assignee = info.assignment?.getText();
+      const inset =
         info.senderOccurrenceDepth * OCCURRENCE_BAR_SIDE_WIDTH +
-        Math.max(labelRight, 30);
-      const next = index + 1;
-      if (reach <= this.m[index][next]) continue;
-      originalPositions ??= find_optimal(this.m);
-      if (reach <= originalPositions[next] - originalPositions[index]) continue;
-      this.m[index][next] = reach + 8;
-      expanded = true;
+        SELF_CALL_LABEL_INSET;
+      const width = measureSelfCallLabelWidth(info.label, assignee);
+      return [{ info, index, assignee, inset, reach: inset + width }];
+    });
+    if (!calls.length) return;
+    this.positionsCache = find_optimal(this.m);
+    const gap = (index: number) =>
+      this.positionsCache![index + 1] - this.positionsCache![index];
+    const tight = new Set(
+      calls.filter(({ index, reach }) => reach > gap(index)),
+    );
+    if (!tight.size) return;
+
+    for (const call of calls) {
+      const wanted = call.reach + (tight.has(call) ? LABEL_CLEARANCE : 0);
+      this.m[call.index][call.index + 1] = Math.max(
+        this.m[call.index][call.index + 1],
+        Math.min(wanted, MAX_SELF_CALL_GAP),
+      );
     }
-    if (!expanded && originalPositions) this.positionsCache = originalPositions;
+    this.positionsCache = find_optimal(this.m);
+    for (const { info, index, assignee, inset, reach } of tight) {
+      if (reach <= gap(index)) continue;
+      const lines = wrapSelfCallLabel(
+        resolveEmojiInText(info.label),
+        Math.max(gap(index) - inset - LABEL_CLEARANCE, MIN_WRAPPED_LABEL),
+        assignee ? measureSelfCallLabelWidth("", assignee) : 0,
+      );
+      if (lines.length > 1) this.selfCallLines.set(info.key, lines);
+    }
   }
 
   private withParticipantGaps(participantModels: IParticipantModel[]) {

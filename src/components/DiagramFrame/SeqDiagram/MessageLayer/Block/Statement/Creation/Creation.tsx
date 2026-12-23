@@ -7,12 +7,20 @@ import {
   LIFELINE_WIDTH,
   OCCURRENCE_BAR_SIDE_WIDTH,
 } from "@/positioning/Constants";
+import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import CommentClass from "@/components/Comment/Comment";
 import { useAtomValue } from "jotai";
-import { cursorAtom, onElementClickAtom } from "@/store/Store";
+import {
+  coordinatesAtom,
+  creatorsAtom,
+  cursorAtom,
+  onElementClickAtom,
+} from "@/store/Store";
 import { Comment } from "../Comment/Comment";
 import { useEffect, useState } from "react";
 import { useArrow } from "../useArrow";
+import { centerOf } from "../utils";
+import Anchor2 from "@/positioning/Anchor2";
 import { syncMessageNormalizer } from "@/utils/messageNormalizers";
 import { CreationMessageLabel } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/CreationMessageLabel";
 
@@ -29,6 +37,12 @@ export const Creation = (props: {
   const [participantWidth, setParticipantWidth] = useState(0);
   const creation = props.context?.creation();
   const target = creation?.Owner();
+  // A participant has one box, on its first creation. A repeated creation's
+  // arrow has no box to stop at, so it runs on to the lifeline or to the
+  // activation open there.
+  const creator = useAtomValue(creatorsAtom).get(target);
+  const drawsBox =
+    creator === undefined || creator === createStatementKey(props.context);
   const isCurrent = creation?.isCurrent(cursor);
   const edit = describeMessageEdit("creation", creation);
 
@@ -36,7 +50,14 @@ export const Creation = (props: {
   // `origin` prop: a fragment hands its left-most participant to its block,
   // which is not the creator (#322). Interaction resolves `source` the same way.
   const source = creation?.From() || props.origin;
-  const { translateX, interactionWidth, rightToLeft } = useArrow({
+  const coordinates = useAtomValue(coordinatesAtom);
+  const {
+    translateX,
+    interactionWidth,
+    rightToLeft,
+    anchor2Source,
+    targetLayers,
+  } = useArrow({
     context: props.context,
     origin: props.origin,
     source,
@@ -48,6 +69,13 @@ export const Creation = (props: {
 
   const containerOffset =
     participantWidth / 2 - OCCURRENCE_BAR_SIDE_WIDTH - LIFELINE_WIDTH;
+  // `targetLayers` counts the bar this creation opens below its arrow; the
+  // arrow itself ends on what is there before it.
+  const repeatedWidth = Math.abs(
+    anchor2Source.edgeOffset(
+      new Anchor2(centerOf(coordinates, target), targetLayers - 1),
+    ),
+  );
 
   useEffect(() => {
     const participantElement = document.querySelector(
@@ -103,7 +131,11 @@ export const Creation = (props: {
           type="creation"
           number={props.number}
           textStyle={messageTextStyle}
-          style={{ width: `calc(100% - ${containerOffset}px)` }}
+          style={
+            drawsBox
+              ? { width: `calc(100% - ${containerOffset}px)` }
+              : { width: `${repeatedWidth}px`, flexShrink: 0 }
+          }
         >
           <CreationMessageLabel
             labelText={creation?.ParametersText()}

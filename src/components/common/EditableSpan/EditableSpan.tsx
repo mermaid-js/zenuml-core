@@ -1,4 +1,5 @@
 import {
+  Fragment,
   KeyboardEvent,
   MouseEvent,
   useEffect,
@@ -10,6 +11,8 @@ import "./EditableSpan.css";
 
 export interface EditableSpanProps {
   text: string;
+  /** `text` broken into the lines to show it on; editing shows it whole. */
+  lines?: readonly string[];
   isEditable?: boolean;
   className?: string;
   onSave: (newText: string) => void;
@@ -40,6 +43,11 @@ const placeCaret = (target: HTMLElement, point: Point | null) => {
       range.setStart(pos.offsetNode, pos.offset);
     }
     range?.collapse(true);
+    // The text moves when a label shown on several lines starts editing.
+    if (range && !target.contains(range.startContainer)) {
+      range.selectNodeContents(target);
+      range.collapse(false);
+    }
   }
   if (!range) return;
   selection.removeAllRanges();
@@ -48,6 +56,7 @@ const placeCaret = (target: HTMLElement, point: Point | null) => {
 
 export const EditableSpan = ({
   text,
+  lines,
   isEditable = true,
   className = "",
   onSave,
@@ -97,7 +106,7 @@ export const EditableSpan = ({
     if (ignoreEnterKeyupAfterStart && "key" in event && event.key === "Enter")
       ignoreEnterKeyupRef.current = true;
     startEditing(
-      (event.target as HTMLElement | null)?.innerText ?? "",
+      lines ? text : ((event.target as HTMLElement | null)?.innerText ?? ""),
       !selectAllOnEdit && "clientX" in event
         ? { x: event.clientX, y: event.clientY }
         : null,
@@ -144,8 +153,8 @@ export const EditableSpan = ({
       return;
     }
     consumedAutoEditTokenRef.current = autoEditToken;
-    startEditing(spanRef.current?.innerText ?? text, null);
-  }, [autoEditToken, isEditable, text]);
+    startEditing(lines ? text : (spanRef.current?.innerText ?? text), null);
+  }, [autoEditToken, isEditable, text, lines]);
 
   useEffect(() => {
     if (!isEditable && editingRef.current) changeEditing(false);
@@ -191,7 +200,18 @@ export const EditableSpan = ({
       onKeyUp={handleKeyup}
       onKeyDown={handleKeydown}
     >
-      {text}
+      {editing || !lines
+        ? text
+        : lines.map((line, i) =>
+            i ? (
+              <Fragment key={i}>
+                <br />
+                <span className="editable-span-line">{line}</span>
+              </Fragment>
+            ) : (
+              line
+            ),
+          )}
     </span>
   );
 };

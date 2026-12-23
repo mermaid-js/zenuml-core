@@ -197,6 +197,20 @@ par {
       first!.message.y,
     );
   });
+  it("ends a repeated creation on the activation that is open at the target", () => {
+    const geometry = getGeometry(`Client
+new Job() {
+ Client.run() {
+  new Job()
+ }
+}`);
+    const [first, second] = geometry.creations;
+    const bar = geometry.occurrences.find(
+      (row) => row.participantName === "Job",
+    )!;
+    expect(first!.message.toX).toBe(first!.participant.x);
+    expect(second!.message.toX).toBe(bar.x);
+  });
   it("anchors an incoming async message to the innermost target activation", () => {
     const source = `A B
 B.run() {
@@ -280,9 +294,10 @@ A->B: ping`;
     const geometry = getGeometry(source);
     const call = geometry.selfCalls[0]!;
     const next = geometry.participants.find((row) => row.name === "B")!;
-    expect(next.x).toBeGreaterThan(
-      call.x + 6 + measureTextWithFont(call.label, "14px"),
-    );
+    for (const line of call.lines ?? [call.label])
+      expect(next.x).toBeGreaterThan(
+        call.x + 6 + measureTextWithFont(line, "15px"),
+      );
   });
 });
 

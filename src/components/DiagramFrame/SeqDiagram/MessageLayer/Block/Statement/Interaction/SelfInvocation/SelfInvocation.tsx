@@ -3,6 +3,8 @@ import type { MessageEdit } from "@/utils/messageEdit";
 import { useMessageSelection } from "../../Message/useMessageSelection";
 import { Numbering } from "../../../../Numbering";
 import { MessageLabel } from "../../../../MessageLabel";
+import { SELF_CALL_LINE_HEIGHT } from "@/positioning/Constants";
+import { measureSelfCallLabelWidth } from "@/positioning/WidthProviderFunc";
 import { ArrowHead } from "../../Message/ArrowHead";
 import { MessageReorderHandle } from "../../Message/MessageReorderHandle";
 import {
@@ -14,6 +16,8 @@ export const SelfInvocation = (props: {
   context?: any;
   edit: MessageEdit;
   signature?: string;
+  /** The signature's lines, when the layout wraps it (Coordinates). */
+  lines?: readonly string[];
   number?: string;
   textStyle?: CSSProperties;
   classNames?: any;
@@ -24,6 +28,21 @@ export const SelfInvocation = (props: {
   // below must stay behind the matching branch.
   const isAsync = props.type === "async";
   const assignee = isAsync ? "" : props.context?.Assignment()?.getText() || "";
+
+  const { lines } = props;
+  // The space the lines take, which the text keeps while it is edited.
+  const wrapped = lines && {
+    width:
+      Math.max(
+        ...lines.map((line, i) =>
+          measureSelfCallLabelWidth(line, i ? undefined : assignee),
+        ),
+      ) + 12,
+    minHeight: lines.length * SELF_CALL_LINE_HEIGHT,
+    // A sync label on one line is 15px tall, not 20px. This keeps the first
+    // line and the arrow where that height puts them.
+    margin: isAsync ? undefined : "-2px 0 -3px",
+  };
 
   const { ref, onClick, isSelected, reorderEnabled } = useMessageSelection(
     props.edit,
@@ -53,7 +72,10 @@ export const SelfInvocation = (props: {
         }
       >
         <Numbering number={props.number} />
-        <div className="label" style={props.textStyle}>
+        <div
+          className={lines ? "label wrapped-label" : "label"}
+          style={{ ...props.textStyle, ...wrapped }}
+        >
           {!isAsync && assignee && (
             <span>
               <span className="assignee px-1">{assignee}</span>
@@ -63,6 +85,7 @@ export const SelfInvocation = (props: {
           <MessageLabel
             className={props.classNames}
             labelText={props.signature!}
+            lines={lines}
             labelPosition={props.edit.inlineLabel}
             normalizeText={
               isAsync ? asyncMessageNormalizer : syncMessageNormalizer

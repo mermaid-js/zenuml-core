@@ -70,7 +70,7 @@ export function LabelOverlay({ label, parent }: { label: Label; parent: Box }) {
         />
         {label.labelBox && (
           <div
-            className="svg-label-overlay"
+            className={cn("svg-label-overlay", label.lines && "wrapped-label")}
             data-cap="textEdit"
             ref={field}
             style={{
@@ -78,12 +78,14 @@ export function LabelOverlay({ label, parent }: { label: Label; parent: Box }) {
               top:
                 label.labelBox.top -
                 label.messageBox.top +
-                (label.labelBox.height - 15) / 2,
+                (label.lines ? 0 : (label.labelBox.height - 15) / 2),
+              width: label.lines ? label.labelBox.width + 12 : undefined,
               ...label.font,
             }}
           >
             <EditableLabelField
               text={label.text}
+              lines={label.lines}
               position={label.edit.inlineLabel}
               normalizeText={
                 label.kind === "async"

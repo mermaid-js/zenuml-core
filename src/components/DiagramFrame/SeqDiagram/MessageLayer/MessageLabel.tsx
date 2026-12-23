@@ -7,6 +7,7 @@ import { cn } from "@/utils";
 
 export const MessageLabel = (props: {
   labelText: string;
+  lines?: readonly string[];
   labelPosition: SourceSpan;
   normalizeText?: (text: string) => string;
   className?: string;
@@ -15,6 +16,7 @@ export const MessageLabel = (props: {
   return (
     <EditableLabelField
       text={props.labelText}
+      lines={props.lines}
       position={props.labelPosition}
       normalizeText={props.normalizeText}
       afterSave={reselect}

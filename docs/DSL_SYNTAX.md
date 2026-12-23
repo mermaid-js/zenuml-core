@@ -355,9 +355,22 @@ service = new OrderService(config, timeout)
 
 ```
 service = new OrderService() {
-  service.init()
+  init()
 }
 ```
+
+Inside the block the new participant is the sender, so `init()` is its own method.
+
+### Calling an assigned instance
+
+`o = new Order()` creates one participant, and its name is `o:Order`. The variable alone does not refer to it. Use the full name in quotes:
+
+```
+o = new Order()
+"o:Order".save()
+```
+
+`o.save()` calls a different participant named `o`, and adds it to the diagram if it is not there.
 
 ---
 
