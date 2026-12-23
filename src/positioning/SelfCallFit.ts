@@ -31,22 +31,71 @@ const labelRight = (info: StatementInfo, coordinates: Coordinates) => {
   );
 };
 
-/** A fragment's borders in the HTML view before any label widens it. */
-function plainEdges(
+type Span = { left: number; width: number };
+interface Borders {
+  spans: Map<StatementInfo, Span>;
+  /** Right borders before any label widens them, with and without numbers. */
+  rights: Record<"numbered" | "plain", Map<StatementInfo, number>>;
+}
+
+// The diagram and every fragment component ask for the same borders. Each
+// parse creates new Coordinates, so an edit starts with an empty entry.
+const bordersByCoordinates = new WeakMap<Coordinates, Borders>();
+
+function bordersOf(coordinates: Coordinates): Borders {
+  let borders = bordersByCoordinates.get(coordinates);
+  if (!borders) {
+    borders = {
+      spans: new Map(),
+      rights: { numbered: new Map(), plain: new Map() },
+    };
+    bordersByCoordinates.set(coordinates, borders);
+  }
+  return borders;
+}
+
+/** A fragment's left border and content width in the HTML view. */
+function spanOf(own: StatementInfo, coordinates: Coordinates): Span {
+  const { spans } = bordersOf(coordinates);
+  let span = spans.get(own);
+  if (!span) {
+    const frame = contextFrame(own.statNode, coordinates);
+    // A fragment that starts at the participant that sends its messages moves
+    // right with that participant's nested activation bars.
+    const shift =
+      own.from === frame.left
+        ? Math.max(own.senderOccurrenceDepth - 1, 0) * OCCURRENCE_BAR_SIDE_WIDTH
+        : 0;
+    span = {
+      left: frame.x + shift,
+      width: TotalWidth(own.statNode, coordinates, frame),
+    };
+    spans.set(own, span);
+  }
+  return span;
+}
+
+/** A nested fragment's right border before any label widens it. */
+function plainRight(
   own: StatementInfo,
+  infos: readonly StatementInfo[],
   coordinates: Coordinates,
-  minimum: number,
+  enableNumbering: boolean,
 ) {
-  const frame = contextFrame(own.statNode, coordinates);
-  // A fragment that starts at the participant that sends its messages moves
-  // right with that participant's nested activation bars.
-  const shift =
-    own.from === frame.left
-      ? Math.max(own.senderOccurrenceDepth - 1, 0) * OCCURRENCE_BAR_SIDE_WIDTH
-      : 0;
-  const left = frame.x + shift;
-  const width = TotalWidth(own.statNode, coordinates, frame);
-  return { left, right: left + Math.max(minimum, width) };
+  const rights =
+    bordersOf(coordinates).rights[enableNumbering ? "numbered" : "plain"];
+  let right = rights.get(own);
+  if (right === undefined) {
+    const { left, width } = spanOf(own, coordinates);
+    right =
+      left +
+      Math.max(
+        fragmentMinimumWidth(own, infos, coordinates, enableNumbering),
+        width,
+      );
+    rights.set(own, right);
+  }
+  return right;
 }
 
 /**
@@ -67,8 +116,10 @@ function selfCallEdge(
     info.number.startsWith(`${outer.number}.`);
   /** The fragments around the statement, inside `own`; the innermost last. */
   const open: StatementInfo[] = [];
-  for (const info of infos) {
-    if (own && !within(info, own)) continue;
+  // Statements are in document order: those inside `own` follow it directly.
+  for (let i = own ? infos.indexOf(own) + 1 : 0; i < infos.length; i++) {
+    const info = infos[i];
+    if (own && !within(info, own)) break;
     while (open.length && !within(info, open[open.length - 1])) open.pop();
     if (info.kind === "fragment") open.push(info);
     if (!info.isSelf || (info.kind !== "sync" && info.kind !== "async"))
@@ -81,12 +132,7 @@ function selfCallEdge(
     const inner = open[open.length - 1];
     if (
       inner &&
-      right <=
-        plainEdges(
-          inner,
-          coordinates,
-          fragmentMinimumWidth(inner, infos, coordinates, enableNumbering),
-        ).right
+      right <= plainRight(inner, infos, coordinates, enableNumbering)
     )
       continue;
     fitted = Math.max(fitted, right + CLEARANCE + padding);
@@ -102,7 +148,8 @@ export function fitFragment(
   enableNumbering: boolean,
   minimum: number,
 ) {
-  const { left, right: edge } = plainEdges(own, coordinates, minimum);
+  const { left, width } = spanOf(own, coordinates);
+  const edge = left + Math.max(minimum, width);
   const right = selfCallEdge(infos, coordinates, edge, enableNumbering, own);
   return right > edge ? { width: right - left, right } : { width: minimum };
 }
