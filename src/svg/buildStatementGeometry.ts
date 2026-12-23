@@ -316,13 +316,17 @@ export function buildMessages(
           depth >= 1 ? rawFromX + (isLTR ? 1 : -1) * depth * SIDE : rawFromX;
         const target = participants.find((p) => p.name === info.to);
         const creationTop = top + info.note;
+        const arrowToX =
+          info.targetOccurrenceDepth === undefined
+            ? toX
+            : new Anchor2(toX, info.targetOccurrenceDepth).facingEdge(!isLTR);
         if (target)
           out.creations.push({
             participant: target,
             message: tagSource(
               arrow(
                 fromX,
-                toX,
+                arrowToX,
                 creationTop + PARTICIPANT_VISUAL_HEIGHT / 2,
                 info.label,
                 "open",

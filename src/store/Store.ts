@@ -118,6 +118,11 @@ export const creationTopsAtom = atom((get) => {
   return rootContext ? layoutOf(rootContext).creationTops : null;
 });
 
+/** The statement key that draws each created participant's box. */
+export const creatorsAtom = atom(
+  (get) => layoutOf(get(rootContextAtom)).creators,
+);
+
 /** The theme every instance starts with and falls back to. */
 export const DEFAULT_THEME = "theme-default";
 export const themeAtom = atom(DEFAULT_THEME);

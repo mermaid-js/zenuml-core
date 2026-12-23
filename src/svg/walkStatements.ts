@@ -92,6 +92,8 @@ export interface Layout {
   coordinates: Map<string, { top: number; height: number }>;
   /** Where created participants start: centred on the «create» arrow. */
   creationTops: Map<string, number>;
+  /** The statement that draws each created participant's box: the first one. */
+  creators: Map<string, string>;
   totalHeight: number;
 }
 
@@ -144,13 +146,15 @@ class Walk {
   readonly infos: StatementInfo[] = [];
   readonly coordinates = new Map<string, { top: number; height: number }>();
   readonly creationTops = new Map<string, number>();
+  readonly creators = new Map<string, string>();
   private readonly debts = [new Debt()];
   /** Highest numbered non-empty statement of the last block laid out. */
   private last = 0;
   constructor(
     private readonly participants: string[],
     private readonly collapsed: ReadonlySet<string>,
-    private readonly firstCreationKeys?: ReadonlySet<string>,
+    /** The expanded layout's creators, when some statements are collapsed. */
+    private readonly expandedCreators?: ReadonlyMap<string, string>,
   ) {}
 
   private leftParticipant(node: RuleContext, origin: string) {
@@ -284,13 +288,20 @@ class Walk {
         const self =
           !creation && (context.From?.() || _STARTER_) === (owner || _STARTER_);
         const created = owner || place;
-        if (
-          creation &&
-          created &&
-          !this.creationTops.has(created) &&
-          (!this.firstCreationKeys || this.firstCreationKeys.has(key))
-        )
-          this.creationTops.set(created, top + note - 8);
+        if (creation && created) {
+          const creator =
+            this.expandedCreators?.get(created) ??
+            this.creators.get(created) ??
+            key;
+          if (creator === key) {
+            this.creators.set(created, key);
+            this.creationTops.set(created, top + note - 8);
+          } else {
+            // The box is already drawn: the arrow ends on the lifeline or on
+            // the activation open there, as a message's does.
+            info.targetOccurrenceDepth = depthAt(created);
+          }
+        }
         Object.assign(info, {
           statNode: stat,
           assignment,
@@ -475,6 +486,7 @@ export function layoutOf(
     infos: [],
     coordinates: new Map(),
     creationTops: new Map(),
+    creators: new Map(),
     totalHeight: 56,
   };
   if (!rootContext) return empty;
@@ -488,17 +500,10 @@ export function layoutOf(
     const expanded = collapsed.size
       ? layoutOf(rootContext, { firstGapClearance })
       : undefined;
-    const firstCreations = expanded && new Map<string, string>();
-    if (firstCreations) {
-      for (const info of expanded.infos) {
-        if (info.kind === "creation" && !firstCreations.has(info.to))
-          firstCreations.set(info.to, info.key);
-      }
-    }
     const walk = new Walk(
       OrderedParticipants(rootContext).map((p) => p.name),
       collapsed,
-      firstCreations && new Set(firstCreations.values()),
+      expanded?.creators,
     );
     const scope = {
       origin: _STARTER_,
@@ -518,6 +523,7 @@ export function layoutOf(
       creationTops: expanded
         ? new Map([...expanded.creationTops, ...walk.creationTops])
         : walk.creationTops,
+      creators: expanded?.creators ?? walk.creators,
       totalHeight,
     };
     cached.set(cacheKey, layout);

@@ -197,6 +197,20 @@ par {
       first!.message.y,
     );
   });
+  it("ends a repeated creation on the activation that is open at the target", () => {
+    const geometry = getGeometry(`Client
+new Job() {
+ Client.run() {
+  new Job()
+ }
+}`);
+    const [first, second] = geometry.creations;
+    const bar = geometry.occurrences.find(
+      (row) => row.participantName === "Job",
+    )!;
+    expect(first!.message.toX).toBe(first!.participant.x);
+    expect(second!.message.toX).toBe(bar.x);
+  });
   it("anchors an incoming async message to the innermost target activation", () => {
     const source = `A B
 B.run() {
