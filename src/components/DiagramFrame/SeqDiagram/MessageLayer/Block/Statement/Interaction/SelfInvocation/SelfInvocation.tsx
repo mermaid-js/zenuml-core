@@ -1,10 +1,13 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import type { MessageEdit } from "@/utils/messageEdit";
 import { useMessageSelection } from "../../Message/useMessageSelection";
 import { Numbering } from "../../../../Numbering";
 import { MessageLabel } from "../../../../MessageLabel";
 import { SELF_CALL_LINE_HEIGHT } from "@/positioning/Constants";
-import { measureSelfCallLabelWidth } from "@/positioning/WidthProviderFunc";
+import {
+  selfCallLabelWidth,
+  type WrappedSelfCall,
+} from "@/positioning/wrapSelfCallLabel";
 import { ArrowHead } from "../../Message/ArrowHead";
 import { MessageReorderHandle } from "../../Message/MessageReorderHandle";
 import {
@@ -16,8 +19,8 @@ export const SelfInvocation = (props: {
   context?: any;
   edit: MessageEdit;
   signature?: string;
-  /** The signature's lines, when the layout wraps it (Coordinates). */
-  lines?: readonly string[];
+  /** The label's lines, when the layout wraps it (Coordinates). */
+  wrapped?: WrappedSelfCall;
   number?: string;
   textStyle?: CSSProperties;
   classNames?: any;
@@ -29,16 +32,12 @@ export const SelfInvocation = (props: {
   const isAsync = props.type === "async";
   const assignee = isAsync ? "" : props.context?.Assignment()?.getText() || "";
 
-  const { lines } = props;
+  const { wrapped } = props;
   // The space the lines take, which the text keeps while it is edited.
-  const wrapped = lines && {
+  const space = wrapped && {
     width:
-      Math.max(
-        ...lines.map((line, i) =>
-          measureSelfCallLabelWidth(line, i ? undefined : assignee),
-        ),
-      ) + 12,
-    minHeight: lines.length * SELF_CALL_LINE_HEIGHT,
+      selfCallLabelWidth(wrapped.signature, wrapped.assignee ?? assignee) + 12,
+    minHeight: wrapped.rows * SELF_CALL_LINE_HEIGHT,
     // A sync label on one line is 15px tall, not 20px. This keeps the first
     // line and the arrow where that height puts them.
     margin: isAsync ? undefined : "-2px 0 -3px",
@@ -73,19 +72,26 @@ export const SelfInvocation = (props: {
       >
         <Numbering number={props.number} />
         <div
-          className={lines ? "label wrapped-label" : "label"}
-          style={{ ...props.textStyle, ...wrapped }}
+          className={wrapped ? "label wrapped-label" : "label"}
+          style={{ ...props.textStyle, ...space }}
         >
           {!isAsync && assignee && (
             <span>
-              <span className="assignee px-1">{assignee}</span>
+              <span className="assignee px-1">
+                {(wrapped?.assignee ?? [assignee]).map((line, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <br />}
+                    {line}
+                  </Fragment>
+                ))}
+              </span>
               <span>=</span>
             </span>
           )}
           <MessageLabel
             className={props.classNames}
             labelText={props.signature!}
-            lines={lines}
+            lines={wrapped?.signature}
             labelPosition={props.edit.inlineLabel}
             normalizeText={
               isAsync ? asyncMessageNormalizer : syncMessageNormalizer

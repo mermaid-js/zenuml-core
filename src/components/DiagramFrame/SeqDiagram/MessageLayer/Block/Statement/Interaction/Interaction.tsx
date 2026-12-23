@@ -68,7 +68,7 @@ function Call({
   const signature = async
     ? edit.payload?.getFormattedText()
     : message?.SignatureText();
-  const lines = useAtomValue(coordinatesAtom).selfCallLines.get(
+  const wrapped = useAtomValue(coordinatesAtom).selfCallLines.get(
     createStatementKey(context),
   );
   const styles = commentObj?.messageStyle;
@@ -126,7 +126,7 @@ function Call({
           classNames={async ? cn(classes) : classes}
           textStyle={styles}
           context={message}
-          lines={lines}
+          wrapped={wrapped}
           edit={edit}
           signature={signature}
           number={number}

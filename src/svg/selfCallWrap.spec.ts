@@ -97,6 +97,45 @@ describe("a self-call label with a lifeline to its right", () => {
     expect(svg).toContain(assignee);
   });
 
+  for (const [name, assigned] of Object.entries({
+    "a short call": "theVeryLongResultVariableNameForEveryRegion = load(x)",
+    "a long call":
+      "theVeryLongResultVariableNameForEveryRegion = computeTheMonthlyTotals(regions, months)",
+    "a type": "OrderTotals theVeryLongResultVariableName = compute(regions)",
+  })) {
+    it(`wraps an assignee that is longer than the gap (${name})`, () => {
+      const { geometry, svg, x } = draw(
+        `A B\nA.run() {\n  ${assigned}\n}\nA->B: next`,
+      );
+      const call = geometry.selfCalls[0];
+      const { lines = [call.label], assigneeLines = [call.assignee!] } =
+        call as { lines?: string[]; assigneeLines?: string[] };
+      expect(x("B") - x("A")).toBeLessThanOrEqual(240);
+      expect(assigneeLines.length).toBeGreaterThan(1);
+      expect(assigneeLines.join("")).toBe(call.assignee!);
+      expect(lines.join("")).toBe(call.label);
+      const widths = [
+        ...assigneeLines.slice(0, -1).map((l) => measureSelfCallLabelWidth(l)),
+        measureSelfCallLabelWidth(lines[0], assigneeLines.at(-1)),
+        ...lines.slice(1).map((l) => measureSelfCallLabelWidth(l)),
+      ];
+      expect(call.x + 6 + Math.max(...widths)).toBeLessThanOrEqual(x("B"));
+
+      // Every row after the first is one step lower, and so is what follows.
+      const rows = assigneeLines.length + lines.length - 1;
+      const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+      const label = doc.querySelector(".self-call .message-label")!;
+      expect(label.querySelectorAll('tspan[dy="20"]').length).toBe(rows - 1);
+      expect(label.textContent).toBe(`${call.assignee}=${call.label}`);
+      const short = draw(
+        "A B\nA.run() {\n  a = load(x)\n}\nA->B: next",
+      ).geometry;
+      expect(geometry.messages[1].y - short.messages[1].y).toBe(
+        (rows - 1) * 20,
+      );
+    });
+  }
+
   it("does not wrap a label that a wider gap already fits", () => {
     const wide = `A B\nA->A: ${LONG.slice(0, 60)}\nA->B: ${LONG}`;
     const { geometry, x, right } = draw(wide);

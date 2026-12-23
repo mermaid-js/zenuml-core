@@ -20,9 +20,9 @@ import { TextType } from "@/positioning/Coordinate";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
 import {
   measureTextWithFont,
-  measureSelfCallLabelWidth,
   WidthProviderOnCanvas,
 } from "@/positioning/WidthProviderFunc";
+import { selfCallLabelWidth } from "@/positioning/wrapSelfCallLabel";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
 import { contextFrame } from "@/positioning/ContextFrame";
 import type { RootContextNode } from "@/parser/AntlrTypes";
@@ -34,18 +34,6 @@ import {
 } from "./buildParticipantGeometry";
 import { measureCommentWidth } from "./components/comment";
 import { buildMessages } from "./buildStatementGeometry";
-
-/** The widest line of a self-call's label; the assignee is on the first. */
-const selfCallLabelWidth = ({
-  lines,
-  label,
-  assignee,
-}: ReturnType<typeof buildMessages>["selfCalls"][number]) =>
-  Math.max(
-    ...(lines ?? [label]).map((line, i) =>
-      measureSelfCallLabelWidth(line, i ? undefined : assignee),
-    ),
-  );
 
 export interface BuildGeometryInput {
   rootContext: RootContextNode;
@@ -206,7 +194,15 @@ export function buildGeometry(input: BuildGeometryInput) {
     fitInk(comment.x, comment.y, comment.x + measureCommentWidth(comment.text));
   for (const call of selfCalls) {
     const right =
-      call.x + Math.max(29, SELF_CALL_LABEL_INSET + selfCallLabelWidth(call));
+      call.x +
+      Math.max(
+        29,
+        SELF_CALL_LABEL_INSET +
+          selfCallLabelWidth(
+            call.lines ?? [call.label],
+            call.assigneeLines ?? call.assignee,
+          ),
+      );
     fitInk(call.x, call.y, right);
   }
   for (const divider of dividers) {

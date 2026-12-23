@@ -146,3 +146,58 @@ for (const [kind, call] of [
     expect(long.arrow).toBe(short.arrow + 20 * long.further);
   });
 }
+
+/** The rows of a self-call's label: their text, and where each one is. */
+const rowsOf = (label: Element) => {
+  const rows: { text: string; top: number; left: number; right: number }[] = [];
+  const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(walker.currentNode);
+    const box = range.getBoundingClientRect();
+    const text = walker.currentNode.textContent!.trim();
+    if (!text) continue;
+    const row = rows.find(({ top }) => Math.abs(top - box.top) < 6);
+    if (row) {
+      row.text += text;
+      row.right = Math.max(row.right, box.right);
+    } else rows.push({ text, top: box.top, left: box.left, right: box.right });
+  }
+  return rows;
+};
+
+for (const [name, assigned] of Object.entries({
+  "and a short call":
+    "theVeryLongResultVariableNameForEveryRegion = load(regions)",
+  "and a long call":
+    "theVeryLongResultVariableNameForEveryRegion = computeTheMonthlyTotals(regions, months)",
+})) {
+  test(`both renderers wrap a long assignee before the next lifeline (${name})`, async ({
+    page,
+  }) => {
+    const dsl = `A B\nA.run() {\n  ${assigned}\n}\nA->B: next`;
+    await page.goto("/e2e/fixtures/svg-test.html");
+    await page.evaluate((c) => (window as any).__renderSvg(c), dsl);
+    const svg = await page
+      .locator(".self-call > text.message-label")
+      .evaluate(rowsOf);
+    await openHtml(page, dsl);
+    const html = await page.locator(".wrapped-label").evaluate(rowsOf);
+    expect(html.length).toBeGreaterThan(1);
+    expect(html.map(({ text }) => text)).toEqual(svg.map(({ text }) => text));
+    html.forEach((row, i) => {
+      expect(Math.abs(row.left - html[0].left)).toBeLessThan(0.6);
+      expect(
+        Math.abs(row.top - html[0].top - (svg[i].top - svg[0].top)),
+      ).toBeLessThan(0.6);
+    });
+    const next = await page
+      .locator('.lifeline[data-lifeline-id="B"], #B.lifeline')
+      .first()
+      .evaluate((e) => {
+        const box = (e.querySelector(".line") ?? e).getBoundingClientRect();
+        return box.left + box.width / 2;
+      });
+    for (const row of html) expect(row.right).toBeLessThan(next);
+  });
+}

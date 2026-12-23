@@ -28,6 +28,7 @@
 }
 
 /* Every line starts at the same text edge. */
+.wrapped-label .assignee,
 .wrapped-label .editable-span-base {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
