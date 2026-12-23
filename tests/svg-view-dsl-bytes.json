@@ -45,34 +45,34 @@
   "labels/async blur UTF-8": [
     "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
     "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you"
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you"
   ],
   "labels/creation Enter": [
     "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
     "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you"
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you"
   ],
   "labels/return Enter": [
     "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
     "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C:\"response ok\"\nC->D: Good to see you"
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: \"response ok\"\nC->D: Good to see you"
   ],
   "labels/Escape": [
     "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
     "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C:\"response ok\"\nC->D: Good to see you"
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: \"response ok\"\nC->D: Good to see you"
   ],
   "labels/empty no-op": [
     "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
     "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
-    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C:你好 Bob 🚀\nD-->C:\"response ok\"\nC->D: Good to see you"
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: \"response ok\"\nC->D: Good to see you"
   ],
   "text/title Enter UTF-8": [
     "title Plan 计划 🚀\nA\nB\nif(ready) {\n  A->B: alpha\n  A->B: beta\n}"
