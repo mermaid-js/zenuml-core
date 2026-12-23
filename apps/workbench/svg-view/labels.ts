@@ -73,6 +73,7 @@ function mapLabels(
         self,
         edit,
         text: String(text ?? ""),
+        lines: layout.selfCallLines?.get(pair.key),
         source: info.from,
         dest: info.to,
         labelBox: editable ? measure(target!) : undefined,

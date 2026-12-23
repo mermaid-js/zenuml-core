@@ -44,7 +44,11 @@ function extraWidthDueToSelfMessage(
     // 37 is arrow width (30) + half occurrence width(7)
     .map(
       (m) =>
-        coordinates.getMessageWidth(m) -
+        // A label with a lifeline to its right stays before it or wraps.
+        Math.min(
+          coordinates.getMessageWidth(m),
+          coordinates.gapAfter(m.from || _STARTER_),
+        ) -
         coordinates.distance(m.from || _STARTER_, rightParticipant) -
         coordinates.half(rightParticipant),
     );

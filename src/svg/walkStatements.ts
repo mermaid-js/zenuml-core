@@ -10,6 +10,7 @@ import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { _STARTER_, OrderedParticipants } from "@/parser/OrderedParticipants";
 import { AllMessages } from "@/parser/ToCollector";
 import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
+import { SELF_CALL_LINE_HEIGHT } from "@/positioning/Constants";
 import { type FragmentView } from "@/parser/fragmentOf";
 import { lexComment } from "@/parser/commentMarkdown";
 import Comment from "@/components/Comment/Comment";
@@ -142,6 +143,8 @@ interface Scope {
   hidden?: boolean;
 }
 
+type SelfCallLines = ReadonlyMap<string, readonly string[]>;
+
 class Walk {
   readonly infos: StatementInfo[] = [];
   readonly coordinates = new Map<string, { top: number; height: number }>();
@@ -153,9 +156,16 @@ class Walk {
   constructor(
     private readonly participants: string[],
     private readonly collapsed: ReadonlySet<string>,
+    private readonly selfCallLines?: SelfCallLines,
     /** The expanded layout's creators, when some statements are collapsed. */
     private readonly expandedCreators?: ReadonlyMap<string, string>,
   ) {}
+
+  /** What a self-call's label adds to its height when it wraps. */
+  private wrappedHeight(key: string) {
+    const lines = this.selfCallLines?.get(key)?.length ?? 1;
+    return (lines - 1) * SELF_CALL_LINE_HEIGHT;
+  }
 
   private leftParticipant(node: RuleContext, origin: string) {
     const local = getLocalParticipantNames(node) || [];
@@ -314,7 +324,7 @@ class Walk {
           (creation
             ? CREATION_MESSAGE_HEIGHT
             : self
-              ? SELF_MESSAGE_HEIGHT
+              ? SELF_MESSAGE_HEIGHT + this.wrappedHeight(key)
               : MESSAGE_HEIGHT);
         if (block) {
           const blockDebt = new Debt(info);
@@ -348,7 +358,9 @@ class Walk {
           context.Owner?.() || context.to?.()?.getFormattedText?.() || source;
         info.height =
           note +
-          (source === target ? ASYNC_SELF_MESSAGE_HEIGHT : MESSAGE_HEIGHT);
+          (source === target
+            ? ASYNC_SELF_MESSAGE_HEIGHT + this.wrappedHeight(key)
+            : MESSAGE_HEIGHT);
         break;
       }
       case "return": {
@@ -469,6 +481,8 @@ export interface LayoutOptions {
   firstGapClearance?: number;
   /** Statement keys of the fragments and calls the viewer collapsed. */
   collapsed?: ReadonlySet<string>;
+  /** Wrapped self-call labels (`Coordinates.selfCallLines`): they are taller. */
+  selfCallLines?: SelfCallLines;
 }
 
 const layouts = new WeakMap<object, Map<string, Layout>>();
@@ -481,7 +495,11 @@ export function layoutOf(
 ): Layout {
   const firstGapClearance = options.firstGapClearance ?? 0;
   const collapsed = options.collapsed ?? noKeys;
-  const cacheKey = `${firstGapClearance}|${[...collapsed].sort().join(",")}`;
+  const { selfCallLines } = options;
+  const wrapped = [...(selfCallLines ?? [])].map(
+    ([key, lines]) => `${key}:${lines.length}`,
+  );
+  const cacheKey = `${firstGapClearance}|${[...collapsed].sort().join(",")}|${wrapped.join(",")}`;
   const empty = {
     infos: [],
     coordinates: new Map(),
@@ -498,11 +516,12 @@ export function layoutOf(
     const clearance = block?.stat?.()?.length ? firstGapClearance : 0;
     const origin = AllMessages(rootContext)[0]?.from || _STARTER_;
     const expanded = collapsed.size
-      ? layoutOf(rootContext, { firstGapClearance })
+      ? layoutOf(rootContext, { firstGapClearance, selfCallLines })
       : undefined;
     const walk = new Walk(
       OrderedParticipants(rootContext).map((p) => p.name),
       collapsed,
+      selfCallLines,
       expanded?.creators,
     );
     const scope = {

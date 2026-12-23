@@ -294,9 +294,10 @@ A->B: ping`;
     const geometry = getGeometry(source);
     const call = geometry.selfCalls[0]!;
     const next = geometry.participants.find((row) => row.name === "B")!;
-    expect(next.x).toBeGreaterThan(
-      call.x + 6 + measureTextWithFont(call.label, "14px"),
-    );
+    for (const line of call.lines ?? [call.label])
+      expect(next.x).toBeGreaterThan(
+        call.x + 6 + measureTextWithFont(line, "15px"),
+      );
   });
 });
 

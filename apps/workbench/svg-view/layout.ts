@@ -1,5 +1,9 @@
 import { atom } from "jotai";
-import { identityKeysAtom, rootContextAtom } from "@/store/Store";
+import {
+  coordinatesAtom,
+  identityKeysAtom,
+  rootContextAtom,
+} from "@/store/Store";
 import { firstRootGapClearanceAtom } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/gapHandleAtoms";
 import type { LayoutOptions } from "@/svg/walkStatements";
 import { statementsByKey } from "./anchors";
@@ -22,12 +26,13 @@ export const svgLayoutAtom = atom((get): LayoutOptions => {
   // The HTML view's editing mode opens space above the first statement.
   const firstGapClearance = get(firstRootGapClearanceAtom);
   const ids = get(collapsedIdsAtom);
-  if (!ids.size) return { firstGapClearance };
+  const { selfCallLines } = get(coordinatesAtom);
+  if (!ids.size) return { firstGapClearance, selfCallLines };
   const keys = get(identityKeysAtom);
   const collapsed = new Set<string>();
   for (const [key, stat] of statementsByKey(get(rootContextAtom))) {
     const id = keys.get(stat);
     if (id && ids.has(id)) collapsed.add(key);
   }
-  return { firstGapClearance, collapsed };
+  return { firstGapClearance, collapsed, selfCallLines };
 });

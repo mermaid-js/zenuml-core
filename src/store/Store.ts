@@ -115,7 +115,10 @@ export const coordinatesAtom = atom(
 /** Created participants' tops from the shared layout walk. */
 export const creationTopsAtom = atom((get) => {
   const rootContext = get(rootContextAtom);
-  return rootContext ? layoutOf(rootContext).creationTops : null;
+  const { selfCallLines } = get(coordinatesAtom);
+  return rootContext
+    ? layoutOf(rootContext, { selfCallLines }).creationTops
+    : null;
 });
 
 /** The statement key that draws each created participant's box. */

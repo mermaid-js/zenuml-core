@@ -12,6 +12,7 @@ import {
   OCCURRENCE_BAR_SIDE_WIDTH as SIDE,
   OCCURRENCE_EMPTY_HEIGHT,
   OCCURRENCE_WIDTH,
+  SELF_CALL_LINE_HEIGHT,
 } from "@/positioning/Constants";
 import Anchor2 from "@/positioning/Anchor2";
 import { contextFrame } from "@/positioning/ContextFrame";
@@ -107,6 +108,8 @@ export function buildMessages(
       width: number;
       height: number;
       assignee?: string;
+      /** The label's lines, when it wraps. */
+      lines?: readonly string[];
     })[],
     occurrences: [] as {
       x: number;
@@ -226,11 +229,13 @@ export function buildMessages(
         let fromX = x(info.from);
         const toX = x(info.to);
         const isAsync = info.kind === "async";
+        const lines = info.isSelf
+          ? coordinates.selfCallLines.get(info.key)
+          : undefined;
         const height = !info.isSelf
           ? MESSAGE_HEIGHT
-          : isAsync
-            ? ASYNC_SELF_MESSAGE_HEIGHT
-            : SELF_MESSAGE_HEIGHT;
+          : (isAsync ? ASYNC_SELF_MESSAGE_HEIGHT : SELF_MESSAGE_HEIGHT) +
+            ((lines?.length ?? 1) - 1) * SELF_CALL_LINE_HEIGHT;
         const messageY = top + info.note + height - 0.5;
         if (info.senderOccurrenceDepth >= 1 && !info.isSelf)
           fromX = new Anchor2(fromX, info.senderOccurrenceDepth).facingEdge(
@@ -256,6 +261,7 @@ export function buildMessages(
             arrowStyle: isAsync ? "open" : "solid",
             number: info.number,
             style,
+            ...(lines && { lines }),
             // As the HTML view: `assignee:type =` before the signature.
             ...(!isAsync && info.assignment
               ? { assignee: info.assignment.getText() }

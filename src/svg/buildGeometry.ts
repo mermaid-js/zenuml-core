@@ -8,7 +8,10 @@ import { groupScenes } from "@/parser/groupScene";
  */
 import type { Coordinates } from "@/positioning/Coordinates";
 import { layoutOf, type LayoutOptions } from "./walkStatements";
-import { FRAGMENT_PADDING_X } from "@/positioning/Constants";
+import {
+  FRAGMENT_PADDING_X,
+  SELF_CALL_LABEL_INSET,
+} from "@/positioning/Constants";
 import {
   fragmentHeaderLabel,
   fragmentLabelMinimum,
@@ -32,6 +35,18 @@ import {
 import { measureCommentWidth } from "./components/comment";
 import { buildMessages } from "./buildStatementGeometry";
 
+/** The widest line of a self-call's label; the assignee is on the first. */
+const selfCallLabelWidth = ({
+  lines,
+  label,
+  assignee,
+}: ReturnType<typeof buildMessages>["selfCalls"][number]) =>
+  Math.max(
+    ...(lines ?? [label]).map((line, i) =>
+      measureSelfCallLabelWidth(line, i ? undefined : assignee),
+    ),
+  );
+
 export interface BuildGeometryInput {
   rootContext: RootContextNode;
   coordinates: Coordinates;
@@ -47,7 +62,10 @@ export type DiagramGeometry = ReturnType<typeof buildGeometry>;
 
 export function buildGeometry(input: BuildGeometryInput) {
   const { rootContext, coordinates, title } = input;
-  const layout = layoutOf(rootContext, input.layout);
+  const layout = layoutOf(rootContext, {
+    ...input.layout,
+    selfCallLines: coordinates.selfCallLines,
+  });
   // The HTML view has no parse tree, so not even a starter, for blank code.
   const empty = input.blank === true;
   const participantModels = empty ? [] : OrderedParticipants(rootContext);
@@ -188,8 +206,7 @@ export function buildGeometry(input: BuildGeometryInput) {
     fitInk(comment.x, comment.y, comment.x + measureCommentWidth(comment.text));
   for (const call of selfCalls) {
     const right =
-      call.x +
-      Math.max(29, 6 + measureSelfCallLabelWidth(call.label, call.assignee));
+      call.x + Math.max(29, SELF_CALL_LABEL_INSET + selfCallLabelWidth(call));
     fitInk(call.x, call.y, right);
   }
   for (const divider of dividers) {

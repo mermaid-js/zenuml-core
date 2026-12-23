@@ -6,6 +6,10 @@ import type {
 import { esc, styleToAttr } from "./svgUtils";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { renderMessageNumber } from "./numbering";
+import {
+  SELF_CALL_LABEL_INSET,
+  SELF_CALL_LINE_HEIGHT,
+} from "@/positioning/Constants";
 import { measureTextWithFont } from "@/positioning/WidthProviderFunc";
 
 export function renderMessage(m: MessageGeometry): string {
@@ -50,7 +54,7 @@ export function renderSelfCall(
   // s.y = coord.top = top of the self-invocation element.
   // Label: a sync self call's baseline is 13px below its top in the DOM.
   const isAsync = s.arrowStyle === "open";
-  const labelX = x1 + 6;
+  const labelX = x1 + SELF_CALL_LABEL_INSET;
   const labelY = s.y + (isAsync ? 15 : 13);
 
   // Sequence number: positioned to the left of the self-call origin.
@@ -69,7 +73,10 @@ export function renderSelfCall(
   // In the DOM a sync self-call's arrow starts 15px below the statement top,
   // an async one's 20px.
   const svgX = x1 + 1;
-  const svgY = s.y + (isAsync ? 20 : 15);
+  // A wrapped label pushes it down by its further lines.
+  const lines = s.lines ?? [s.label.trim()];
+  const svgY =
+    s.y + (isAsync ? 20 : 15) + (lines.length - 1) * SELF_CALL_LINE_HEIGHT;
 
   // Async: open arrowhead at left edge (L1,15, translate(0,10), fill=none, no Z)
   // Sync: filled arrowhead at midpoint (L14,15, translate(7,10), fill=#000, Z)
@@ -91,7 +98,7 @@ export function renderSelfCall(
       </svg>
     </g>
   </svg>
-  <text x="${labelX}" y="${labelY}" text-anchor="start" class="message-label"${s.style ? ` style="${styleToAttr(s.style)}"` : ""}>${selfCallLabel(labelX, s.label, s.assignee)}</text>
+  <text x="${labelX}" y="${labelY}" text-anchor="start" class="message-label"${s.style ? ` style="${styleToAttr(s.style)}"` : ""}>${selfCallLabel(labelX, lines, isAsync, s.assignee)}</text>
   ${numberSvg}
 </g>`;
 }
@@ -100,8 +107,21 @@ export function renderSelfCall(
  * A self-call's label. An assignment comes first as in SelfInvocation.tsx:
  * the assignee with px-1, then "=", then the signature with px-1.
  */
-function selfCallLabel(x: number, label: string, assignee?: string) {
-  const signature = esc(resolveEmojiInText(label.trim()));
+function selfCallLabel(
+  x: number,
+  lines: readonly string[],
+  isAsync: boolean,
+  assignee?: string,
+) {
+  const signature = lines
+    .map((line, i) => {
+      const text = esc(resolveEmojiInText(line));
+      // A sync label's first line box is 15px, not 20px, tall in the HTML
+      // view, so its second baseline is half the difference closer.
+      const dy = SELF_CALL_LINE_HEIGHT - (i === 1 && !isAsync ? 2.5 : 0);
+      return i ? `<tspan x="${x}" dy="${dy}">${text}</tspan>` : text;
+    })
+    .join("");
   if (!assignee) return signature;
   const assigneeWidth = measureTextWithFont(assignee, "15px");
   const equals = x + assigneeWidth + 4;
