@@ -17,6 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { setCanvasContext } from "@/positioning/WidthProviderFunc";
+import { renderToSvg } from "@/svg/renderToSvg";
 import { LAYOUT_CORPUS } from "./corpus";
 import { fixedWidthContext, measureLayout } from "./measure";
 import type { LayoutSize, Measurement } from "./measure";
@@ -78,6 +79,30 @@ describe("layout change report", () => {
     const now = { ...before, crossings: [] };
     expect(describeChange("case", undefined, now)).toBe(
       "case: not in the baseline",
+    );
+  });
+});
+
+describe("layout corpus", () => {
+  const texts = (id: string, selector: string) => {
+    const { svg } = renderToSvg(LAYOUT_CORPUS[id]);
+    const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+    return Array.from(doc.querySelectorAll(selector), (el) => el.textContent);
+  };
+
+  it("draws the long group name as one title over three participants", () => {
+    expect(texts("group-title-long", ".group-title-text")).toEqual([
+      "The services that belong to the billing department",
+    ]);
+    expect(texts("group-title-long", ".participant-label")).toEqual([
+      "A",
+      "B",
+      "C",
+    ]);
+  });
+  it("draws the emoji of the long self-call label", () => {
+    expect(texts("self-emoji-long", ".self-call .message-label")[0]).toMatch(
+      /^🚀 ship/,
     );
   });
 });

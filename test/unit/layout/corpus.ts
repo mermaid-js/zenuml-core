@@ -110,7 +110,7 @@ A->A: this label fits the space that is there`,
 A->A: 检查购物车中的每一件商品是否仍有库存并为当前用户保留十分钟
 A->B: 下一步`,
   "self-emoji-long": `A B
-A->A: :rocket: ship the new version to every region and watch the dashboards for an hour
+A->A: [rocket] ship the new version to every region and watch the dashboards for an hour
 A->B: next`,
 
   // --- Messages, creations and returns ---
@@ -170,7 +170,7 @@ A->B: ok`,
 A->B: 1
 B->J: all the way
 J->A: and back`,
-  "group-title-long": `group The services that belong to the billing department { A B }
+  "group-title-long": `group "The services that belong to the billing department" { A B }
 C
 A->B: ok
 B->C: ok`,

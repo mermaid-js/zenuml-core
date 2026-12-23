@@ -29,7 +29,7 @@
   "participant-alias-long": { "width": 485, "height": 179, "textOnLines": 0 },
   "participant-stereotype-long": { "width": 472, "height": 179, "textOnLines": 0 },
   "participant-many": { "width": 1022, "height": 243, "textOnLines": 1 },
-  "group-title-long": { "width": 1142, "height": 487, "textOnLines": 0 },
+  "group-title-long": { "width": 444, "height": 211, "textOnLines": 0 },
   "fragment-condition-long": { "width": 592, "height": 562, "textOnLines": 2 },
   "fragment-nested": { "width": 502, "height": 666, "textOnLines": 1 },
   "fragment-try-catch": { "width": 582, "height": 553, "textOnLines": 0 },
