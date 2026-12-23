@@ -11,6 +11,7 @@ import { _STARTER_, OrderedParticipants } from "@/parser/OrderedParticipants";
 import { AllMessages } from "@/parser/ToCollector";
 import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
 import { SELF_CALL_LINE_HEIGHT } from "@/positioning/Constants";
+import type { WrappedSelfCall } from "@/positioning/wrapSelfCallLabel";
 import { type FragmentView } from "@/parser/fragmentOf";
 import { lexComment } from "@/parser/commentMarkdown";
 import Comment from "@/components/Comment/Comment";
@@ -143,7 +144,7 @@ interface Scope {
   hidden?: boolean;
 }
 
-type SelfCallLines = ReadonlyMap<string, readonly string[]>;
+type SelfCallLines = ReadonlyMap<string, WrappedSelfCall>;
 
 class Walk {
   readonly infos: StatementInfo[] = [];
@@ -163,8 +164,8 @@ class Walk {
 
   /** What a self-call's label adds to its height when it wraps. */
   private wrappedHeight(key: string) {
-    const lines = this.selfCallLines?.get(key)?.length ?? 1;
-    return (lines - 1) * SELF_CALL_LINE_HEIGHT;
+    const rows = this.selfCallLines?.get(key)?.rows ?? 1;
+    return (rows - 1) * SELF_CALL_LINE_HEIGHT;
   }
 
   private leftParticipant(node: RuleContext, origin: string) {
@@ -497,7 +498,7 @@ export function layoutOf(
   const collapsed = options.collapsed ?? noKeys;
   const { selfCallLines } = options;
   const wrapped = [...(selfCallLines ?? [])].map(
-    ([key, lines]) => `${key}:${lines.length}`,
+    ([key, { rows }]) => `${key}:${rows}`,
   );
   const cacheKey = `${firstGapClearance}|${[...collapsed].sort().join(",")}|${wrapped.join(",")}`;
   const empty = {

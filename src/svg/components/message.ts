@@ -75,8 +75,9 @@ export function renderSelfCall(
   const svgX = x1 + 1;
   // A wrapped label pushes it down by its further lines.
   const lines = s.lines ?? [s.label.trim()];
-  const svgY =
-    s.y + (isAsync ? 20 : 15) + (lines.length - 1) * SELF_CALL_LINE_HEIGHT;
+  const assignee = s.assigneeLines ?? (s.assignee ? [s.assignee] : []);
+  const furtherRows = Math.max(assignee.length - 1, 0) + lines.length - 1;
+  const svgY = s.y + (isAsync ? 20 : 15) + furtherRows * SELF_CALL_LINE_HEIGHT;
 
   // Async: open arrowhead at left edge (L1,15, translate(0,10), fill=none, no Z)
   // Sync: filled arrowhead at midpoint (L14,15, translate(7,10), fill=#000, Z)
@@ -98,7 +99,7 @@ export function renderSelfCall(
       </svg>
     </g>
   </svg>
-  <text x="${labelX}" y="${labelY}" text-anchor="start" class="message-label"${s.style ? ` style="${styleToAttr(s.style)}"` : ""}>${selfCallLabel(labelX, lines, s.assignee)}</text>
+  <text x="${labelX}" y="${labelY}" text-anchor="start" class="message-label"${s.style ? ` style="${styleToAttr(s.style)}"` : ""}>${selfCallLabel(labelX, lines, assignee)}</text>
   ${numberSvg}
 </g>`;
 }
@@ -107,20 +108,26 @@ export function renderSelfCall(
  * A self-call's label. An assignment comes first as in SelfInvocation.tsx:
  * the assignee with px-1, then "=", then the signature with px-1.
  */
-function selfCallLabel(x: number, lines: readonly string[], assignee?: string) {
-  const signature = lines
-    .map((line, i) => {
-      const text = esc(resolveEmojiInText(line));
-      return i
-        ? `<tspan x="${x}" dy="${SELF_CALL_LINE_HEIGHT}">${text}</tspan>`
-        : text;
-    })
-    .join("");
-  if (!assignee) return signature;
-  const assigneeWidth = measureTextWithFont(assignee, "15px");
+function selfCallLabel(
+  x: number,
+  lines: readonly string[],
+  assignee: readonly string[],
+) {
+  const rows = (texts: readonly string[]) =>
+    texts
+      .map((text, i) =>
+        i
+          ? `<tspan x="${x}" dy="${SELF_CALL_LINE_HEIGHT}">${esc(text)}</tspan>`
+          : esc(text),
+      )
+      .join("");
+  const signature = rows(lines.map(resolveEmojiInText));
+  const last = assignee.at(-1);
+  if (!last) return signature;
+  const assigneeWidth = measureTextWithFont(last, "15px");
   const equals = x + assigneeWidth + 4;
   return (
-    `<tspan class="message-assignee">${esc(assignee)}</tspan>` +
+    `<tspan class="message-assignee">${rows(assignee)}</tspan>` +
     `<tspan x="${equals}">=</tspan>` +
     `<tspan x="${equals + measureTextWithFont("=", "15px") + 4}" class="message-signature">${signature}</tspan>`
   );

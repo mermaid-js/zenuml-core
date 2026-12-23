@@ -13,7 +13,7 @@ import {
   measureSelfCallLabelWidth,
   measureTextWithFont,
 } from "./WidthProviderFunc";
-import { wrapSelfCallLabel } from "./wrapSelfCallLabel";
+import { wrapSelfCall, type WrappedSelfCall } from "./wrapSelfCallLabel";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { layoutOf } from "@/svg/walkStatements";
 import { TextType } from "./Coordinate";
@@ -42,7 +42,7 @@ export class Coordinates {
    * The lines of each self-call label that had to wrap, by statement key.
    * Labels on one line are not listed.
    */
-  readonly selfCallLines = new Map<string, readonly string[]>();
+  readonly selfCallLines = new Map<string, WrappedSelfCall>();
   private m: Array<Array<number>> = [];
   private readonly widthProvider: WidthFunc;
   private readonly participantModels: IParticipantModel[];
@@ -230,12 +230,12 @@ export class Coordinates {
     this.positionsCache = find_optimal(this.m);
     for (const { info, index, assignee, inset, reach } of tight) {
       if (reach <= gap(index)) continue;
-      const lines = wrapSelfCallLabel(
+      const wrapped = wrapSelfCall(
         resolveEmojiInText(info.label),
+        assignee,
         Math.max(gap(index) - inset - LABEL_CLEARANCE, MIN_WRAPPED_LABEL),
-        assignee ? measureSelfCallLabelWidth("", assignee) : 0,
       );
-      if (lines.length > 1) this.selfCallLines.set(info.key, lines);
+      if (wrapped.rows > 1) this.selfCallLines.set(info.key, wrapped);
     }
   }
 

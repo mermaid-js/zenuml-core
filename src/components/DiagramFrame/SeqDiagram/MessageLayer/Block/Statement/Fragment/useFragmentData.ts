@@ -10,6 +10,7 @@ import {
   fragmentMinimumWidth,
   fragmentHeaderWidth,
 } from "@/positioning/FragmentHeaderWidth";
+import { fitFragment } from "@/positioning/SelfCallFit";
 import { FRAGMENT_MIN_WIDTH } from "@/positioning/Constants";
 import { useEffect, useMemo, useState } from "react";
 import { statementInfosOf } from "@/svg/walkStatements";
@@ -64,22 +65,23 @@ export const useFragmentData = (
     if (headerLabel == null) return FRAGMENT_MIN_WIDTH;
     const infos = statementInfosOf(store.get(rootContextAtom));
     const own = infos.find((info) => info.statNode === context);
-    return own
-      ? fragmentMinimumWidth(
-          own,
-          infos,
-          coordinates,
-          enableNumbering,
+    if (!own)
+      return Math.max(
+        FRAGMENT_MIN_WIDTH,
+        fragmentHeaderWidth(
           headerLabel,
-          headerNumber,
-        )
-      : Math.max(
-          FRAGMENT_MIN_WIDTH,
-          fragmentHeaderWidth(
-            headerLabel,
-            enableNumbering ? headerNumber : undefined,
-          ),
-        );
+          enableNumbering ? headerNumber : undefined,
+        ),
+      );
+    const minimum = fragmentMinimumWidth(
+      own,
+      infos,
+      coordinates,
+      enableNumbering,
+      headerLabel,
+      headerNumber,
+    );
+    return fitFragment(own, infos, coordinates, enableNumbering, minimum).width;
   }, [context, store, headerLabel, headerNumber, enableNumbering, coordinates]);
   const [collapsed, setCollapsed] = useState(false);
   const toggleCollapse = () => {

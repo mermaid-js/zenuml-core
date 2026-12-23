@@ -38,6 +38,7 @@ function mapLabels(
       return [];
     const { kind, context } = parsed;
     const self = pair.kind === "self-call";
+    const signature = layout.selfCallLines?.get(pair.key)?.signature;
     const ret = kind === "return" ? context : undefined;
     const retPayload =
       (ret?.asyncMessage() || ret?.returnAsyncMessage())?.content() ||
@@ -73,7 +74,8 @@ function mapLabels(
         self,
         edit,
         text: String(text ?? ""),
-        lines: layout.selfCallLines?.get(pair.key),
+        // One line after a wrapped assignee is an ordinary field.
+        lines: signature && signature.length > 1 ? signature : undefined,
         source: info.from,
         dest: info.to,
         labelBox: editable ? measure(target!) : undefined,

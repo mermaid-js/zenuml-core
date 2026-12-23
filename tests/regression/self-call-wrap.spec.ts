@@ -146,3 +146,113 @@ for (const [kind, call] of [
     expect(long.arrow).toBe(short.arrow + 20 * long.further);
   });
 }
+
+/** The rows of a self-call's label: their text, and where each one is. */
+const rowsOf = (label: Element) => {
+  const rows: { text: string; top: number; left: number; right: number }[] = [];
+  const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(walker.currentNode);
+    const box = range.getBoundingClientRect();
+    const text = walker.currentNode.textContent!.trim();
+    if (!text) continue;
+    const row = rows.find(({ top }) => Math.abs(top - box.top) < 6);
+    if (row) {
+      row.text += text;
+      row.right = Math.max(row.right, box.right);
+    } else rows.push({ text, top: box.top, left: box.left, right: box.right });
+  }
+  return rows;
+};
+
+for (const [name, assigned] of Object.entries({
+  "and a short call":
+    "theVeryLongResultVariableNameForEveryRegion = load(regions)",
+  "and a long call":
+    "theVeryLongResultVariableNameForEveryRegion = computeTheMonthlyTotals(regions, months)",
+})) {
+  test(`both renderers wrap a long assignee before the next lifeline (${name})`, async ({
+    page,
+  }) => {
+    const dsl = `A B\nA.run() {\n  ${assigned}\n}\nA->B: next`;
+    await page.goto("/e2e/fixtures/svg-test.html");
+    await page.evaluate((c) => (window as any).__renderSvg(c), dsl);
+    const svg = await page
+      .locator(".self-call > text.message-label")
+      .evaluate(rowsOf);
+    await openHtml(page, dsl);
+    const html = await page.locator(".wrapped-label").evaluate(rowsOf);
+    expect(html.length).toBeGreaterThan(1);
+    expect(html.map(({ text }) => text)).toEqual(svg.map(({ text }) => text));
+    html.forEach((row, i) => {
+      expect(Math.abs(row.left - html[0].left)).toBeLessThan(0.6);
+      expect(
+        Math.abs(row.top - html[0].top - (svg[i].top - svg[0].top)),
+      ).toBeLessThan(0.6);
+    });
+    const next = await page
+      .locator('.lifeline[data-lifeline-id="B"], #B.lifeline')
+      .first()
+      .evaluate((e) => {
+        const box = (e.querySelector(".line") ?? e).getBoundingClientRect();
+        return box.left + box.width / 2;
+      });
+    for (const row of html) expect(row.right).toBeLessThan(next);
+  });
+}
+
+const nested = (depth: number, body: string) =>
+  `A B\nA->B.run() {\n${"open() {\n".repeat(depth)}${body}\n${"}\n".repeat(depth + 1)}`;
+const CALL = "recordLedgerEntry(invoiceNumber)";
+for (const [name, dsl] of Object.entries({
+  "one activation bar": nested(0, CALL),
+  "three activation bars": nested(2, CALL),
+  "an assignee": nested(1, `entry = ${CALL}`),
+  "a fragment": nested(0, `if (approved) {\n${CALL}\n}`),
+  "nested fragments": nested(
+    1,
+    `while (open) {\nif (approved) {\n${CALL}\n}\n}`,
+  ),
+})) {
+  test(`the borders contain a self-call label of the last participant (${name})`, async ({
+    page,
+  }) => {
+    await page.goto("/e2e/fixtures/svg-test.html");
+    await page.evaluate((c) => (window as any).__renderSvg(c), dsl);
+    const svgWidth = await page
+      .locator("#svg-output > svg")
+      .evaluate((svg) => svg.getBoundingClientRect().width);
+    await page.goto(
+      `/e2e/fixtures/creation.html?dsl=${encodeURIComponent(dsl)}`,
+    );
+    const label = page
+      .locator(".message.self .label")
+      .filter({ hasText: CALL });
+    await expect(label).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.querySelector(".frame")!.getBoundingClientRect().width,
+        ),
+      )
+      .toBeCloseTo(svgWidth, 0);
+    const [row] = await label.evaluate(rowsOf);
+    const borders = await label.evaluate((element) => {
+      const right = (e: Element) => e.getBoundingClientRect().right;
+      const around: number[] = [];
+      let fragment = element.closest(".fragment");
+      while (fragment) {
+        around.push(right(fragment));
+        fragment = fragment.parentElement!.closest(".fragment");
+      }
+      return [...around, right(document.querySelector(".frame")!)];
+    });
+    // Each border is outside the label and outside the one it encloses.
+    borders.reduce((inside, border) => {
+      expect(border - inside).toBeGreaterThan(2);
+      return border;
+    }, row.right);
+  });
+}

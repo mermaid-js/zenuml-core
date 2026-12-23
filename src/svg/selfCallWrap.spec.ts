@@ -76,7 +76,42 @@ describe("a self-call label with a lifeline to its right", () => {
       "A B\nA->A: load(idA, idB, idC, idD, idE, idF, idG, idH, idI)\nA->B: next",
     );
     const { lines } = geometry.selfCalls[0] as { lines?: string[] };
-    for (const line of lines!.slice(0, -1)) expect(line).toMatch(/[\s,(]$/);
+    for (const line of lines!.slice(0, -1)) expect(line).toMatch(/[\s,]$/);
+  });
+
+  it.each([
+    "requestManualApproval(orderIdentifier, reasonCode, escalationLevel)",
+    "validateAllTheOrders([alphaIdentifier, betaIdentifier], other)",
+    'publishMonthlyReport("everything in the region", recipients)',
+    "outer(middle(inner(theFirstArgument, theSecondArgument)), other)",
+    // Repeated: a machine with other CJK fonts measures it much narrower.
+    "校验库存并锁定商品然后写入审计日志同时通知仓库拣（超时三十分钟后自动释放）再通知仓库".repeat(
+      3,
+    ),
+  ])("keeps an opening bracket with what follows it: %s", (label) => {
+    const { geometry } = draw(`A B\nA->A: ${label}\nA->B: next`);
+    const { lines } = geometry.selfCalls[0] as { lines?: string[] };
+    expect(lines!.length).toBeGreaterThan(1);
+    expect(lines!.join("")).toBe(label);
+    for (const line of lines!) expect(line).not.toMatch(/\p{Ps}["\s]*$/u);
+  });
+
+  it("keeps empty brackets with the name before them", () => {
+    for (const padding of [0, 4, 8, 12, 16, 20, 24]) {
+      const label = `${"word ".repeat(4)}${"x".repeat(padding)} refresh() then stop`;
+      const { geometry } = draw(`A B\nA->A: ${label}\nA->B: next`);
+      const { lines = [] } = geometry.selfCalls[0] as { lines?: string[] };
+      for (const line of lines) expect(line).not.toMatch(/^\(|\($/);
+    }
+  });
+
+  it("splits what follows an opening bracket when it is wider than a line", () => {
+    const label = `load(${"reservation".repeat(6)})`;
+    const { geometry, x, right } = draw(`A B\nA->A: ${label}\nA->B: next`);
+    const { lines } = geometry.selfCalls[0] as { lines?: string[] };
+    expect(lines!.join("")).toBe(label);
+    for (const line of lines!) expect(line).not.toMatch(/\($/);
+    expect(right()).toBeLessThanOrEqual(x("B"));
   });
 
   it("starts the call on the next line when it does not fit after the assignee", () => {
@@ -96,6 +131,45 @@ describe("a self-call label with a lifeline to its right", () => {
     );
     expect(svg).toContain(assignee);
   });
+
+  for (const [name, assigned] of Object.entries({
+    "a short call": "theVeryLongResultVariableNameForEveryRegion = load(x)",
+    "a long call":
+      "theVeryLongResultVariableNameForEveryRegion = computeTheMonthlyTotals(regions, months)",
+    "a type": "OrderTotals theVeryLongResultVariableName = compute(regions)",
+  })) {
+    it(`wraps an assignee that is longer than the gap (${name})`, () => {
+      const { geometry, svg, x } = draw(
+        `A B\nA.run() {\n  ${assigned}\n}\nA->B: next`,
+      );
+      const call = geometry.selfCalls[0];
+      const { lines = [call.label], assigneeLines = [call.assignee!] } =
+        call as { lines?: string[]; assigneeLines?: string[] };
+      expect(x("B") - x("A")).toBeLessThanOrEqual(240);
+      expect(assigneeLines.length).toBeGreaterThan(1);
+      expect(assigneeLines.join("")).toBe(call.assignee!);
+      expect(lines.join("")).toBe(call.label);
+      const widths = [
+        ...assigneeLines.slice(0, -1).map((l) => measureSelfCallLabelWidth(l)),
+        measureSelfCallLabelWidth(lines[0], assigneeLines.at(-1)),
+        ...lines.slice(1).map((l) => measureSelfCallLabelWidth(l)),
+      ];
+      expect(call.x + 6 + Math.max(...widths)).toBeLessThanOrEqual(x("B"));
+
+      // Every row after the first is one step lower, and so is what follows.
+      const rows = assigneeLines.length + lines.length - 1;
+      const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+      const label = doc.querySelector(".self-call .message-label")!;
+      expect(label.querySelectorAll('tspan[dy="20"]').length).toBe(rows - 1);
+      expect(label.textContent).toBe(`${call.assignee}=${call.label}`);
+      const short = draw(
+        "A B\nA.run() {\n  a = load(x)\n}\nA->B: next",
+      ).geometry;
+      expect(geometry.messages[1].y - short.messages[1].y).toBe(
+        (rows - 1) * 20,
+      );
+    });
+  }
 
   it("does not wrap a label that a wider gap already fits", () => {
     const wide = `A B\nA->A: ${LONG.slice(0, 60)}\nA->B: ${LONG}`;

@@ -21,6 +21,7 @@ import {
 import { statementInfosOf } from "@/svg/walkStatements";
 import { fragmentMinimumWidth } from "@/positioning/FragmentHeaderWidth";
 import { contextFrame } from "@/positioning/ContextFrame";
+import { fitDiagram, fitFragment } from "@/positioning/SelfCallFit";
 import { TotalWidth } from "./WidthOfContext";
 import "./SeqDiagram.css";
 import { cn } from "@/utils";
@@ -86,13 +87,26 @@ export const SeqDiagram = (props: {
       if (info.kind !== "fragment") continue;
       const frame = contextFrame(info.statNode, coordinates, builder);
       if (!frame.left) continue;
+      const minimum = fragmentMinimumWidth(
+        info,
+        infos,
+        coordinates,
+        enableNumbering,
+      );
+      const fitted = fitFragment(
+        info,
+        infos,
+        coordinates,
+        enableNumbering,
+        minimum,
+      );
       contentWidth = Math.max(
         contentWidth,
-        frame.x +
-          fragmentMinimumWidth(info, infos, coordinates, enableNumbering),
+        frame.x + minimum,
+        fitted.right ?? 0,
       );
     }
-    return contentWidth;
+    return fitDiagram(infos, coordinates, enableNumbering, contentWidth);
   }, [rootContext, coordinates, rootFrame, frameBorderLeft, enableNumbering]);
 
   return (
