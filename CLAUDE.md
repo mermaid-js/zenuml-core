@@ -87,6 +87,14 @@ Never update Playwright screenshots just to make a failing snapshot test pass. F
 4. Judge the identified differences against the actual code change in the commit. Only update snapshots when the changed pixels are an intentional and correct consequence of the code change.
 5. In the PR or commit notes, state which elements changed, where they changed, and why the screenshot update is correct.
 
+### Layout Size Baseline
+
+`test/unit/layout/layout-size.spec.ts` renders a corpus of long-text diagrams with `renderToSvg` and compares width, height and the number of texts on lines with `test/unit/layout/layout-size.golden.json`. It runs in `bun run test` and needs no browser. It fails on a drift of more than 10px or any change in the text count, and lists the cases with both numbers.
+
+- **Unintended change:** fix the layout, not the baseline.
+- **Intended change:** run `UPDATE_LAYOUT_SIZE=1 bun test test/unit/layout`, commit the JSON file, and state in the PR which cases changed, by how much, and why the largest increase is acceptable.
+- **New layout rule for a text:** add a case to `corpus.ts` with content much longer than the space it gets. Never use customer diagrams.
+
 ## Key Dependencies
 
 - **React 19**: UI framework
