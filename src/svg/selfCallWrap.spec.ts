@@ -84,7 +84,10 @@ describe("a self-call label with a lifeline to its right", () => {
     "validateAllTheOrders([alphaIdentifier, betaIdentifier], other)",
     'publishMonthlyReport("everything in the region", recipients)',
     "outer(middle(inner(theFirstArgument, theSecondArgument)), other)",
-    "校验库存并锁定商品然后写入审计日志同时通知仓库拣（超时三十分钟后自动释放）再通知仓库",
+    // Repeated: a machine with other CJK fonts measures it much narrower.
+    "校验库存并锁定商品然后写入审计日志同时通知仓库拣（超时三十分钟后自动释放）再通知仓库".repeat(
+      3,
+    ),
   ])("keeps an opening bracket with what follows it: %s", (label) => {
     const { geometry } = draw(`A B\nA->A: ${label}\nA->B: next`);
     const { lines } = geometry.selfCalls[0] as { lines?: string[] };
