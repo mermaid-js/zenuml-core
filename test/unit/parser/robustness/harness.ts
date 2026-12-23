@@ -31,17 +31,19 @@ function rssMb(pid: number): number {
 
 export function parseUnderLimits(
   documents: string[],
-  { msPerDocument = 2000, maxRssMb = 512 } = {},
+  {
+    msPerDocument = 2000,
+    maxRssMb = 512,
+    child: script = join(__dirname, "parse-child.ts"),
+  } = {},
 ): Promise<Outcome> {
   const file = join(mkdtempSync(join(tmpdir(), "zenuml-parse-")), "docs.json");
   writeFileSync(file, JSON.stringify(documents));
-  const child = spawn(
-    process.execPath,
-    [join(__dirname, "parse-child.ts"), file],
-    {
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
+  const child = spawn(process.execPath, [script, file], {
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  // Unread output would hold back "close".
+  child.stderr.resume();
   const results: ParseResult[] = [];
   let current = -1;
   let startedAt = Date.now();
@@ -81,13 +83,16 @@ export function parseUnderLimits(
       stop(`no result within ${msPerDocument} ms`);
   }, 20);
   return new Promise((resolve) => {
-    child.on("exit", (code) => {
+    // Not "exit": it can fire while the last lines are still in the pipe, for
+    // example inside `spawnSync`, which runs the event loop in Bun 1.2.
+    // "close" waits for the end of the output.
+    child.on("close", (code, signal) => {
       clearInterval(watch);
-      if (!failure && results.length !== documents.length)
+      if (!failure && (code !== 0 || results.length !== documents.length))
         failure = {
           index: current,
           document: documents[current],
-          reason: `child exited with ${code}`,
+          reason: `child exited with ${signal ?? code}`,
         };
       resolve({ results, peakRssMb: Math.round(peakRssMb), failure });
     });
