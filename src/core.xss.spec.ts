@@ -65,11 +65,8 @@ describe("ZenUml XSS regression (docs/xss.md)", () => {
           }
           // The payload adds no element: same element set as a benign diagram.
           expect(elementNames(el)).toEqual(benignNames);
-          // The payload is present as text (some positions wrap it in guillemets or quotes).
-          const labels = [...el.querySelectorAll("*")].filter(
-            (n) => n.children.length === 0 && n.textContent?.includes(raw),
-          );
-          expect(labels.length).toBeGreaterThan(0);
+          // The payload is present as text (some positions wrap across child elements).
+          expect(el.textContent).toContain(raw);
         });
       }
     });
