@@ -4,7 +4,8 @@ import { demoConfig, type DemoConfigOptions } from "./config";
 // The demo site serves the theme-neon face from public/fonts/; library
 // consumers point this at @zenuml/core/fonts/MS-Sans-Serif.ttf instead.
 setDiagramFontUrl(
-  `${import.meta.env.BASE_URL}fonts/MS Sans Serif.ttf`,
+  import.meta.env.VITE_DIAGRAM_FONT_URL ??
+    `${import.meta.env.BASE_URL}fonts/MS Sans Serif.ttf`,
   "MS Sans Serif",
 );
 

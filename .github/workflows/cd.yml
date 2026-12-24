@@ -320,6 +320,8 @@ jobs:
       - name: Read the released version
         id: version
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
       - name: Build website
         run: node scripts/build-website.mjs --version "${{ steps.version.outputs.version }}"
       # The page loads the library and the parser from jsDelivr at this exact
@@ -332,6 +334,8 @@ jobs:
           urls=(
             "https://registry.npmjs.org/@zenuml%2fcore/$VERSION"
             "https://cdn.jsdelivr.net/npm/@zenuml/core@$VERSION/dist/zenuml.js"
+            "https://cdn.jsdelivr.net/npm/@zenuml/core@$VERSION/dist/zenuml.esm.mjs"
+            "https://cdn.jsdelivr.net/npm/@zenuml/core@$VERSION/dist/fonts/MS-Sans-Serif.ttf"
             "https://cdn.jsdelivr.net/npm/@zenuml/core@$VERSION/dist/parser/index.mjs/+esm"
           )
           for url in "${urls[@]}"; do
@@ -374,9 +378,30 @@ jobs:
   # critical path of every run (run 38886329048, 2026-10-16).
   build-site:
     runs-on: ubuntu-22.04
+    outputs:
+      skip_shared_staging: ${{ steps.preview-policy.outputs.skip_shared_staging }}
     permissions:
       contents: read
     steps:
+      - name: Record shared staging policy
+        id: preview-policy
+        env:
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          skip=false
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" &&
+                "$GITHUB_REPOSITORY" == "mermaid-js/zenuml-core" &&
+                "$PR_DRAFT" == "true" &&
+                "$PR_HEAD_REF" == "MrCoder/site-separation-renderer-embed" &&
+                "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" &&
+                "$PR_BASE_REF" == "main" ]]; then
+            skip=true
+            echo "Shared staging preview skipped. Deployment and browser acceptance on shared staging are pending." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "skip_shared_staging=$skip" >> "$GITHUB_OUTPUT"
       - name: Checkout
         uses: actions/checkout@v6
       - name: Setup Bun
@@ -426,6 +451,7 @@ jobs:
   deploy-to-cloudflare:
     runs-on: ubuntu-22.04
     needs: [test, e2e, theme-contrast, theme-contrast-default, build-site]
+    if: needs.build-site.outputs.skip_shared_staging == 'false'
     permissions:
       contents: read
       deployments: write

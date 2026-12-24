@@ -2,7 +2,7 @@
 // Checks that each public @zenuml/core entry runs the npm latest version.
 //
 // Usage: node scripts/check-surfaces.mjs [--attempts 3] [--wait-seconds 60]
-//          [--report report.md] [--add-script name=url]
+//          [--report report.md] [--add-script name=url] [--add-page name=url]
 //
 // Exit codes: 0 all current, 1 an entry failed, 2 the check itself could not run.
 
@@ -97,7 +97,7 @@ async function main() {
   try {
     const rows = await checkSurfaces(
       browser,
-      [...SURFACES, ...options.extraScripts],
+      [...SURFACES, ...options.extraScripts, ...options.extraPages],
       latest,
       options,
     );

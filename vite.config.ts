@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type UserConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "path";
 import { execSync } from "child_process";
@@ -60,7 +60,93 @@ function publishedPages(): Plugin {
 const includeE2eHtml = process.env.INCLUDE_E2E_HTML === "1";
 const e2eHtmlFiles = includeE2eHtml ? getE2eHtmlFiles() : [];
 
-export default defineConfig(({ mode }) => ({
+function inlineReleasedPage(path: string, coreUrl: string): Plugin {
+  return {
+    name: "inline-released-page",
+    generateBundle: {
+      order: "post",
+      handler(_, bundle) {
+        const page = bundle[path.slice(1)];
+        if (page?.type !== "asset" || typeof page.source !== "string")
+          this.error(`Missing released HTML for ${path}`);
+
+        const scripts =
+          /<script type="module" crossorigin src="([^"]+)"><\/script>/g;
+        const entries = [...page.source.matchAll(scripts)].filter(
+          ([, url]) => url !== coreUrl,
+        );
+        const chunk = entries.length === 1 && bundle[entries[0][1].slice(1)];
+        if (
+          !chunk ||
+          chunk.type !== "chunk" ||
+          chunk.imports.some((url) => url !== coreUrl) ||
+          chunk.dynamicImports.length ||
+          chunk.referencedFiles.length ||
+          chunk.viteMetadata?.importedCss.size ||
+          chunk.viteMetadata?.importedAssets.size ||
+          /<\/script/i.test(chunk.code)
+        ) {
+          this.error(
+            `Released ${path} must have one inlinable module with no local dependencies`,
+          );
+        }
+        page.source = page.source.replace(scripts, (_, url) =>
+          url === coreUrl ? "" : `<script type="module">${chunk.code}</script>`,
+        );
+        delete bundle[chunk.fileName];
+        if (path === pages["/embed.html"]) {
+          this.emitFile({
+            type: "asset",
+            fileName: "_headers",
+            source: "/embed\n  X-ZenUML-Embed-Mode: self-contained\n",
+          });
+        }
+      },
+    },
+  };
+}
+
+function releasedPages(): UserConfig {
+  const release = process.env.ZENUML_WEBSITE_VERSION;
+  const page = process.env.ZENUML_WEBSITE_PAGE;
+  if (!release || (page !== "renderer" && page !== "embed"))
+    throw new Error("Use bun run build:website to build released pages");
+  const path = pages[`/${page}.html`];
+  const distribution = `https://cdn.jsdelivr.net/npm/@zenuml/core@${release}/dist`;
+  const coreUrl = `${distribution}/zenuml.esm.mjs`;
+  return {
+    publicDir: false,
+    build: {
+      target: "esnext",
+      outDir: "dist-website",
+      emptyOutDir: false,
+      modulePreload: false,
+      rollupOptions: {
+        // A single entry keeps each document independent of release-site chunks.
+        input: path.slice(1),
+        external: ["@/core"],
+        output: { inlineDynamicImports: true, paths: { "@/core": coreUrl } },
+      },
+    },
+    define: {
+      "import.meta.env.VITE_DIAGRAM_FONT_URL": JSON.stringify(
+        `${distribution}/fonts/MS-Sans-Serif.ttf`,
+      ),
+    },
+    resolve: { alias },
+    plugins: [
+      publishedPages(),
+      inlineReleasedPage(path, coreUrl),
+      {
+        name: "website-favicon",
+        transformIndexHtml: (html) =>
+          html.replace('href="/vite.svg"', 'href="/assets/favicon.svg"'),
+      },
+    ],
+  };
+}
+
+const workbenchConfig = (mode: string) => ({
   base: mode === "gh-pages" ? "/zenuml-core/" : "/",
   build: {
     target: "esnext",
@@ -84,7 +170,7 @@ export default defineConfig(({ mode }) => ({
   css: {
     preprocessorOptions: {
       scss: {
-        api: "modern-compiler",
+        api: "modern-compiler" as const,
       },
     },
   },
@@ -103,4 +189,8 @@ export default defineConfig(({ mode }) => ({
       "tests/**", // Exclude Playwright tests
     ],
   },
-}));
+});
+
+export default defineConfig(({ mode }) =>
+  mode === "released-pages" ? releasedPages() : workbenchConfig(mode),
+);

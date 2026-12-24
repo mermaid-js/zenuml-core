@@ -86,6 +86,7 @@ export function parseArgs(argv) {
     waitSeconds: 0,
     report: null,
     extraScripts: [],
+    extraPages: [],
   };
   for (let i = 0; i < argv.length; i += 2) {
     const [flag, value] = [argv[i], argv[i + 1]];
@@ -95,13 +96,14 @@ export function parseArgs(argv) {
       options.waitSeconds = readNumber(flag, value, 0);
     } else if (flag === "--report") {
       options.report = value;
-    } else if (flag === "--add-script") {
+    } else if (flag === "--add-script" || flag === "--add-page") {
       const split = value?.indexOf("=") ?? -1;
-      if (split < 1) throw new Error("--add-script needs name=url");
-      options.extraScripts.push({
-        name: value.slice(0, split),
-        script: value.slice(split + 1),
-      });
+      if (split < 1 || split === value.length - 1)
+        throw new Error(`${flag} needs name=url`);
+      const name = value.slice(0, split);
+      const url = value.slice(split + 1);
+      if (flag === "--add-page") options.extraPages.push({ name, url });
+      else options.extraScripts.push({ name, script: url });
     } else {
       throw new Error(`Unknown flag: ${flag}`);
     }

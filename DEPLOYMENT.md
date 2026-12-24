@@ -11,6 +11,45 @@ This document describes how the ZenUML demo site / web renderer is deployed to
 Both environments are defined in `wrangler.toml` and serve the static `dist/`
 output produced by `bun run build:site`.
 
+The release website at [core.zenuml.com](https://core.zenuml.com) has a separate
+Worker (`wrangler.website.toml`). Its `/renderer` and `/embed` pages reuse the
+app entry points and load the same exact npm release as the website home page.
+The Workbench root and staging previews still run their source build.
+
+## Public Page Cutover
+
+1. Build the release website with `bun run build:website --version <published-version>`.
+   Deploy the website Worker first. The `deploy-website` job does this after
+   publishing npm, so a main push alone does not deploy the website.
+2. Verify `/renderer` with real diagram code and `/embed` in an iframe. Check
+   the pinned runtime with
+   `bun run check:surfaces --add-page renderer=https://core.zenuml.com/renderer --add-page embed=https://core.zenuml.com/embed`.
+3. Set `PUBLIC_SURFACES_REDIRECT = "on"` in the production section of
+   `wrangler.toml`, then deploy the Workbench Worker. Check the extensionless,
+   `.html`, and trailing-slash entry points on the old host. Renderer
+   navigations and embed requests explicitly marked `Sec-Fetch-Dest: document`
+   receive a reversible HTTP 307. The redirect copies the query and the
+   browser carries the fragment. For rollback, set the switch to `"off"` and
+   redeploy the Workbench Worker to restore the old static pages.
+4. Verify the old embed inside an iframe using the old origin as the
+   `postMessage` target and sender filter. Frames and clients without a
+   recognized destination stay on the legacy origin. The Worker serves the
+   released embed only if the website returns frameable HTML with the inline
+   module marker. The request has a single 2.5-second deadline for the headers
+   and complete body. If it expires, the Worker cancels the request and serves
+   the Workbench's own embed. Both released pages inline their entry module
+   and pin their npm import. A website deploy or rollback cannot remove a
+   separate website module from a document already received by the browser.
+   For a downstream migration, change the iframe URL, target and sender filter
+   in the same release. Browser theme preferences are scoped to each origin.
+   A top-level redirect cannot carry stored preferences to the website.
+   The legacy iframe retains access to the old origin's storage where the
+   browser allows it. Verify the Workbench root and staging preview too.
+5. After the new URLs pass, add both canonical pages to the scheduled
+   `check-surfaces` invocation using the flags above. The probe reads the
+   loaded version. Use browser checks for diagram rendering, iframe messages,
+   PNG export and fonts.
+
 ## GitHub Actions Workflow
 
 Deployment is automated in `.github/workflows/cd.yml` (job `deploy-to-cloudflare`):

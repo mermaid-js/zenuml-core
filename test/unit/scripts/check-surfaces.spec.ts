@@ -117,6 +117,7 @@ describe("parseArgs", () => {
       waitSeconds: 0,
       report: null,
       extraScripts: [],
+      extraPages: [],
     });
   });
 
@@ -131,12 +132,20 @@ describe("parseArgs", () => {
         "out.md",
         "--add-script",
         "old=https://cdn.example/zenuml.js",
+        "--add-page",
+        "renderer=https://core.zenuml.com/renderer?code=A%3DB",
       ]),
     ).toEqual({
       attempts: 3,
       waitSeconds: 60,
       report: "out.md",
       extraScripts: [{ name: "old", script: "https://cdn.example/zenuml.js" }],
+      extraPages: [
+        {
+          name: "renderer",
+          url: "https://core.zenuml.com/renderer?code=A%3DB",
+        },
+      ],
     });
   });
 
@@ -144,6 +153,7 @@ describe("parseArgs", () => {
     [["--attempts", "0"]],
     [["--wait-seconds", "-1"]],
     [["--add-script", "no-url"]],
+    [["--add-page", "renderer="]],
     [["--unknown"]],
   ])("rejects %j", (args) => {
     expect(() => parseArgs(args)).toThrow();
