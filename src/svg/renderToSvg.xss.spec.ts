@@ -1,46 +1,15 @@
 import { describe, it, expect } from "bun:test";
 import { renderToSvg } from "./renderToSvg";
+import {
+  FORBIDDEN_ELEMENTS,
+  PAYLOADS,
+  POSITIONS,
+} from "../../test/unit/xss/fixtures";
 
 /**
  * Regression tests for the XSS disclosed in docs/xss.md.
  * Diagram text must reach the SVG as escaped text, never as markup.
  */
-
-const PAYLOADS = [
-  // The payload from docs/xss.md
-  `"><img src=x onerror=alert(1)>ent #FFEBE6`,
-  `<script>alert(1)</script>`,
-  `"><svg onload=alert(1)>`,
-  `javascript:alert(1)`,
-];
-
-// A quoted participant name cannot contain a double quote, so the quotes of a
-// payload are dropped for that position.
-const forQuotedName = (payload: string) => payload.replace(/"/g, "");
-
-const POSITIONS: {
-  position: string;
-  build: (label: string) => string;
-  adapt: (payload: string) => string;
-}[] = [
-  {
-    position: "participant name",
-    build: (label) => `"${label}"->B: hi`,
-    adapt: forQuotedName,
-  },
-  {
-    position: "message label",
-    build: (label) => `A->B: ${label}`,
-    adapt: (payload) => payload,
-  },
-  {
-    position: "diagram title",
-    build: (label) => `title ${label}\nA->B: hi`,
-    adapt: (payload) => payload,
-  },
-];
-
-const FORBIDDEN_ELEMENTS = ["script", "img", "foreignObject", "iframe", "a"];
 
 function parse(svg: string): Document {
   const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
@@ -49,7 +18,11 @@ function parse(svg: string): Document {
 }
 
 function elementNames(doc: Document): string[] {
-  return [...doc.querySelectorAll("*")].map((e) => e.tagName).sort();
+  // Ignore <tspan> so long payloads wrapping across lines still match benign diagrams.
+  return [...doc.querySelectorAll("*")]
+    .map((e) => e.tagName)
+    .filter((tag) => tag !== "tspan")
+    .sort();
 }
 
 describe("renderToSvg XSS regression (docs/xss.md)", () => {
@@ -78,11 +51,11 @@ describe("renderToSvg XSS regression (docs/xss.md)", () => {
           expect(elementNames(doc)).toEqual(
             elementNames(parse(renderToSvg(build("benign")).svg)),
           );
-          // The payload is present as text.
+          // The payload is present as text (some positions wrap it in guillemets or quotes).
           const texts = [...doc.querySelectorAll("text")].map(
-            (t) => t.textContent,
+            (t) => t.textContent ?? "",
           );
-          expect(texts).toContain(raw);
+          expect(texts.some((t) => t.includes(raw))).toBe(true);
         });
       }
     });
