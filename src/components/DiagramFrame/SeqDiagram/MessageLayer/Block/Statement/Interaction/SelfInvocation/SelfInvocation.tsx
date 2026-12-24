@@ -1,13 +1,13 @@
-import {
-  enableMessageReorderAtom,
-  onMessageClickAtom,
-  selectedMessageAtom,
-} from "@/store/Store";
-import { useCan, useCanReorderMessage } from "@/store/interaction/useCan";
-import { useAtomValue, useSetAtom } from "jotai";
-import { CSSProperties, useMemo, useRef } from "react";
+import { Fragment, type CSSProperties } from "react";
+import type { MessageEdit } from "@/utils/messageEdit";
+import { useMessageSelection } from "../../Message/useMessageSelection";
 import { Numbering } from "../../../../Numbering";
 import { MessageLabel } from "../../../../MessageLabel";
+import { SELF_CALL_LINE_HEIGHT } from "@/positioning/Constants";
+import {
+  selfCallLabelWidth,
+  type WrappedSelfCall,
+} from "@/positioning/wrapSelfCallLabel";
 import { ArrowHead } from "../../Message/ArrowHead";
 import { MessageReorderHandle } from "../../Message/MessageReorderHandle";
 import {
@@ -17,57 +17,42 @@ import {
 
 export const SelfInvocation = (props: {
   context?: any;
+  edit: MessageEdit;
+  signature?: string;
+  /** The label's lines, when the layout wraps it (Coordinates). */
+  wrapped?: WrappedSelfCall;
   number?: string;
   textStyle?: CSSProperties;
   classNames?: any;
   type: "sync" | "async";
 }) => {
   // `content()` only exists on async message contexts, and `Assignment()` /
-  // `messageBody()` only exist on sync ones (src/parser/ir/contract.ts §6:
-  // "method presence is a type discriminator") — every context accessor
+  // `messageBody()` only exist on sync ones. Every context accessor
   // below must stay behind the matching branch.
   const isAsync = props.type === "async";
-  const messageRef = useRef(null);
-  const onMessageClick = useAtomValue(onMessageClickAtom);
-  const selectedMessage = useAtomValue(selectedMessageAtom);
-  const setSelectedMessage = useSetAtom(selectedMessageAtom);
-  const messageReorderEnabled = useAtomValue(enableMessageReorderAtom);
-  const canSelect = useCan("select");
-
-  const content = isAsync ? props.context?.content() : undefined;
   const assignee = isAsync ? "" : props.context?.Assignment()?.getText() || "";
 
-  const labelPosition: [number, number] = useMemo(() => {
-    if (isAsync) {
-      if (!content) return [-1, -1];
-      return [content.start.start, content.stop.stop];
-    }
-    const func = props.context?.messageBody().func();
-    if (!func) return [-1, -1];
-    return [func.start.start, func.stop.stop];
-  }, [props.context, isAsync, content]);
-
-  const isSelected =
-    selectedMessage !== null &&
-    selectedMessage.start === labelPosition[0] &&
-    selectedMessage.end === labelPosition[1];
-  const canReorder = useCanReorderMessage(isSelected);
-  const reorderEnabled = messageReorderEnabled && canReorder;
-
-  const onClick = () => {
-    // ADR 0002: selection is the `select` capability (off in Static).
-    if (!canSelect) return;
-    setSelectedMessage(
-      labelPosition[0] !== -1
-        ? { start: labelPosition[0], end: labelPosition[1], token: Date.now() }
-        : null,
-    );
-    onMessageClick(props.context, messageRef.current!);
+  const { wrapped } = props;
+  // The space the lines take, which the text keeps while it is edited.
+  const space = wrapped && {
+    width:
+      selfCallLabelWidth(wrapped.signature, wrapped.assignee ?? assignee) + 12,
+    minHeight: wrapped.rows * SELF_CALL_LINE_HEIGHT,
+    // A sync label on one line is 15px tall, not 20px. This keeps the first
+    // line and the arrow where that height puts them.
+    margin: isAsync ? undefined : "-2px 0 -3px",
   };
+
+  const { ref, onClick, isSelected, reorderEnabled } = useMessageSelection(
+    props.edit,
+    true,
+    props.edit.inlineLabel[0] !== -1,
+    true,
+  );
 
   return (
     <div
-      ref={messageRef}
+      ref={ref}
       className={
         isAsync
           ? "message text-[15px] self flex items-start flex-col !border-none"
@@ -86,21 +71,28 @@ export const SelfInvocation = (props: {
         }
       >
         <Numbering number={props.number} />
-        <div className="label" style={props.textStyle}>
+        <div
+          className={wrapped ? "label wrapped-label" : "label"}
+          style={{ ...props.textStyle, ...space }}
+        >
           {!isAsync && assignee && (
             <span>
-              <span className="assignee px-1">{assignee}</span>
+              <span className="assignee px-1">
+                {(wrapped?.assignee ?? [assignee]).map((line, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <br />}
+                    {line}
+                  </Fragment>
+                ))}
+              </span>
               <span>=</span>
             </span>
           )}
           <MessageLabel
             className={props.classNames}
-            labelText={
-              isAsync
-                ? content?.getFormattedText()
-                : props.context?.SignatureText()
-            }
-            labelPosition={labelPosition}
+            labelText={props.signature!}
+            lines={wrapped?.signature}
+            labelPosition={props.edit.inlineLabel}
             normalizeText={
               isAsync ? asyncMessageNormalizer : syncMessageNormalizer
             }

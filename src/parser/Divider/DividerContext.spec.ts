@@ -1,5 +1,5 @@
 import { DividerContextFixture } from "../../parser/ContextsFixture";
-import "../../parser/Divider/DividerContext";
+import "../../parser/semantics";
 import { Fixture } from "../../../test/unit/parser/fixture/Fixture";
 
 describe("Divider", function () {

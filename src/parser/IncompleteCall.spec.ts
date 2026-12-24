@@ -4,7 +4,7 @@ import { CASES } from "../../e2e/data/compare-cases.js";
 import sequenceLexer from "../generated-parser/sequenceLexer";
 import sequenceParser from "../generated-parser/sequenceParser";
 import { parse, RootContext } from "@/parser";
-import { repairIncompleteCalls } from "./repairIncompleteCalls";
+import { repairIncompleteCalls } from "./tokenRepairs";
 import { TREE_CORPUS } from "../../test/unit/parity/tree-corpus";
 
 /** `[owner, label]` of each statement, in document order. */
@@ -257,6 +257,119 @@ describe("a trailing dot before a line that starts a new statement (#671)", () =
   });
 });
 
+describe("an emoji begun in a fragment condition", () => {
+  // `[` or `[name` with `)` right after it is an emoji still being typed.
+  // It must draw what the empty condition draws, not a spurious section
+  // fragment or a self-call (ADR 0009 width-jump gate).
+  const shape = (code: string) =>
+    // The runtime takes the rule names alone; its inferred type wants a recognizer too.
+    (
+      RootContext(code) as unknown as { toStringTree(names: string[]): string }
+    ).toStringTree(RootContext(code).parser.ruleNames);
+
+  it.each([
+    ["critical([) {\n}", "critical() {\n}"],
+    ["critical([w) {\n}", "critical() {\n}"],
+    ["if([) {\n  A.b()\n}", "if() {\n  A.b()\n}"],
+    ["loop([war) {\n  A.b()\n}", "loop() {\n  A.b()\n}"],
+  ])("%j parses like %j", (typing, plain) => {
+    expect(shape(typing)).toEqual(shape(plain));
+  });
+
+  it("reports the incomplete emoji", () => {
+    const result = parse("critical([w) {\n}");
+    expect(result.pass).toBe(false);
+    expect(result.errorDetails).toContainEqual({
+      line: 1,
+      column: 9,
+      msg: "incomplete emoji in the condition",
+    });
+  });
+
+  it.each(["critical([warning]) {\n}", "critical([warning] x) {\n}"])(
+    "keeps a complete emoji in %j",
+    (code) => {
+      expect(parse(code).pass).toBe(true);
+      expect(shape(code)).toContain("emoji");
+    },
+  );
+});
+
+describe("a dot right before a closing paren", () => {
+  // `name.` then `)` is never valid: the dot needs a method name after it.
+  // While `br.readLine()` is being typed inside a condition, the dot must not
+  // cut the condition and draw `br.` as a message to a new participant.
+  it.each([
+    ["while((line = br.)) {\n}", "while((line = br)) {\n}"],
+    ["if(a.) {\n}", "if(a) {\n}"],
+    [
+      "A.m() {\n  while((line = br.)) {\n  }\n}",
+      "A.m() {\n  while((line = br)) {\n  }\n}",
+    ],
+    ["A.b(x.)", "A.b(x)"],
+  ])("%j draws what %j draws", (typing, plain) => {
+    expect(statements(typing)).toEqual(statements(plain));
+    expect(RootContext(typing).block().stat()).toHaveLength(
+      RootContext(plain).block().stat().length,
+    );
+  });
+
+  it("reports the dot", () => {
+    const result = parse("if(a.) {\n}");
+    expect(result.pass).toBe(false);
+    expect(result.errorDetails).toContainEqual({
+      line: 1,
+      column: 4,
+      msg: "extraneous '.' before ')'",
+    });
+  });
+
+  it("keeps a call that follows the dot", () => {
+    expect(statements("while(br.readLine()) {\n}")).toEqual(
+      statements("while(br.readLine()) {\n}"),
+    );
+    expect(parse("A.b(x.y())").pass).toBe(true);
+  });
+});
+
+describe("an emoji typed after the target dot, before the method name", () => {
+  // `methodName` is `emoji? name`: an emoji with no name after it is never
+  // valid. While it is being typed it must draw what `A.` draws, not a second
+  // statement from an `[` participant (ADR 0009 width-jump gate).
+  it.each([
+    ["A.[", "A."],
+    ["A.[lo", "A."],
+    ["A.[lock", "A."],
+    ["A.[lock]", "A."],
+    ["A->B.[", "A->B."],
+    ["A->B.[lock]", "A->B."],
+    ["[rocket]A.[", "[rocket]A."],
+    ["A.[lo\nB.c()", "A.\nB.c()"],
+    ["A.b().[lo", "A.b()."],
+  ])("%j draws what %j draws", (typing, plain) => {
+    expect(statements(typing)).toEqual(statements(plain));
+  });
+
+  it("reports the incomplete emoji", () => {
+    const result = parse("A.[lo");
+    expect(result.pass).toBe(false);
+    expect(result.errorDetails).toContainEqual({
+      line: 1,
+      column: 2,
+      msg: "incomplete emoji: the method name is missing",
+    });
+  });
+
+  it.each(["A.[lock]v()", "A->B.[lock]v()", "A.[lock]v() {\n  B.c()\n}"])(
+    "keeps the emoji of a method name in %j",
+    (code) => {
+      const stat = RootContext(code).block().stat()[0];
+      expect(stat.getText()).toContain("[lock]v");
+      expect(RootContext(code).block().stat()).toHaveLength(1);
+    },
+  );
+});
+
 describe("valid multi-line DSL is unchanged (#671)", () => {
   it.each([
     // Multi-line argument lists.
@@ -322,10 +435,14 @@ describe("valid multi-line DSL is unchanged (#671)", () => {
       const plain = createPlainParser(code);
       plain.prog();
       if (plain._syntaxErrors > 0) return false;
-      return repairIncompleteCalls(createPlainParser(code).getTokenStream()).length > 0;
+      return (
+        repairIncompleteCalls(createPlainParser(code).getTokenStream()).length >
+        0
+      );
     });
     expect(repaired.map(([id]) => id)).toEqual([]);
-  });
+    // Parses the whole corpus twice; 7.7-9.0 s on the update-snapshots runner.
+  }, 30_000);
 });
 
 function createPlainParser(code: string): any {

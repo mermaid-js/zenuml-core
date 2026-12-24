@@ -1,7 +1,6 @@
 import { Fixture } from "../../test/unit/parser/fixture/Fixture";
 import { expect } from "vitest";
 import sequenceParser from "@/generated-parser/sequenceParser";
-import antlr4 from "antlr4";
 
 describe("Ancestor", () => {
   // preparation
@@ -15,7 +14,7 @@ describe("Ancestor", () => {
   });
 
   it("should return the ancestor path", () => {
-    function predict(ctx: antlr4.ParserRuleContext) {
+    function predict(ctx: unknown) {
       return ctx instanceof sequenceParser.MessageContext;
     }
 

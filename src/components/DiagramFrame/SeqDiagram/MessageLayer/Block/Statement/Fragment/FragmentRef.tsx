@@ -1,10 +1,12 @@
 import CommentClass from "@/components/Comment/Comment";
 import { useFragmentData } from "./useFragmentData";
+import Icon from "@/components/Icon/Icons";
+import { FragmentTab } from "./FragmentTab";
 import { FragmentNumbering } from "./FragmentNumbering";
 import { Comment } from "../Comment/Comment";
 import { MessageLabel } from "../../../MessageLabel";
 import { syncMessageNormalizer } from "@/utils/messageNormalizers";
-import { labelRangeOfRef } from "@/parser/RefContext";
+import { labelRangeOfRef } from "@/parser/semantics";
 import "./Fragment.css";
 
 export const FragmentRef = (props: {
@@ -43,23 +45,17 @@ export const FragmentRef = (props: {
               commentObj={props.commentObj}
             />
           )}
-          <div className="text-skin-fragment relative min-w-9 w-max h-8 -top-[1px] -left-[1px]">
-            {/* The fill below is as tall as this box (its top margin collapses),
-                so the border box reaches 1px lower to show its bottom edge. */}
-            <div className="polygon-border absolute inset-0 -bottom-px"></div>
-            {/* The ref box has no header band: its label sits on the frame. */}
-            <div className="polygon-content bg-skin-frame text-skin-fragment relative m-px flex items-center justify-center">
-              <span
-                className={`flex items-center justify-center gap-0.5 whitespace-nowrap px-1 h-8 font-normal ${props.commentObj?.messageClassNames || ""}`}
-                style={props.commentObj?.messageStyle}
-              >
-                <FragmentNumbering number={props.number} onFrame />
-                <span className="fragment-type -translate-y-[1.5px] [font-variant-caps:all-small-caps]">
-                  Ref
-                </span>
-              </span>
-            </div>
-          </div>
+          <FragmentTab
+            label="Ref"
+            leading={
+              <>
+                <FragmentNumbering number={props.number} />
+                <Icon name="ref-fragment" />
+              </>
+            }
+            className={props.commentObj?.messageClassNames?.join(" ")}
+            style={props.commentObj?.messageStyle}
+          />
         </div>
         <MessageLabel
           className="text-skin-title mt-3 mb-2"

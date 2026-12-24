@@ -22,13 +22,15 @@ test.describe("Message Wrap Panel", () => {
     await expect(wrapButton).toBeVisible();
     await wrapButton.click();
 
-    const condition = page.locator(".fragment-alt .condition").first();
+    const condition = page.locator("div.fragment-alt .condition").first();
     await expect(condition).toHaveAttribute("contenteditable", "true");
     await expect(page.getByTestId("message-wrap-menu")).toHaveCount(0);
     await page.keyboard.type("approved");
     await page.keyboard.press("Enter");
 
-    await expect(page.locator(".fragment-alt")).toBeVisible({ timeout: 10000 });
+    await expect(page.locator("div.fragment-alt")).toBeVisible({
+      timeout: 10000,
+    });
     await expect
       .poll(() =>
         page.evaluate(() => (window as any).__lastContentChange ?? null),
@@ -56,12 +58,12 @@ test.describe("Message Wrap Panel", () => {
     await expect(wrapButton).toBeVisible();
     await wrapButton.click();
 
-    const condition = page.locator(".fragment-loop .condition").first();
+    const condition = page.locator("div.fragment-loop .condition").first();
     await expect(condition).toHaveAttribute("contenteditable", "true");
     await page.keyboard.type("hasMore");
     await page.keyboard.press("Enter");
 
-    await expect(page.locator(".fragment-loop")).toBeVisible({
+    await expect(page.locator("div.fragment-loop")).toBeVisible({
       timeout: 10000,
     });
     await expect
@@ -124,12 +126,14 @@ test.describe("Message Wrap Panel", () => {
     await expect(wrapButton).toBeVisible();
     await wrapButton.click();
 
-    const condition = page.locator(".fragment-par .condition").first();
+    const condition = page.locator("div.fragment-par .condition").first();
     await expect(condition).toHaveAttribute("contenteditable", "true");
     await page.keyboard.type("parallel");
     await page.keyboard.press("Enter");
 
-    await expect(page.locator(".fragment-par")).toBeVisible({ timeout: 10000 });
+    await expect(page.locator("div.fragment-par")).toBeVisible({
+      timeout: 10000,
+    });
     await expect
       .poll(() =>
         page.evaluate(() => (window as any).__lastContentChange ?? null),

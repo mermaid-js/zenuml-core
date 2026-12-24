@@ -1,0 +1,149 @@
+{
+  "participant/select A": [],
+  "participant/empty none colour": [],
+  "participant/empty none icon": [],
+  "participant/set Blue": [
+    "A #93c5fd\nC\nA->C: Ping"
+  ],
+  "participant/set Database": [
+    "A #93c5fd\nC\nA->C: Ping",
+    "@Database A #93c5fd\nC\nA->C: Ping"
+  ],
+  "participant/display name UTF-8": [
+    "A #93c5fd\nC\nA->C: Ping",
+    "@Database A #93c5fd\nC\nA->C: Ping",
+    "@Database A as \"支付 Gateway\" #93c5fd\nC\nA->C: Ping"
+  ],
+  "participant/rename": [
+    "A #93c5fd\nC\nA->C: Ping",
+    "@Database A #93c5fd\nC\nA->C: Ping",
+    "@Database A as \"支付 Gateway\" #93c5fd\nC\nA->C: Ping",
+    "@Database Billing as \"支付 Gateway\" #93c5fd\nC\nBilling->C: Ping"
+  ],
+  "participant/clear icon": [
+    "A #93c5fd\nC\nA->C: Ping",
+    "@Database A #93c5fd\nC\nA->C: Ping",
+    "@Database A as \"支付 Gateway\" #93c5fd\nC\nA->C: Ping",
+    "@Database Billing as \"支付 Gateway\" #93c5fd\nC\nBilling->C: Ping",
+    "Billing as \"支付 Gateway\" #93c5fd\nC\nBilling->C: Ping"
+  ],
+  "participant/clear colour": [
+    "A #93c5fd\nC\nA->C: Ping",
+    "@Database A #93c5fd\nC\nA->C: Ping",
+    "@Database A as \"支付 Gateway\" #93c5fd\nC\nA->C: Ping",
+    "@Database Billing as \"支付 Gateway\" #93c5fd\nC\nBilling->C: Ping",
+    "Billing as \"支付 Gateway\" #93c5fd\nC\nBilling->C: Ping",
+    "Billing as \"支付 Gateway\"\nC\nBilling->C: Ping"
+  ],
+  "labels/sync Enter": [
+    "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you"
+  ],
+  "labels/self Enter": [
+    "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you"
+  ],
+  "labels/async blur UTF-8": [
+    "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you"
+  ],
+  "labels/creation Enter": [
+    "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you"
+  ],
+  "labels/return Enter": [
+    "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: \"response ok\"\nC->D: Good to see you"
+  ],
+  "labels/Escape": [
+    "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: \"response ok\"\nC->D: Good to see you"
+  ],
+  "labels/empty no-op": [
+    "title Editable label\nA.\"renamed()\"{\n  SelfMessage\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: Hello Bob\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: Response payload\nC->D: Good to see you",
+    "title Editable label\nA.\"renamed()\"{\n  \"SelfMessage n\"\n  new B(create1)\n  return x;\n}\nC->D: Hello Alice\nD->C: 你好 Bob 🚀\nD-->C: \"response ok\"\nC->D: Good to see you"
+  ],
+  "text/title Enter UTF-8": [
+    "title Plan 计划 🚀\nA\nB\nif(ready) {\n  A->B: alpha\n  A->B: beta\n}"
+  ],
+  "text/condition Enter": [
+    "title Plan 计划 🚀\nA\nB\nif(ready) {\n  A->B: alpha\n  A->B: beta\n}",
+    "title Plan 计划 🚀\nA\nB\nif(\"is ready\") {\n  A->B: alpha\n  A->B: beta\n}"
+  ],
+  "text/condition blur": [
+    "title Plan 计划 🚀\nA\nB\nif(ready) {\n  A->B: alpha\n  A->B: beta\n}",
+    "title Plan 计划 🚀\nA\nB\nif(\"is ready\") {\n  A->B: alpha\n  A->B: beta\n}",
+    "title Plan 计划 🚀\nA\nB\nif(ok) {\n  A->B: alpha\n  A->B: beta\n}"
+  ],
+  "text/participant Enter": [
+    "title Plan 计划 🚀\nA\nB\nif(ready) {\n  A->B: alpha\n  A->B: beta\n}",
+    "title Plan 计划 🚀\nA\nB\nif(\"is ready\") {\n  A->B: alpha\n  A->B: beta\n}",
+    "title Plan 计划 🚀\nA\nB\nif(ok) {\n  A->B: alpha\n  A->B: beta\n}",
+    "title Plan 计划 🚀\n\"Alpha Ω\"\nB\nif(ok) {\n  \"Alpha Ω\"->B: alpha\n  \"Alpha Ω\"->B: beta\n}"
+  ],
+  "text/participant Escape": [
+    "title Plan 计划 🚀\nA\nB\nif(ready) {\n  A->B: alpha\n  A->B: beta\n}",
+    "title Plan 计划 🚀\nA\nB\nif(\"is ready\") {\n  A->B: alpha\n  A->B: beta\n}",
+    "title Plan 计划 🚀\nA\nB\nif(ok) {\n  A->B: alpha\n  A->B: beta\n}",
+    "title Plan 计划 🚀\n\"Alpha Ω\"\nB\nif(ok) {\n  \"Alpha Ω\"->B: alpha\n  \"Alpha Ω\"->B: beta\n}"
+  ],
+  "title/add title": [
+    "title New title\nA->C: Ping"
+  ],
+  "insert participant/between": [
+    "A\nB\nC\nA->C: Ping"
+  ],
+  "insert participant/prepend": [
+    "A\nB\nC\nA->C: Ping",
+    "D\nA\nB\nC\nA->C: Ping"
+  ],
+  "insert participant/append": [
+    "A\nB\nC\nA->C: Ping",
+    "D\nA\nB\nC\nA->C: Ping",
+    "D\nA\nB\nC\nE\nA->C: Ping"
+  ],
+  "create message/gap 0 A to C": [
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello()"
+  ],
+  "create message/occurrence B to C": [
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello()",
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello() {\n  B->C.newMessage()\n}"
+  ],
+  "create message/end gap C to A": [
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello()",
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello() {\n  B->C.newMessage()\n}",
+    "A\nB\nC\nA->C.newMessage()\nA->B.hello() {\n  B->C.newMessage()\n}\nC->A.newMessage()"
+  ],
+  "empty/prompt": [
+    "A"
+  ],
+  "reorder/within a fragment": [
+    "A->B: first\nif(ok) {\n  A->C: third\n  A->B: second\n}\nA->C: last"
+  ],
+  "reorder/out of a fragment": [
+    "A->B: first\nif(ok) {\n  A->C: third\n  A->B: second\n}\nA->C: last",
+    "A->B: first\nif(ok) {\n  A->C: third\n}\nA->C: last\nA->B: second\n"
+  ],
+  "reorder/into a fragment": [
+    "A->B: first\nif(ok) {\n  A->C: third\n  A->B: second\n}\nA->C: last",
+    "A->B: first\nif(ok) {\n  A->C: third\n}\nA->C: last\nA->B: second\n",
+    "if(ok) {\n  A->C: third\n  A->B: first\n}\nA->C: last\nA->B: second\n"
+  ],
+  "reorder/divider from the gap menu": [
+    "A->B: first\nif(ok) {\n  A->C: third\n  A->B: second\n}\nA->C: last",
+    "A->B: first\nif(ok) {\n  A->C: third\n}\nA->C: last\nA->B: second\n",
+    "if(ok) {\n  A->C: third\n  A->B: first\n}\nA->C: last\nA->B: second\n",
+    "if(ok) {\n  A->C: third\n  A->B: first\n}\n==Divider==\nA->C: last\nA->B: second\n"
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  "Alice\nBob\nAlice->Bob: hello",
+  "@Actor Admin\nAdmin->DB: query",
+  "<<legacy system>> Admin\nAdmin->DB: query",
+  "Alice\nAlice\nAlice->Bob: hello",
+  "Q.x()\nP.a()\n/\nP.c()\nR.d()",
+  "Q.x()\nP.a()\nelse\nP.c()\nR.d()",
+  "title Hello\r\nA->B: hello\r\n",
+  "A\nB\nA.run() {\n  x = B.find() {\n    return 1",
+  "日本語\n東京\n日本語->東京: 👋",
+  "B()\nA->B.hello()\nA->B: ok",
+  "A\nB\nif(ok) { x = B.query() {} } else if(",
+  "\n"
+]

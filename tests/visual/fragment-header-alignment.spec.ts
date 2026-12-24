@@ -11,6 +11,7 @@ import { TEST_CASES } from "../test-cases";
  * its line box, because small caps only fill the lower part of the line.
  */
 
+const CODE = `${TEST_CASES["fragment"]}\nref(Shared flow)`;
 const DPRS = [1, 2];
 const HEADER_INNER_HEIGHT = 24; // 25px band minus the 1px bottom border
 
@@ -30,7 +31,7 @@ function inkCenter(
   const x1 = Math.ceil((part.x + part.width + pad) * dpr);
   const y0 = Math.round(header.y * dpr);
   const y1 = Math.round((header.y + HEADER_INNER_HEIGHT) * dpr);
-  // Background = the most common colour of the header band.
+  // Background = the most common colour of the tab.
   const histogram = new Map<number, number>();
   for (let y = y0; y < y1; y++) {
     for (
@@ -87,7 +88,7 @@ async function assertHeadersAligned(
   dpr: number,
   headers: Header[],
 ) {
-  expect(headers.length).toBeGreaterThan(0);
+  expect(headers.map(({ label }) => label)).toContain("Ref");
   const png = PNG.sync.read(await page.screenshot({ fullPage: true }));
   const centre = HEADER_INNER_HEIGHT / 2;
   for (const header of headers) {
@@ -118,7 +119,9 @@ test.describe("fragment header alignment", () => {
         deviceScaleFactor: dpr,
       });
       try {
-        await page.goto("/e2e/fixtures/fixture.html?case=fragment");
+        await page.goto(
+          `/e2e/fixtures/creation.html?dsl=${encodeURIComponent(CODE)}`,
+        );
         await expect(
           page.locator(".sequence-diagram .participant").first(),
         ).toBeVisible();
@@ -129,33 +132,31 @@ test.describe("fragment header alignment", () => {
             const b = el.getBoundingClientRect();
             return { x: b.x, y: b.y, width: b.width, height: b.height };
           };
-          return [...document.querySelectorAll(".fragment > .header")].map(
-            (header) => {
-              const title = header.querySelector(
-                ".collapsible-header > label",
-              )!;
-              const parts = [
-                {
-                  name: "number",
-                  box: rect(header.querySelector(".fragment-number")),
-                },
-                {
-                  name: "icon",
-                  box: rect(
-                    header.querySelector(
-                      ".name > label > span:not(.fragment-number) > svg",
-                    ),
+          return [
+            ...document.querySelectorAll(".fragment > .header .frame-tab"),
+          ].map((header) => {
+            const title = header.querySelector(".name > label")!;
+            const parts = [
+              {
+                name: "number",
+                box: rect(header.querySelector(".fragment-number")),
+              },
+              {
+                name: "icon",
+                box: rect(
+                  header.querySelector(
+                    ".name > span:not(.fragment-number) > svg",
                   ),
-                },
-                { name: "title", box: rect(title) },
-              ].filter((p) => p.box) as Part[];
-              return {
-                label: title.textContent ?? "",
-                box: rect(header)!,
-                parts,
-              };
-            },
-          );
+                ),
+              },
+              { name: "title", box: rect(title) },
+            ].filter((p) => p.box) as Part[];
+            return {
+              label: title.textContent ?? "",
+              box: rect(header)!,
+              parts,
+            };
+          });
         });
         await assertHeadersAligned(page, dpr, headers);
       } finally {
@@ -172,10 +173,7 @@ test.describe("fragment header alignment", () => {
       });
       try {
         await page.goto("/e2e/fixtures/svg-test.html");
-        await page.evaluate(
-          (c) => (window as any).__renderSvg(c),
-          TEST_CASES["fragment"],
-        );
+        await page.evaluate((c) => (window as any).__renderSvg(c), CODE);
         await expect(page.locator("#svg-output > svg")).toBeVisible();
         const headers = await page.evaluate(() => {
           const rect = (el: Element | null | undefined) => {
@@ -183,7 +181,7 @@ test.describe("fragment header alignment", () => {
             const b = el.getBoundingClientRect();
             return { x: b.x, y: b.y, width: b.width, height: b.height };
           };
-          return [...document.querySelectorAll("rect.fragment-header")].map(
+          return [...document.querySelectorAll(".fragment-header")].map(
             (header) => {
               const parts: Part[] = [];
               let label = "";

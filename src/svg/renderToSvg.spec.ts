@@ -11,6 +11,12 @@ describe("renderToSvg", () => {
       expect(result.svg).toContain(`class="guard-keyword">${keyword}</text>`);
     },
   );
+  it("does not draw a comment written above a divider", () => {
+    // The HTML view does not show it, and drawing it would overlap the divider.
+    const { svg, geometry } = renderToSvg("A\n// c\n== div ==");
+    expect(geometry?.comments).toEqual([]);
+    expect(svg).not.toContain('class="comment-text"');
+  });
   it("renders if, else-if and else guard keywords without bracket decorations", () => {
     const { svg } = renderToSvg(
       "if(approved) {\n A->B:first\n} else if(retry) {\n A->B:second\n} else {\n B->A:third\n}",
@@ -77,6 +83,16 @@ describe("renderToSvg", () => {
     expect(result.svg).toContain("<svg");
   });
 
+  it("draws an empty diagram as the HTML view's 22px frame without a starter", () => {
+    // The HTML view lays out no participant for an empty diagram, so its frame
+    // is only the 1px borders and 10px paddings (22 x 131 in Chromium).
+    const result = renderToSvg("");
+    expect(result.width).toBe(22);
+    expect(result.height).toBe(131);
+    expect(result.geometry?.participants).toEqual([]);
+    expect(result.geometry?.lifelines).toEqual([]);
+  });
+
   it("renders participants for a simple message", () => {
     const result = renderToSvg("A -> B: hello");
     expect(result.svg).toContain('data-participant="A"');
@@ -102,6 +118,22 @@ describe("renderToSvg", () => {
     const result = renderToSvg("title My Diagram\nA -> B: hello");
     expect(result.svg).toContain("My Diagram");
     expect(result.svg).toContain("frame-title");
+    expect(result.svg).toContain('class="frame-header-bg" d="M');
+    expect(result.svg).toContain('class="frame-header-line" d="M');
+  });
+
+  it("leaves the title tab out when no title is given", () => {
+    const { innerSvg } = renderToSvg("A -> B: hello");
+    expect(innerSvg).not.toContain('class="frame-header-bg"');
+    expect(innerSvg).not.toContain('class="frame-header-line"');
+  });
+
+  it("widens the outer frame to fit a long title tab", () => {
+    const code = "A -> A: hi";
+    const title = "Long checkout title ".repeat(20);
+    expect(renderToSvg(`title ${title}\n${code}`).width).toBeGreaterThan(
+      renderToSvg(code).width,
+    );
   });
 
   it("renders valid SVG with viewBox", () => {
@@ -686,5 +718,176 @@ A->A:m
       /class="participant-icon" transform="translate\([^)]+\) scale/g,
     );
     expect(iconTransforms?.length).toBe(2);
+  });
+});
+
+describe("assignment labels", () => {
+  const parse = (svg: string) => {
+    const container = document.createElement("div");
+    container.innerHTML = svg.replace(/<defs>[\s\S]*?<\/defs>/, "");
+    return container;
+  };
+
+  it("writes a self-call's assignment before its signature", () => {
+    // HTML: <span class="assignee px-1">ret0</span><span>=</span> inner
+    const svg = renderToSvg("A B C\nA->B.method() {\n  ret0 = B.inner\n}").svg;
+    const label = parse(svg).querySelector(".self-call .message-label")!;
+    expect(label.textContent).toBe("ret0=inner");
+    expect(label.querySelector(".message-assignee")?.textContent).toBe("ret0");
+    expect(label.querySelector(".message-signature")?.textContent).toBe(
+      "inner",
+    );
+  });
+
+  it("writes a typed assignment's return as assignee : type", () => {
+    const svg = renderToSvg("A B\nA->B.m() {\n Result ret = A.n()\n}").svg;
+    const labels = [...parse(svg).querySelectorAll(".return-label")].map(
+      (label) => label.textContent,
+    );
+    expect(labels).toContain("ret:Result");
+  });
+});
+
+// The HTML view applies a comment's Tailwind classes to the message label
+// and the comment; the style panel's "bold" writes `// [font-bold]`.
+describe("Tailwind font weights in comment styles", () => {
+  const labelStyle = (svg: string) =>
+    svg.match(/class="message-label" style="([^"]*)"/)?.[1] ?? "";
+
+  it("draws a message bold for [font-bold]", () => {
+    const { svg } = renderToSvg("// [font-bold]\nA->B: hi");
+    expect(labelStyle(svg)).toContain("font-weight: 700");
+  });
+
+  it("keeps the other styles next to the class", () => {
+    const { svg } = renderToSvg("// [font-bold, italic]\nA->B: hi");
+    expect(labelStyle(svg)).toContain("font-weight: 700");
+    expect(labelStyle(svg)).toContain("font-style: italic");
+  });
+
+  it("lets a plain style word win over the class, as inline CSS does", () => {
+    const { svg } = renderToSvg("// [font-bold, lighter]\nA->B: hi");
+    expect(labelStyle(svg)).toContain("font-weight: lighter");
+  });
+
+  it("draws the comment text with the class too", () => {
+    const { svg } = renderToSvg("// [font-semibold] note\nA->B: hi");
+    expect(svg).toMatch(
+      /class="comment-text[^"]*"[^>]*style="[^"]*font-weight: 600/,
+    );
+  });
+
+  it("ignores classes it cannot draw", () => {
+    const { svg } = renderToSvg("// [text-lg]\nA->B: hi");
+    expect(labelStyle(svg)).toBe("");
+  });
+});
+
+describe("separable frame background (view option)", () => {
+  it("draws the frame background as its own rect under a border ring", () => {
+    const plain = renderToSvg("A->B: hi").svg;
+    const { svg, width, height } = renderToSvg("A->B: hi", {
+      separableFrameBackground: true,
+    });
+    // Native output keeps its two nested rects.
+    expect(plain).toContain('class="frame-border-inner"');
+    expect(plain).not.toContain("frame-background");
+    const background = svg.match(/<rect class="frame-background"[^>]*>/)?.[0];
+    expect(background).toContain(`width="${width - 2}"`);
+    expect(background).toContain(`height="${height - 2}"`);
+    const ring = svg.match(/<path class="frame-border-outer"[^>]*>/)?.[0];
+    expect(ring).toContain('fill-rule="evenodd"');
+    expect(svg).not.toContain('class="frame-border-inner"');
+    // The background sits under the ring, the ring under the content.
+    expect(svg.indexOf("frame-background")).toBeLessThan(
+      svg.indexOf('class="frame-border-outer"'),
+    );
+    expect(svg).toMatch(/\.frame-background \{ fill: [^;]+; \}/);
+  });
+});
+
+describe("omitEmptyTitleBand", () => {
+  const translate = (svg: string) =>
+    svg.match(/<g transform="translate\(([^,]+), ([^)]+)\)">/)!.slice(1);
+
+  it("keeps a titled diagram byte for byte", () => {
+    const code = "title Orders\nA->B: hi";
+    expect(renderToSvg(code, { omitEmptyTitleBand: true }).svg).toBe(
+      renderToSvg(code).svg,
+    );
+  });
+
+  it("draws no title band when the diagram has no title", () => {
+    const plain = renderToSvg("A->B: hi");
+    const bare = renderToSvg("A->B: hi", { omitEmptyTitleBand: true });
+    expect(plain.svg).not.toContain('class="frame-header-line"');
+    expect(bare.svg).not.toContain('class="frame-header-line"');
+    expect(bare.svg).not.toContain('class="frame-title"');
+    expect(bare.width).toBe(plain.width);
+    expect(bare.height).toBe(plain.height - 33);
+    expect(bare.viewBox).toBe(`0 0 ${bare.width} ${bare.height}`);
+    // Content starts right under the frame's top border.
+    expect(translate(bare.svg)).toEqual([translate(plain.svg)[0], "1"]);
+  });
+
+  it("works with the separable frame background", () => {
+    const { svg, height } = renderToSvg("A->B: hi", {
+      omitEmptyTitleBand: true,
+      separableFrameBackground: true,
+    });
+    expect(svg).toContain(`height="${height - 2}"`);
+    expect(svg).not.toContain('class="frame-header-line"');
+  });
+
+  it("draws no footer, zoom controls or brand", () => {
+    for (const options of [{}, { omitEmptyTitleBand: true }]) {
+      const { svg } = renderToSvg("A->B: hi", options);
+      expect(svg).not.toMatch(/footer|zoom|zenuml\.com|ZenUML/i);
+    }
+  });
+});
+
+describe("Web Sequence templates (theme-ws-*)", () => {
+  const code = "A->B.m()\n==div==";
+  const rect = (svg: string, cls: string) =>
+    new RegExp(`<rect ([^>]*)class="${cls}"`).exec(svg)![1];
+
+  it("keeps a 2px border inside the participant box and the bar", () => {
+    const plain = renderToSvg(code).svg;
+    const ws = renderToSvg(code, { theme: "theme-ws-blue" }).svg;
+    // The 1px stroke is inset by 0.5, the 2px stroke by 1.
+    expect(rect(plain, "participant-box")).toContain(
+      'width="79" height="39" rx="3.5"',
+    );
+    expect(rect(ws, "participant-box")).toContain(
+      'width="78" height="38" rx="3"',
+    );
+    expect(rect(plain, "occurrence")).toContain('rx="1.5"');
+    expect(rect(ws, "occurrence")).toContain('rx="1"');
+    expect(ws).toContain("stroke-width: 2px");
+  });
+
+  it("pads Blue and Black & White divider names 2px 6px", () => {
+    const width = (svg: string) =>
+      Number(/width="([\d.]+)"/.exec(rect(svg, "divider-bg"))![1]);
+    const textY = (svg: string) =>
+      Number(
+        /<text x="[\d.]+" y="([\d.]+)"[^>]*class="divider-label"/.exec(svg)![1],
+      );
+    const plain = renderToSvg(code).svg;
+    for (const theme of ["theme-ws-blue", "theme-ws-black-white"] as const) {
+      const ws = renderToSvg(code, { theme }).svg;
+      expect(width(ws)).toBe(width(plain) - 4);
+      expect(textY(ws)).toBe(textY(plain) + 2);
+    }
+    const star = renderToSvg(code, { theme: "theme-ws-star-uml" }).svg;
+    expect(width(star)).toBe(width(plain));
+  });
+
+  it("leaves every other theme's geometry alone", () => {
+    for (const theme of ["theme-default", "theme-blue", "blue-river"] as const)
+      expect(
+        rect(renderToSvg(code, { theme }).svg, "participant-box"),
+      ).toContain('rx="3.5"');
   });
 });

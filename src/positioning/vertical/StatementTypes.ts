@@ -1,20 +1,3 @@
-/** Union of all supported statement types. */
-export type StatementKind =
-  | "loop"
-  | "alt"
-  | "par"
-  | "opt"
-  | "section"
-  | "critical"
-  | "tcf"
-  | "ref"
-  | "creation"
-  | "sync"
-  | "async"
-  | "divider"
-  | "return"
-  | "empty";
-
 /**
  * The fragment kinds the grammar models as a keyword plus one braced block.
  *

@@ -1,5 +1,5 @@
-import type { createStore } from "jotai";
-import { renderingReadyAtom } from "./Store";
+import { atom, type createStore } from "jotai";
+import { committedRenderRevisionAtom, renderingReadyAtom } from "./Store";
 
 type Store = ReturnType<typeof createStore>;
 
@@ -7,7 +7,8 @@ type Store = ReturnType<typeof createStore>;
  * Resolve once the diagram has finished mounting.
  *
  * `renderingReadyAtom` turns true when every lifeline has reported itself
- * ready, so the wait is: subscribe, kick off the render, and resolve on the
+ * ready. A caller can also require that React has committed a given revision.
+ * The wait is: subscribe, kick off the render, and resolve on the
  * first notification that finds the atom true.
  *
  * `store.sub` returns an unsubscribe function (jotai
@@ -24,19 +25,26 @@ type Store = ReturnType<typeof createStore>;
 export function waitForRenderingReady(
   store: Store,
   beginRender: () => void,
+  revision = 0,
+  needsLifelines = true,
 ): Promise<void> {
+  const ready = atom(
+    (get) =>
+      get(committedRenderRevisionAtom) >= revision &&
+      (!needsLifelines || get(renderingReadyAtom)),
+  );
   return new Promise((resolve) => {
     // Held in an object rather than a `let` the listener closes over, so the
     // unsubscribe is reachable from the listener without depending on jotai
     // never invoking it synchronously from within `sub`.
     const subscription: { off?: () => void } = {};
     const stopWhenReady = () => {
-      if (store.get(renderingReadyAtom)) {
+      if (store.get(ready)) {
         subscription.off?.();
         resolve();
       }
     };
-    subscription.off = store.sub(renderingReadyAtom, stopWhenReady);
+    subscription.off = store.sub(ready, stopWhenReady);
     beginRender();
     // A notification only arrives when the atom's value CHANGES. Rendering a
     // document with no participants leaves it true throughout (0 lifelines ===

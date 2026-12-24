@@ -25,15 +25,16 @@ export default class Anchor2 {
   edgeOffset(other: Anchor2): number {
     const isRightToLeft = other.position < this.position;
 
-    const rightEdgeOfLeftAnchor = isRightToLeft
-      ? other.rightEdgeOfRightWall()
-      : this.rightEdgeOfRightWall();
-    const leftEdgeOfRightAnchor = isRightToLeft
-      ? this.leftEdgeOfRightWall()
-      : other.leftEdgeOfRightWall();
-    const distance =
-      leftEdgeOfRightAnchor - rightEdgeOfLeftAnchor - LIFELINE_WIDTH;
-    return isRightToLeft ? distance * -1 : distance;
+    const from = this.facingEdge(!isRightToLeft);
+    const to = other.facingEdge(isRightToLeft);
+    return to - from + (isRightToLeft ? LIFELINE_WIDTH : -LIFELINE_WIDTH);
+  }
+
+  /** The painted wall on the side facing the other participant. */
+  facingEdge(facesRight: boolean): number {
+    return facesRight
+      ? this.rightEdgeOfRightWall()
+      : this.leftEdgeOfRightWall();
   }
 
   centerOfRightWall(): number {

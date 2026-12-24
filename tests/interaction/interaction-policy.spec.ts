@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { clickMessageArrow } from "./clickMessageArrow";
 
 // ADR 0002: while the participant editor is open, other diagram controls do
@@ -21,7 +22,7 @@ const setup = async (page: Page) => {
       enableMessageReorder: true,
     });
   }, CODE);
-  await expect(page.locator(".fragment-alt")).toHaveCount(1);
+  await expect(page.locator("div.fragment-alt")).toHaveCount(1);
 };
 
 const openEditor = async (page: Page, id: string) => {
@@ -36,7 +37,7 @@ test("a press on a fragment collapse button only closes the participant editor",
   page,
 }) => {
   await setup(page);
-  const alt = page.locator(".fragment-alt");
+  const alt = page.locator("div.fragment-alt");
   const header = alt.locator(":scope > .header");
   const collapse = header.locator(".collapse-button");
 
@@ -66,7 +67,7 @@ test("a press on a visible expand icon only closes the participant editor", asyn
   page,
 }) => {
   await setup(page);
-  const alt = page.locator(".fragment-alt");
+  const alt = page.locator("div.fragment-alt");
   const header = alt.locator(":scope > .header");
   await header.hover();
   await header.locator(".collapse-button").click();
@@ -128,7 +129,7 @@ test("a press on a collapse button only closes the message menu", async ({
   page,
 }) => {
   await setup(page);
-  const alt = page.locator(".fragment-alt");
+  const alt = page.locator("div.fragment-alt");
   const header = alt.locator(":scope > .header");
   const collapse = header.locator(".collapse-button");
   await header.hover();

@@ -1,11 +1,13 @@
+import "../FrameTab.css";
 import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { EditableSpan } from "@/components/common/EditableSpan";
 import { codeAtom, modeAtom, RenderMode } from "@/store/Store";
 import { useAtomValue } from "jotai";
 import { useCommitCode } from "@/store/useCommitCode";
+import { replaceDslRange } from "@/utils/dslEdits";
 import { useTextEditingGuard } from "@/components/common/EditableSpan/useTextEditingGuard";
 
-export const DiagramTitle = (props: { context: any }) => {
+export const DiagramTitle = (props: { context: any; overlay?: boolean }) => {
   const mode = useAtomValue(modeAtom);
   const code = useAtomValue(codeAtom);
   const commitCode = useCommitCode();
@@ -30,8 +32,8 @@ export const DiagramTitle = (props: { context: any }) => {
       // The `title` rule spans `TITLE TITLE_CONTENT? TITLE_END?`, so its stop
       // token may be the line break. Replace only the content token so the
       // newline after the title survives the edit. TITLE_CONTENT also carries
-      // the whitespace around the text: keep the separator after `title`,
-      // drop any trailing spaces.
+      // the whitespace around the text, which is not part of the title: keep
+      // the separator after `title` and any trailing spaces.
       const contentToken = props.context.TITLE_CONTENT()?.symbol;
       const titleEnd = props.context.TITLE().symbol.stop + 1;
       const tokenText: string = contentToken?.text ?? "";
@@ -39,10 +41,16 @@ export const DiagramTitle = (props: { context: any }) => {
       const contentStart = contentToken
         ? contentToken.start + leading
         : titleEnd;
-      const contentEnd = contentToken ? contentToken.stop + 1 : titleEnd;
+      const contentEnd = contentToken
+        ? contentToken.start + tokenText.trimEnd().length
+        : titleEnd;
       const replacement = (leading > 0 ? "" : " ") + trimmed;
-      const newCode =
-        code.slice(0, contentStart) + replacement + code.slice(contentEnd);
+      const newCode = replaceDslRange(
+        code,
+        contentStart,
+        contentEnd,
+        replacement,
+      );
       commitCode(newCode, { action: "title_edited", label: "changed" });
     } else {
       const newCode = `title ${trimmed}\n${code}`;
@@ -52,7 +60,7 @@ export const DiagramTitle = (props: { context: any }) => {
 
   return (
     <div
-      className={`title text-skin-title text-sm font-normal${!hasTitle && isEditable ? " group min-w-[8rem]" : ""}`}
+      className={`title text-skin-title text-sm font-normal${props.overlay ? "" : " flex items-center pb-px pl-1"}${hasTitle ? (props.overlay ? "" : " frame-tab") : isEditable ? " group min-w-[8rem]" : ""}`}
     >
       {isEditable ? (
         <EditableSpan

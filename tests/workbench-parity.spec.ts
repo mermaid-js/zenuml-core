@@ -42,6 +42,7 @@ for (const [name, code] of Object.entries(cases)) {
     );
 
     const frame = page.locator(".frame");
+    await page.getByRole("button", { name: "More tools" }).click();
     const insertMessage = page.getByRole("switch", { name: "Insert message" });
     const insertDivider = page.getByRole("switch", { name: "Insert divider" });
     await expect(insertMessage).toHaveAttribute("aria-checked", "true");
@@ -114,7 +115,9 @@ for (const [name, code] of Object.entries(cases)) {
         fragmentHeaders: [...document.querySelectorAll(".frame .fragment")].map(
           (element) => ({
             radius: parseFloat(getComputedStyle(element).borderTopLeftRadius),
-            label: box(element.querySelector(".collapsible-header > label")!),
+            label: box(
+              element.querySelector(".collapsible-header .name > label")!,
+            ),
             icon: box(element.querySelector(".header svg path")!),
             badge: box(element.querySelector(".fragment-number")!),
             badgeColor: getComputedStyle(
@@ -168,11 +171,9 @@ for (const [name, code] of Object.entries(cases)) {
             document.querySelectorAll("#svg-container .fragment-label")[index],
           ),
           icon: box(
-            document
-              .querySelectorAll("#svg-container .fragment-header")
-              [
-                index
-              ].nextElementSibling!.nextElementSibling!.nextElementSibling!.querySelector("path")!,
+            document.querySelectorAll("#svg-container .fragment-icon > path")[
+              index
+            ],
           ),
           badge: box(
             document.querySelectorAll("#svg-container .fragment-number-bg")[

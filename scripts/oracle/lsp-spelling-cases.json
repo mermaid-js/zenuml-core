@@ -1,0 +1,2888 @@
+[
+  {
+    "id": "emoji-264",
+    "group": "emoji",
+    "source": "return [x] y->A: x",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "y",
+          "x",
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "y",
+          "x",
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-396",
+    "group": "emoji",
+    "source": "title T\nA B\nreturn [x] y->Svc: x",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "A",
+          "B",
+          "y",
+          "x",
+          "Svc"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "B",
+          "y",
+          "x",
+          "Svc"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-445",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R.m",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R.m`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-490",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->B.m();",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->B.m();`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-544",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R-->x: back",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R-->x: back`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1011",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R.m().n()",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R.m().n()`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1125",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R-->\"Q q\": back",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R-->\"Q q\": back`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1254",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R->\"Q q\": text (x)",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->\"Q q\": text (x)`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1302",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R->[x] y.m(a=1d, 10ms).n()",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->[x] y.m(a=1d, 10ms).n()`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1352",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\nreturn [x] y->C: x",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q",
+          "y",
+          "x",
+          "C"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q",
+          "y",
+          "x",
+          "C"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1426",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->1d.m().n",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->1d.m().n`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1533",
+    "group": "emoji",
+    "source": "title T\nA B\n {\nnew C {\nreturn [x] y->Svc: x\nr = b->A.m().n\nsection(1d) {\nSvc->b: t\n\"Q q\"->Svc: t\nA->[x] y: t\n}\n}\na, b = \"Q q\".m()\nr = m\n}",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `}`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting token of type 'CBRACE' but found `->`."
+          }
+        ],
+        "symbols": [
+          "A",
+          "B",
+          "y",
+          "x",
+          "Svc",
+          "b",
+          "A",
+          "m",
+          "n",
+          "Svc",
+          "b",
+          "\"Q q\"",
+          "Svc",
+          "A",
+          "y",
+          "x",
+          "\"Q q\"",
+          "m",
+          "m"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "B",
+          "y",
+          "x",
+          "Svc",
+          "b",
+          "A",
+          "m",
+          "n",
+          "Svc",
+          "b",
+          "\"Q q\"",
+          "Svc",
+          "A",
+          "y",
+          "x",
+          "\"Q q\"",
+          "m",
+          "m"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1677",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R.m()",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R.m()`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1827",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->:rocket: R.m;",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->:rocket: R.m;`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1872",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->:rocket: R: text a=b",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->:rocket: R: text a=b`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-1963",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R-->x",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R-->x`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2055",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R-->C: back",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R-->C: back`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2235",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R-->b: back",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R-->b: back`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2361",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R->C: text (x)",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->C: text (x)`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2362",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->b: text (x)",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->b: text (x)`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2452",
+    "group": "emoji",
+    "source": "@Actor A\n// c\n// c\n:rocket: R->1d: t",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->1d: t`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2483",
+    "group": "emoji",
+    "source": "@Actor A\nreturn [x] y->B: x",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "A",
+          "y",
+          "x",
+          "B"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "y",
+          "x",
+          "B"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2486",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R.m().n",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R.m().n`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2498",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R-->Svc",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R-->Svc`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2568",
+    "group": "emoji",
+    "source": "@Starter(A)\nreturn [x] y->A: x",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "y",
+          "x",
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "y",
+          "x",
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2659",
+    "group": "emoji",
+    "source": "@Actor A\n// c\n:rocket: R->a: t",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->a: t`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2705",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R-->A",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R-->A`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2746",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->\"Q q\": text (x)",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->\"Q q\": text (x)`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-2837",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->C: text ->",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->C: text ->`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-3005",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R->:rocket: R.m(a=new Svc(),)",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->:rocket: R.m(a=new Svc(),)`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-3601",
+    "group": "emoji",
+    "source": "A\nwhile() {\nType r = m()\n// c\nreturn [x] y->a: x\n}",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `}`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting token of type 'CBRACE' but found `->`."
+          }
+        ],
+        "symbols": [
+          "A",
+          "m",
+          "y",
+          "x",
+          "a"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "m",
+          "y",
+          "x",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-3731",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->B: text ->",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->B: text ->`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-3763",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R-->b",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R-->b`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-3818",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R->1d: text \npar {\na, b = B.m\nref(B, a)\n}",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->1d: text `."
+          }
+        ],
+        "symbols": [
+          "A",
+          "B",
+          "m"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "B",
+          "m"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-4355",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R->a: text (x)",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->a: text (x)`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-4413",
+    "group": "emoji",
+    "source": "@Starter(A)\nreturn [x] y->a: x",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "y",
+          "x",
+          "a"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "y",
+          "x",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-4675",
+    "group": "emoji",
+    "source": "a, b = C.m\n:rocket: R->1d: text ->",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->1d: text ->`."
+          }
+        ],
+        "symbols": [
+          "C",
+          "m"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "C",
+          "m"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-4882",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R->[x] y.m(,).n(!!$3,);\nr = new b(String s,a = true % 1)\nr = new a(b.m(x=,))",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->[x] y.m(,).n(!!$3,);`."
+          }
+        ],
+        "symbols": [
+          "A",
+          "b",
+          "m",
+          "x"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "s",
+          "a",
+          "b",
+          "m",
+          "x"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-4909",
+    "group": "emoji",
+    "source": "A\nif(x in xs) {\ntry {\nType r = m\n} catch(a=m) {\n\"Q q\"->Svc.m().n\nref(C)\n}\n} else {\nif(new a(x=,String s)) {\nreturn [x] y->A: x\n} else {\nif(!1) {\n[x] y.m()\na->[x] y: text (x)\nr = [x] y.m().n()\n}\n}\n}",
+    "errors": [
+      3,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `else`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `}`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting token of type 'CBRACE' but found `->`."
+          }
+        ],
+        "symbols": [
+          "A",
+          "m",
+          "a",
+          "\"Q q\"",
+          "Svc",
+          "m",
+          "n",
+          "x",
+          "s",
+          "y",
+          "x",
+          "A",
+          "y",
+          "x",
+          "m",
+          "a",
+          "y",
+          "x",
+          "y",
+          "x",
+          "m",
+          "n"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "m",
+          "a",
+          "\"Q q\"",
+          "Svc",
+          "m",
+          "n",
+          "x",
+          "s",
+          "y",
+          "x",
+          "A",
+          "y",
+          "x",
+          "m",
+          "a",
+          "y",
+          "x",
+          "y",
+          "x",
+          "m",
+          "n"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-4927",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R.m()",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R.m()`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-5111",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->\"Q q\": text \n== div ==\nx.m",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->\"Q q\": text `."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q",
+          "x",
+          "m"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q",
+          "x",
+          "m"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-5228",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R->1d: text a=b",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->1d: text a=b`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-5395",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\n:rocket: R.m(,)\n@return b->C: x",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R.m(,)`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q",
+          "b",
+          "C"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q",
+          "b",
+          "C"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-5588",
+    "group": "emoji",
+    "source": "@Starter(A)\na, b = x.m\nreturn [x] y->A: x\nx->a: text (x)",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "x",
+          "m",
+          "y",
+          "x",
+          "A",
+          "x",
+          "a"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "x",
+          "m",
+          "y",
+          "x",
+          "A",
+          "x",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-5881",
+    "group": "emoji",
+    "source": "title T\nA B\nr = Svc->b.m().n(a = nil, String s)\nreturn [x] y->C: x\n@return Svc->[x] y: x",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "A",
+          "B",
+          "Svc",
+          "b",
+          "m",
+          "n",
+          "a",
+          "s",
+          "y",
+          "x",
+          "C",
+          "Svc",
+          "y",
+          "x"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "B",
+          "Svc",
+          "b",
+          "m",
+          "n",
+          "a",
+          "s",
+          "y",
+          "x",
+          "C",
+          "Svc",
+          "y",
+          "x"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-6017",
+    "group": "emoji",
+    "source": "return [x] y->[x] y: x",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "y",
+          "x",
+          "y",
+          "x"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "y",
+          "x",
+          "y",
+          "x"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-6027",
+    "group": "emoji",
+    "source": "@Actor A\n:rocket: R-->B: back\nType r = m",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R-->B: back`."
+          }
+        ],
+        "symbols": [
+          "A",
+          "Type",
+          "m"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "m"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-6040",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\nType r = m\n:rocket: R.m(-1d,String s,).n(String s)\na->\"Q q\".m().n",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R.m(-1d,String s,).n(String s)`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q",
+          "Type",
+          "m",
+          "a",
+          "\"Q q\"",
+          "m",
+          "n"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q",
+          "Type",
+          "m",
+          "a",
+          "\"Q q\"",
+          "m",
+          "n"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-7866",
+    "group": "lone-cr",
+    "source": "𐐀\rB\r𐐀->B: hello",
+    "errors": [
+      0,
+      4
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "𐐀",
+          "B",
+          "𐐀",
+          "B"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "mismatched input '\ud801' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'B\\r\ud801'"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'B\\r𐐀'"
+          }
+        ],
+        "symbols": [
+          "B",
+          "B"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-7869",
+    "group": "lone-cr",
+    "source": "𝓐\rB\r𝓐->B: hello",
+    "errors": [
+      0,
+      4
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "𝓐",
+          "B",
+          "𝓐",
+          "B"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "mismatched input '\ud835' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '\udcd0' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'B\\r\ud835'"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'B\\r𝓐'"
+          }
+        ],
+        "symbols": [
+          "B",
+          "B"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-7890",
+    "group": "lone-cr",
+    "source": "𠀀\rB\r𠀀->B: hello",
+    "errors": [
+      0,
+      4
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "𠀀",
+          "B",
+          "𠀀",
+          "B"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "mismatched input '\ud840' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '\udc00' expecting {<EOF>, TITLE, '<<', '[', '<', '{', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'group', 'opt', 'critical', SECTION, 'ref', 'try', STARTER_LXR, ANNOTATION_RET, ANNOTATION, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'B\\r\ud840'"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'B\\r𠀀'"
+          }
+        ],
+        "symbols": [
+          "B",
+          "B"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8010",
+    "group": "lone-cr",
+    "source": "// comments at the beginning should be ignored\rtitle This is a title\r@Lambda <<stereotype>> ParticipantName\rgroup \"B C\" {@EC2 B @ECS C}\r\"bg color\" #FF0000\r@Starter(\"OptionalStarter\")\rnew B\rReturnType ret = ParticipantName.methodA(a, b) {\r  critical(\"This is a critical message\") {\r    // Customised style for RESTFul API - `POST /order`\r    ReturnType ret2 = selfCall() {\r      B.syncCallWithinSelfCall() {\r        ParticipantName.rightToLeftCall()\r        return B\r      }\r      \"space in name\"->\"bg color\".syncMethod(from, to)\r    }\r  }\r  // A comment for alt\r  if (condition) {\r    // A comment for creation\r    ret = new CreatAndAssign()\r    \"ret:CreatAndAssign\".method(create, and, assign)\r    // A comment for async self\r    B->B: Self Async\r    // A comment for async message\r    B->C: Async Message within fragment\r    new Creation() {\r      return from_creation\r    }\r    return \"from if to original source\"\r    try {\r      new AHasAVeryLongNameLongNameLongNameLongName() {\r        new CreatWithinCreat()\r        C.rightToLeftFromCreation() {\r          B.FurtherRightToLeftFromCreation()\r        }\r      }\r    } catch (Exception) {\r      self {\r        return C\r      }\r    } finally {\r      C: async call from implied source\r    }\r    =====divider can be anywhere=====\r  } else if (\"another condition\") {\r    par {\r      B.method\r      C.method\r    }\r  } else {\r    // A comment for loop\r    forEach(Z) {\r      Z.method() {\r        return Z\r      }\r    }\r  }\r}",
+    "errors": [
+      0,
+      6
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "ParticipantName",
+          "\"B C\"",
+          "B",
+          "C",
+          "\"bg color\"",
+          "ParticipantName",
+          "methodA",
+          "selfCall",
+          "B",
+          "syncCallWithinSelfCall",
+          "ParticipantName",
+          "rightToLeftCall",
+          "\"space in name\"",
+          "\"bg color\"",
+          "syncMethod",
+          "\"ret:CreatAndAssign\"",
+          "method",
+          "B",
+          "B",
+          "B",
+          "C",
+          "C",
+          "rightToLeftFromCreation",
+          "B",
+          "FurtherRightToLeftFromCreation",
+          "self",
+          "C",
+          "B",
+          "method",
+          "C",
+          "method",
+          "Z",
+          "method"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '=' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '=' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          }
+        ],
+        "symbols": [
+          "ParticipantName",
+          "\"B C\"",
+          "B",
+          "C",
+          "\"bg color\"",
+          "ParticipantName",
+          "methodA",
+          "selfCall",
+          "B",
+          "syncCallWithinSelfCall",
+          "ParticipantName",
+          "rightToLeftCall",
+          "\"space in name\"",
+          "\"bg color\"",
+          "syncMethod",
+          "\"ret:CreatAndAssign\"",
+          "method",
+          "B",
+          "B",
+          "B",
+          "C",
+          "C",
+          "rightToLeftFromCreation",
+          "B",
+          "FurtherRightToLeftFromCreation",
+          "self",
+          "C",
+          "divider",
+          "can",
+          "be",
+          "anywhere",
+          "B",
+          "method",
+          "C",
+          "method",
+          "Z",
+          "method"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8042",
+    "group": "lone-cr",
+    "source": "A -> B: request\r==Phase 2==\rB -> C: forward\r==Done==",
+    "errors": [
+      0,
+      4
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "B",
+          "B",
+          "C"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input '2=='"
+          },
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          },
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          }
+        ],
+        "symbols": [
+          "A",
+          "B",
+          "Phase",
+          "B",
+          "C",
+          "Done"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8056",
+    "group": "lone-cr",
+    "source": "[rocket]A->[lock]B.start()\r== [fire] Deploy Phase ==\rB->[database]C.migrate()",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "rocket",
+          "B",
+          "lock",
+          "start",
+          "B",
+          "C",
+          "database",
+          "migrate"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          },
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          }
+        ],
+        "symbols": [
+          "A",
+          "rocket",
+          "B",
+          "lock",
+          "start",
+          "Deploy",
+          "fire",
+          "Phase",
+          "B",
+          "C",
+          "database",
+          "migrate"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8083",
+    "group": "lone-cr",
+    "source": "title [rocket] System Overview\r@Actor [star] Admin\r@Database [fire] DB\r<<service>> [lock] Auth\r[globe] API\r\r// [eyes] authentication flow\rAdmin->API.[key]login(credentials)\rAPI->Auth.[lock]validate(token) {\r  if([check] valid) {\r    Auth->DB.[fire]query(userId)\r    DB-->Auth: [check] found\r  } else {\r    Auth-->API: [x] denied\r  }\r}\r== [rocket] deploy phase ==\rAPI->[gear]Worker: [rocket] process",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "Admin",
+          "star",
+          "DB",
+          "fire",
+          "Auth",
+          "lock",
+          "API",
+          "globe",
+          "Admin",
+          "API",
+          "login",
+          "key",
+          "API",
+          "Auth",
+          "validate",
+          "lock",
+          "valid",
+          "check",
+          "Auth",
+          "DB",
+          "query",
+          "fire",
+          "DB",
+          "Auth",
+          "Auth",
+          "API",
+          "API",
+          "Worker",
+          "gear"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          },
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          }
+        ],
+        "symbols": [
+          "Admin",
+          "star",
+          "DB",
+          "fire",
+          "Auth",
+          "lock",
+          "API",
+          "globe",
+          "Admin",
+          "API",
+          "login",
+          "key",
+          "API",
+          "Auth",
+          "validate",
+          "lock",
+          "valid",
+          "check",
+          "Auth",
+          "DB",
+          "query",
+          "fire",
+          "DB",
+          "Auth",
+          "Auth",
+          "API",
+          "deploy",
+          "rocket",
+          "phase",
+          "API",
+          "Worker",
+          "gear"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8123",
+    "group": "lone-cr",
+    "source": "while(x in xs) {\rr = a->a.m().n\rr = m().n\r== div ==\r}",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "a",
+          "a",
+          "m",
+          "n",
+          "m",
+          "n"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          }
+        ],
+        "symbols": [
+          "a",
+          "a",
+          "m",
+          "n",
+          "m",
+          "n",
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8125",
+    "group": "lone-cr",
+    "source": "@Starter(A)\r== div ==",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": []
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "no viable alternative at input '@Starter(A)\\r=='"
+          },
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          }
+        ],
+        "symbols": [
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8139",
+    "group": "lone-cr",
+    "source": "title T\rA B\r== div ==",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "B"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'title T\\rA B\\r=='"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'title T\\rA B\\r== div =='"
+          }
+        ],
+        "symbols": [
+          "A",
+          "B",
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8159",
+    "group": "lone-cr",
+    "source": "@Actor A\r== div ==",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "no viable alternative at input '@Actor A\\r=='"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input '@Actor A\\r== div =='"
+          }
+        ],
+        "symbols": [
+          "A",
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8189",
+    "group": "lone-cr",
+    "source": "@Starter(A)\rpar {\r== div ==\rreturn \r}",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": []
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          }
+        ],
+        "symbols": [
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8197",
+    "group": "lone-cr",
+    "source": "A\r== div ==",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'A\\r=='"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'A\\r== div =='"
+          }
+        ],
+        "symbols": [
+          "A",
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8208",
+    "group": "lone-cr",
+    "source": "\"Q q\" as Q\r {\r== div ==\r}",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q",
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-8251",
+    "group": "emoji",
+    "source": "title T\rA B\rreturn [x] y->Svc: x",
+    "errors": [
+      1,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `->`."
+          }
+        ],
+        "symbols": [
+          "A",
+          "B",
+          "y",
+          "x",
+          "Svc"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "B",
+          "y",
+          "x",
+          "Svc"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-8292",
+    "group": "emoji",
+    "source": "@Actor A\r:rocket: R.m",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R.m`."
+          }
+        ],
+        "symbols": [
+          "A"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emoji-8332",
+    "group": "emoji",
+    "source": "\"Q q\" as Q\r:rocket: R->B.m();",
+    "errors": [
+      2,
+      0
+    ],
+    "responses": [
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `:`."
+          },
+          {
+            "severity": 1,
+            "message": "Expecting end of file but found `rocket: R->B.m();`."
+          }
+        ],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      },
+      {
+        "diagnostics": [],
+        "symbols": [
+          "\"Q q\"",
+          "Q"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8350",
+    "group": "lone-cr",
+    "source": "group g { A B }\r== div ==",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "g",
+          "A",
+          "B"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'group g { A B }\\r=='"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input 'group g { A B }\\r== div =='"
+          }
+        ],
+        "symbols": [
+          "g",
+          "A",
+          "B",
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8410",
+    "group": "lone-cr",
+    "source": "// comments at the beginning should be ignored\rtitle This is a title\r\n@Lambda <<stereotype>> ParticipantName\rgroup \"B C\" {@EC2 B @ECS C}\r\n\"bg color\" #FF0000\r@Starter(\"OptionalStarter\")\r\nnew B\rReturnType ret = ParticipantName.methodA(a, b) {\r\n  critical(\"This is a critical message\") {\r    // Customised style for RESTFul API - `POST /order`\r\n    ReturnType ret2 = selfCall() {\r      B.syncCallWithinSelfCall() {\r\n        ParticipantName.rightToLeftCall()\r        return B\r\n      }\r      \"space in name\"->\"bg color\".syncMethod(from, to)\r\n    }\r  }\r\n  // A comment for alt\r  if (condition) {\r\n    // A comment for creation\r    ret = new CreatAndAssign()\r\n    \"ret:CreatAndAssign\".method(create, and, assign)\r    // A comment for async self\r\n    B->B: Self Async\r    // A comment for async message\r\n    B->C: Async Message within fragment\r    new Creation() {\r\n      return from_creation\r    }\r\n    return \"from if to original source\"\r    try {\r\n      new AHasAVeryLongNameLongNameLongNameLongName() {\r        new CreatWithinCreat()\r\n        C.rightToLeftFromCreation() {\r          B.FurtherRightToLeftFromCreation()\r\n        }\r      }\r\n    } catch (Exception) {\r      self {\r\n        return C\r      }\r\n    } finally {\r      C: async call from implied source\r\n    }\r    =====divider can be anywhere=====\r\n  } else if (\"another condition\") {\r    par {\r\n      B.method\r      C.method\r\n    }\r  } else {\r\n    // A comment for loop\r    forEach(Z) {\r\n      Z.method() {\r        return Z\r\n      }\r    }\r\n  }\r}\r\n",
+    "errors": [
+      0,
+      6
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "ParticipantName",
+          "\"B C\"",
+          "B",
+          "C",
+          "\"bg color\"",
+          "ParticipantName",
+          "methodA",
+          "selfCall",
+          "B",
+          "syncCallWithinSelfCall",
+          "ParticipantName",
+          "rightToLeftCall",
+          "\"space in name\"",
+          "\"bg color\"",
+          "syncMethod",
+          "\"ret:CreatAndAssign\"",
+          "method",
+          "B",
+          "B",
+          "B",
+          "C",
+          "C",
+          "rightToLeftFromCreation",
+          "B",
+          "FurtherRightToLeftFromCreation",
+          "self",
+          "C",
+          "B",
+          "method",
+          "C",
+          "method",
+          "Z",
+          "method"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '=' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '=' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          }
+        ],
+        "symbols": [
+          "ParticipantName",
+          "\"B C\"",
+          "B",
+          "C",
+          "\"bg color\"",
+          "ParticipantName",
+          "methodA",
+          "selfCall",
+          "B",
+          "syncCallWithinSelfCall",
+          "ParticipantName",
+          "rightToLeftCall",
+          "\"space in name\"",
+          "\"bg color\"",
+          "syncMethod",
+          "\"ret:CreatAndAssign\"",
+          "method",
+          "B",
+          "B",
+          "B",
+          "C",
+          "C",
+          "rightToLeftFromCreation",
+          "B",
+          "FurtherRightToLeftFromCreation",
+          "self",
+          "C",
+          "divider",
+          "can",
+          "be",
+          "anywhere",
+          "B",
+          "method",
+          "C",
+          "method",
+          "Z",
+          "method"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8442",
+    "group": "lone-cr",
+    "source": "A -> B: request\r==Phase 2==\r\nB -> C: forward\r==Done==\r\n",
+    "errors": [
+      0,
+      4
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "B",
+          "B",
+          "C"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input '2=='"
+          },
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          },
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          }
+        ],
+        "symbols": [
+          "A",
+          "B",
+          "Phase",
+          "B",
+          "C",
+          "Done"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8456",
+    "group": "lone-cr",
+    "source": "[rocket]A->[lock]B.start()\r== [fire] Deploy Phase ==\r\nB->[database]C.migrate()\r",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "rocket",
+          "B",
+          "lock",
+          "start",
+          "B",
+          "C",
+          "database",
+          "migrate"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          },
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          }
+        ],
+        "symbols": [
+          "A",
+          "rocket",
+          "B",
+          "lock",
+          "start",
+          "Deploy",
+          "fire",
+          "Phase",
+          "B",
+          "C",
+          "database",
+          "migrate"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8522",
+    "group": "lone-cr",
+    "source": "while(x in xs) {\rr = a->a.m().n\r\nr = m().n\r== div ==\r\n}\r",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "a",
+          "a",
+          "m",
+          "n",
+          "m",
+          "n"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          },
+          {
+            "severity": 1,
+            "message": "extraneous input '==' expecting {'[', '{', '}', 'true', 'false', NIL, 'if', WHILE, 'return', 'new', 'par', 'opt', 'critical', SECTION, 'ref', 'try', ANNOTATION_RET, ID, INT, FLOAT, MONEY, NUMBER_UNIT, DIGIT_LEADING_NAME, CSTRING, USTRING, DIVIDER, EMOJI_SHORTCODE}"
+          }
+        ],
+        "symbols": [
+          "a",
+          "a",
+          "m",
+          "n",
+          "m",
+          "n",
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-8524",
+    "group": "lone-cr",
+    "source": "@Starter(A)\r== div ==\r\n",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": []
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "no viable alternative at input '@Starter(A)\\r=='"
+          },
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          }
+        ],
+        "symbols": [
+          "div"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lone-cr-divider",
+    "group": "lone-cr",
+    "source": "A -> B: request\r==Phase 2==\rB -> C: forward",
+    "errors": [
+      0,
+      2
+    ],
+    "responses": [
+      {
+        "diagnostics": [],
+        "symbols": [
+          "A",
+          "B",
+          "B",
+          "C"
+        ]
+      },
+      {
+        "diagnostics": [
+          {
+            "severity": 1,
+            "message": "mismatched input '==' expecting <EOF>"
+          },
+          {
+            "severity": 1,
+            "message": "no viable alternative at input '2=='"
+          }
+        ],
+        "symbols": [
+          "A",
+          "B",
+          "Phase",
+          "B",
+          "C"
+        ]
+      }
+    ]
+  }
+]

@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Start development server**: `bun dev` (runs on port 14000)
 - **Build library**: `bun build` (builds library with vite.config.lib.ts)
 - **Build site**: `bun build:site` (builds demo site with vite.config.ts)
-- **Run tests**: `bun run test` (runs unit tests scoped to `src/` and `test/unit/`, excluding E2E). Do NOT run `bun test` without arguments — it picks up Playwright E2E files and reports false failures.
+- **Run tests**: `bun run test` (runs unit tests scoped to `src/`, `test/unit/`, `apps/` and `cli/`, excluding E2E; CI runs `bun test ./experiments` as its own step). Do NOT run `bun test` without arguments — it picks up Playwright E2E files and reports false failures.
 - **Analyze E2E diff**: `node scripts/analyze-compare-case.mjs --case <name> --json` (structured diff attribution for compare-case pages; `--output-dir <dir>` saves `html.png`, `svg.png`, `diff.png`, `report.json`)
 - **Run E2E tests**: `bun pw` (runs Playwright tests)
 - **Run E2E tests (CI)**: `bun pw:ci` (runs with GitHub reporter for CI)
@@ -87,6 +87,14 @@ Never update Playwright screenshots just to make a failing snapshot test pass. F
 4. Judge the identified differences against the actual code change in the commit. Only update snapshots when the changed pixels are an intentional and correct consequence of the code change.
 5. In the PR or commit notes, state which elements changed, where they changed, and why the screenshot update is correct.
 
+### Layout Size Baseline
+
+`test/unit/layout/layout-size.spec.ts` renders a corpus of long-text diagrams with `renderToSvg` and compares width, height and the number of texts on lines with `test/unit/layout/layout-size.golden.json`. It runs in `bun run test` and needs no browser. It fails on a drift of more than 10px or any change in the text count, and lists the cases with both numbers.
+
+- **Unintended change:** fix the layout, not the baseline.
+- **Intended change:** run `UPDATE_LAYOUT_SIZE=1 bun test test/unit/layout`, commit the JSON file, and state in the PR which cases changed, by how much, and why the largest increase is acceptable.
+- **New layout rule for a text:** add a case to `corpus.ts` with content much longer than the space it gets. Never use customer diagrams.
+
 ## Key Dependencies
 
 - **React 19**: UI framework
@@ -101,7 +109,7 @@ Never update Playwright screenshots just to make a failing snapshot test pass. F
 Uses Bun as the package manager and JavaScript runtime. Bun is a fast all-in-one JavaScript runtime that includes a package manager, test runner, and bundler.
 
 ### Test Configuration
-- **Unit tests**: `bun run test` — runs `bun test src test/unit`, scoping to unit test folders only (excludes `/tests` E2E folder)
+- **Unit tests**: `bun run test` — runs `bun test src test/unit ./apps ./cli`, scoping to unit test folders only (excludes `/tests` E2E folder)
 - **Vitest**: Tests also support Vitest for IDE integration compatibility
 - **E2E tests**: `bun pw` - Runs Playwright tests in `/tests` folder
 - **Test setup**: `test/setup.ts` configures test environment (mocks IntersectionObserver, etc.)

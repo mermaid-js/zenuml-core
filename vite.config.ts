@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "path";
 import { execSync } from "child_process";
@@ -20,6 +20,43 @@ function getE2eHtmlFiles() {
   return strings;
 }
 
+// The site's pages live in apps/ but keep their published URLs.
+const pages: Record<string, string> = {
+  "/index.html": "/apps/workbench/index.html",
+  "/embed.html": "/apps/embed/embed.html",
+  "/renderer.html": "/apps/renderer/renderer.html",
+};
+
+// Serves each page at its published URL, and builds it under that name.
+function publishedPages(): Plugin {
+  const serve = (req: { url?: string }, _: unknown, next: () => void) => {
+    const [path, query = ""] = (req.url ?? "").split(/(?=\?)/);
+    // `/` and `/embed` stand for `/index.html` and `/embed.html`, as in Vite.
+    const page = path === "/" ? "/index.html" : path;
+    const source = pages[page] ?? pages[page + ".html"];
+    if (source) req.url = source + query;
+    next();
+  };
+  return {
+    name: "published-pages",
+    configureServer(server) {
+      server.middlewares.use(serve);
+      // Again after Vite's SPA fallback, which sends unknown paths to /index.html.
+      return () => server.middlewares.use(serve);
+    },
+    generateBundle: {
+      // Vite emits the HTML pages in its own generateBundle.
+      order: "post",
+      handler(_, bundle) {
+        for (const [url, source] of Object.entries(pages)) {
+          const page = bundle[source.slice(1)];
+          if (page) page.fileName = url.slice(1);
+        }
+      },
+    },
+  };
+}
+
 const includeE2eHtml = process.env.INCLUDE_E2E_HTML === "1";
 const e2eHtmlFiles = includeE2eHtml ? getE2eHtmlFiles() : [];
 
@@ -28,14 +65,17 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: "esnext",
     rollupOptions: {
-      input: ["index.html", "embed.html", "renderer.html", ...e2eHtmlFiles],
+      input: [
+        ...Object.values(pages).map((source) => source.slice(1)),
+        ...e2eHtmlFiles,
+      ],
     },
   },
   resolve: { alias },
   server: {
     allowedHosts: ["mmd-zenuml-core-app.zenuml.com"],
   },
-  plugins: [svgr(), react()],
+  plugins: [svgr(), react(), publishedPages()],
   define: {
     "process.env.NODE_ENV": JSON.stringify(mode),
     "process.env.VITE_BUILD_TIME": JSON.stringify(new Date().toISOString()),

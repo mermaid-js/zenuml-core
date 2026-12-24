@@ -37,6 +37,20 @@ describe("ColorPicker", () => {
     expect(swatches[0].parentElement!.style.gridTemplateColumns).toBe("repeat(5, 30px)");
   });
 
+  it("No colour is pressed only while the slot has no colour", () => {
+    expect(setup(null).view.getByRole("button", { name: "No colour" }).getAttribute("aria-pressed")).toBe("true");
+    cleanup();
+    expect(setup().view.getByRole("button", { name: "No colour" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("puts a No colour item first; it picks null", () => {
+    const { view, onPick } = setup();
+    const none = view.getByRole("button", { name: "No colour" });
+    expect(view.getAllByRole("button")[0]).toBe(none);
+    fireEvent.click(none);
+    expect(onPick).toHaveBeenCalledWith(null);
+  });
+
   it("derives each swatch text colour from participantTextColor", () => {
     const spy = vi.spyOn(Color, "participantTextColor");
     const { view } = setup();

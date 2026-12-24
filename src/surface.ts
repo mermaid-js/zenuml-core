@@ -3,15 +3,19 @@ import type { SvgPalette } from "./svg/themes";
 import type { CSSProperties } from "react";
 
 /** Optional semantic colour overrides shared by the HTML and native SVG renderers. */
-export type DiagramPalette = Partial<
-  Omit<SvgPalette, "fontFamily" | "fragmentHeaderOpacity" | "numberBgOpacity">
-> & { canvasBg?: string };
+export interface DiagramPalette
+  extends Partial<
+    Omit<SvgPalette, "fontFamily" | "fragmentHeaderOpacity" | "numberBgOpacity">
+  > {
+  canvasBg?: string;
+}
 
 const PALETTE_CSS_VARS: Record<keyof DiagramPalette, string> = {
   canvasBg: "--color-bg-canvas",
   frameBg: "--color-bg-frame",
   frameBorder: "--color-border-frame",
   titleText: "--color-text-title",
+  titleBg: "--color-bg-title",
   participantBg: "--color-bg-participant",
   participantBorder: "--color-border-participant",
   participantText: "--color-text-participant",
@@ -22,6 +26,7 @@ const PALETTE_CSS_VARS: Record<keyof DiagramPalette, string> = {
   occurrenceBorder: "--color-border-occurrence",
   fragmentBorder: "--color-border-fragment",
   fragmentHeaderBg: "--color-bg-fragment-header",
+  fragmentHeaderRule: "--color-border-fragment-header-rule",
   fragmentHeaderText: "--color-text-fragment-header",
   fragmentText: "--color-text-fragment",
   fragmentSeparator: "--color-border-fragment-separator",

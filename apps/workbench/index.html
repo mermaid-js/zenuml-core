@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /> -->
+    <!-- <link
+      rel="preload stylesheet"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    /> -->
+    <style id="zenumlstyle">
+      /* Custom styles for the diagram */
+    </style>
+    <link
+      rel="stylesheet"
+      href="/vendor/highlightjs/github-dark.min.css"
+    />
+    <script src="/vendor/codemirror/codemirror.min.js"></script>
+    <link
+      rel="stylesheet"
+      href="/vendor/codemirror/codemirror.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="/vendor/codemirror/material-darker.min.css"
+    />
+    <title>ZenUML Dev Workbench</title>
+    <link rel="stylesheet" href="/apps/workbench/workbench.css" />
+    <script src="/vendor/tailwindcss/tailwindcss.js"></script>
+  </head>
+  <body data-workbench>
+    <div class="app-shell">
+      <header class="toolbar">
+        <strong class="product-name">ZenUML</strong>
+        <span class="saved-state" role="status" aria-label="Saving…" title="Saving…"></span>
+        <a id="build-label" class="build-label" target="_blank" rel="noreferrer" title="Version and commit of this build"></a>
+        <div class="view-tabs" role="group" aria-label="Preview mode">
+          <button id="view-svg" class="tool-chip">SVG</button>
+          <button id="view-dom" class="tool-chip">DOM</button>
+          <button id="view-split" class="tool-chip">Split</button>
+        </div>
+        <button class="tool-chip menu-button" type="button" popovertarget="overflow-menu" aria-label="More tools">⋯</button>
+        <div id="overflow-menu" class="overflow-menu" popover>
+          <button class="menu-row" type="button" data-closes-menu onclick="loadExample('basic')">Basic sample<span class="menu-hint" aria-hidden="true">Load</span></button>
+          <button class="menu-row" type="button" data-closes-menu onclick="loadExample('advanced')">Advanced sample<span class="menu-hint" aria-hidden="true">Load</span></button>
+          <button class="menu-row" type="button" data-closes-menu onclick="clearEditor()">Clear editor<span class="menu-hint" aria-hidden="true">Clear</span></button>
+          <a class="menu-row" href="/e2e/tools/compare.html" target="_blank" rel="noreferrer">Compare Cases<span class="menu-hint" aria-hidden="true">↗</span></a>
+          <a class="menu-row" href="/e2e/tools/svg-preview.html" target="_blank" rel="noreferrer">SVG Only<span class="menu-hint" aria-hidden="true">↗</span></a>
+          <button class="menu-row" type="button" data-closes-menu onclick="exportDiagram()">Export PNG<span class="menu-hint" aria-hidden="true">↓</span></button>
+          <button class="menu-row capability-switch" type="button" role="switch" data-flag="enableParticipantInsertion">Insert participant<span class="switch-track" aria-hidden="true"></span></button>
+          <button class="menu-row capability-switch" type="button" role="switch" data-flag="enableMessageInsertion">Insert message<span class="switch-track" aria-hidden="true"></span></button>
+          <button class="menu-row capability-switch" type="button" role="switch" data-flag="enableDividerInsertion">Insert divider<span class="switch-track" aria-hidden="true"></span></button>
+          <button class="menu-row capability-switch" type="button" role="switch" data-flag="enableParticipantStyleEditing">Style participant<span class="switch-track" aria-hidden="true"></span></button>
+          <button id="svg-view-toggle" class="menu-row capability-switch" type="button" role="switch">Editable SVG view<span class="switch-track" aria-hidden="true"></span></button>
+          <button id="width-provider-toggle" class="menu-row" type="button">Text width<span class="menu-hint" aria-hidden="true"></span></button>
+        </div>
+      </header>
+
+      <main class="workspace mode-svg" id="workspace">
+        <article class="panel editor-panel" aria-label="Editor">
+          <div class="panel-body editor-body"><textarea id="text" style="display: none"></textarea></div>
+        </article>
+
+        <div id="editor-resizer" class="workspace-resizer" role="separator" aria-orientation="vertical" aria-label="Resize editor"></div>
+
+        <article class="panel preview-panel" aria-label="Preview">
+          <div class="preview-views">
+            <div class="html-panel preview-view">
+              <div class="svg-view-badge-anchor"><span id="svg-view-badge" class="svg-view-badge" hidden>SVG view</span></div>
+              <div class="preview-stage html-stage"><div class="fit-box"><div class="fit-content"><pre class="zenuml"></pre></div></div></div>
+            </div>
+            <div class="svg-panel preview-view">
+              <div class="preview-stage svg-stage"><div class="fit-box"><div class="fit-content"><div id="svg-container"></div></div></div></div>
+            </div>
+          </div>
+        </article>
+      </main>
+      <footer class="diagnostics-footer"><span class="render-indicator" role="status">Waiting</span><span id="svg-stats" class="stats-text">SVG: waiting</span><button id="zoom-toggle" class="zoom-toggle" type="button"></button></footer>
+    </div>
+
+    <script type="module">
+      import { waitUntil, debounce } from "/src/utils.ts";
+      import { toPng } from "html-to-image";
+      import { renderToSvg } from "/src/svg/renderToSvg.ts";
+      import { ensureDiagramFontsLoaded } from "/src/svg/fonts/ensureDiagramFontsLoaded.ts";
+      import { ensureDiagramIconsLoaded } from "/src/svg/icons.ts";
+      import { setDiagramView } from "/src/diagramView.ts";
+      await ensureDiagramFontsLoaded();
+
+      const editor = CodeMirror.fromTextArea(document.getElementById("text"), {
+        lineNumbers: true,
+        singleCursorHeightPerLine: false,
+        theme: "material-darker",
+        mode: "text/plain",
+        autofocus: true,
+      });
+
+      const svgContainer = document.getElementById("svg-container");
+      const svgStats = document.getElementById("svg-stats");
+      const workspace = document.getElementById("workspace");
+      const editorResizer = document.getElementById("editor-resizer");
+      const modes = ["svg", "dom", "split"];
+      const viewButtons = modes.map((mode) => document.getElementById("view-" + mode));
+      const indicator = document.querySelector(".render-indicator");
+      const savedState = document.querySelector(".saved-state");
+      const stackedLayout = window.matchMedia("(max-width: 1024px)");
+      const editorSize = {
+        width: { min: 280, limit: () => window.innerWidth - 412 },
+        height: { min: 80, limit: () => window.innerHeight - 64 - 160 },
+      };
+
+      function setEditorSize(axis, size) {
+        const { min, limit } = editorSize[axis];
+        const clamped = Math.min(Math.max(size, min), Math.max(min, limit()));
+        document.documentElement.style.setProperty(`--editor-${axis}`, `${clamped}px`);
+        localStorage.setItem(`zenuml-workbench-editor-${axis}`, String(clamped));
+      }
+
+      function restoreEditorSize() {
+        for (const axis of Object.keys(editorSize)) {
+          const saved = Number(localStorage.getItem(`zenuml-workbench-editor-${axis}`));
+          if (saved) setEditorSize(axis, saved);
+        }
+      }
+
+      function syncResizerOrientation() {
+        editorResizer.setAttribute("aria-orientation", stackedLayout.matches ? "horizontal" : "vertical");
+      }
+      stackedLayout.addEventListener("change", syncResizerOrientation);
+      syncResizerOrientation();
+
+      const zoomToggle = document.getElementById("zoom-toggle");
+      const previewViews = [...document.querySelectorAll(".preview-view")];
+      const stagePadding = 16;
+      let zoomMode = localStorage.getItem("zenuml-workbench-zoom") === "actual" ? "actual" : "fit";
+
+      // Scale a wrapper, never pre.zenuml or the svg: PNG export clones those with
+      // their computed style. Width only, because sequence diagrams scroll down.
+      // Split view uses one scale so both renderings stay comparable.
+      function applyZoom() {
+        const shown = previewViews.filter((view) => view.clientWidth > 0);
+        let scale = 1;
+        if (zoomMode === "fit") {
+          shown.forEach((view) => {
+            const naturalWidth = view.querySelector(".fit-content").offsetWidth;
+            if (naturalWidth) scale = Math.min(scale, (view.clientWidth - stagePadding) / naturalWidth);
+          });
+        }
+        shown.forEach((view) => {
+          const content = view.querySelector(".fit-content");
+          const box = view.querySelector(".fit-box");
+          content.style.transform = scale < 1 ? `scale(${scale})` : "";
+          box.style.width = `${content.offsetWidth * scale}px`;
+          box.style.height = `${content.offsetHeight * scale}px`;
+        });
+        const percent = `${Math.round(scale * 100)}%`;
+        zoomToggle.textContent = zoomMode === "fit" ? `Fit ${percent}` : "100%";
+        zoomToggle.setAttribute("aria-label", `Zoom ${zoomToggle.textContent}`);
+        zoomToggle.title = zoomMode === "fit" ? "Show at actual size" : "Fit to panel width";
+      }
+
+      zoomToggle.addEventListener("click", () => {
+        zoomMode = zoomMode === "fit" ? "actual" : "fit";
+        localStorage.setItem("zenuml-workbench-zoom", zoomMode);
+        applyZoom();
+      });
+
+      const zoomObserver = new ResizeObserver(applyZoom);
+      zoomObserver.observe(document.querySelector(".preview-panel"));
+      document.querySelectorAll(".fit-content").forEach((content) => zoomObserver.observe(content));
+
+      new ResizeObserver(() => editor.refresh()).observe(document.querySelector(".editor-body"));
+
+      const overflowMenu = document.getElementById("overflow-menu");
+
+      function selectControl(button, selected, aria) {
+        button.classList.toggle("is-active", selected);
+        button.setAttribute(aria, String(selected));
+      }
+
+      function setSavedState(message, failed = false) {
+        savedState.setAttribute("aria-label", message);
+        savedState.title = message;
+        savedState.classList.toggle("is-failed", failed);
+        savedState.textContent = failed ? "Not saved" : "";
+      }
+
+      function setViewMode(mode) {
+        const validMode = modes.includes(mode) ? mode : "svg";
+        workspace.classList.remove(...modes.map((value) => "mode-" + value));
+        workspace.classList.add(`mode-${validMode}`);
+
+        viewButtons.forEach((button, index) =>
+          selectControl(button, modes[index] === validMode, "aria-pressed"),
+        );
+
+        localStorage.setItem("zenuml-workbench-view", validMode);
+        applyZoom();
+      }
+
+      const flags = Array.from(overflowMenu.querySelectorAll("[data-flag]"), button => ({
+        button,
+        name: button.dataset.flag,
+        key: "zenuml-workbench-flag-" + button.dataset.flag,
+      }));
+      const enabled = ({ key }) => (localStorage.getItem(key) ?? "true") === "true";
+      const refreshFlags = () => flags.forEach(flag => selectControl(flag.button, enabled(flag), "aria-checked"));
+      refreshFlags();
+
+      const updateHtmlPreview = debounce((content) => {
+        window.zenUml.render(content, {
+          ...Object.fromEntries(flags.map(flag => [flag.name, enabled(flag)])),
+          onContentChange: (code) => editor.setValue(code),
+        });
+      }, 400);
+
+      overflowMenu.addEventListener("click", ({ target }) => {
+        const button = (target instanceof Element ? target : target?.parentElement)?.closest("button");
+        if (button?.hasAttribute("data-closes-menu")) overflowMenu.hidePopover();
+        const flag = flags.find(entry => entry.button === button);
+        if (flag) {
+          localStorage.setItem(flag.key, String(!enabled(flag)));
+          refreshFlags();
+          updateHtmlPreview(editor.getValue());
+        }
+      });
+
+      // The live diagram can be drawn as editable native SVG instead of the
+      // HTML view. Not a data-flag: those are forwarded into the render config.
+      const svgViewToggle = document.getElementById("svg-view-toggle");
+      const svgViewKey = "zenuml-workbench-svg-view";
+      async function applySvgView() {
+        const on = localStorage.getItem(svgViewKey) === "true";
+        selectControl(svgViewToggle, on, "aria-checked");
+        document.getElementById("svg-view-badge").hidden = !on;
+        setDiagramView(on ? (await import("/apps/workbench/svg-view/SvgView.tsx")).SvgView : null);
+      }
+      svgViewToggle.addEventListener("click", () => {
+        localStorage.setItem(svgViewKey, String(localStorage.getItem(svgViewKey) !== "true"));
+        void applySvgView();
+      });
+      // Not awaited: the editor's saved code must load now, not after the
+      // view's module, or it would overwrite an edit made meanwhile.
+      void applySvgView();
+
+      const reportSvg = (markup, stats, state) => {
+        svgContainer.innerHTML = markup;
+        svgStats.textContent = stats;
+        indicator.textContent = state;
+      };
+      const svgError = (message) => `<div class="svg-error">${message}</div>`;
+
+      let svgPreviewSeq = 0;
+      const updateSvgPreview = debounce(async (content) => {
+        const seq = ++svgPreviewSeq;
+        await ensureDiagramIconsLoaded(content);
+        if (seq !== svgPreviewSeq) return; // a newer edit is rendering
+        try {
+          const t0 = performance.now();
+          const result = renderToSvg(content);
+          const dt = (performance.now() - t0).toFixed(1);
+
+          if (!result.svg || result.width === 0 || result.height === 0) {
+            reportSvg(svgError("Native SVG output is empty for the current input."), "SVG: empty", "Empty");
+          } else {
+            reportSvg(result.svg, `· ${result.width} × ${result.height} · ${dt} ms`, "Rendered");
+          }
+        } catch (error) {
+          console.error("Failed to render native SVG preview:", error);
+          reportSvg(svgError("Native SVG preview failed. Check the console for details."), "SVG: error", "Render failed");
+        }
+      }, 180);
+
+      viewButtons.forEach((button, index) => {
+        button.addEventListener("click", () => setViewMode(modes[index]));
+      });
+
+      editorResizer.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        workspace.classList.add("is-resizing");
+        editorResizer.setPointerCapture(event.pointerId);
+
+        const drag = new AbortController();
+        editorResizer.addEventListener("pointermove", (moveEvent) => {
+          const origin = workspace.getBoundingClientRect();
+          if (stackedLayout.matches) {
+            setEditorSize("height", moveEvent.clientY - origin.top);
+          } else {
+            setEditorSize("width", moveEvent.clientX - origin.left);
+          }
+        }, { signal: drag.signal });
+        for (const event of ["pointerup", "pointercancel"]) {
+          editorResizer.addEventListener(event, () => {
+            workspace.classList.remove("is-resizing");
+            drag.abort();
+          }, { signal: drag.signal });
+        }
+      });
+
+      window.addEventListener("resize", restoreEditorSize);
+
+      editor.on("change", function (cm) {
+        const content = cm.getValue();
+        updateSvgPreview(content);
+
+        waitUntil(
+          () => window.zenUml,
+          () => {
+            updateHtmlPreview(content);
+            // Save to localStorage
+            try {
+              localStorage.setItem("zenuml-cm-code", content);
+              setSavedState("Saved locally in this browser");
+            } catch {
+              setSavedState("Could not save in this browser", true);
+            }
+          },
+        );
+      });
+
+      // Example data
+      const examples = {
+        basic: `Alice -> Bob: Hello Bob!
+Bob -> Alice: Hello Alice!`,
+        advanced: `title Online Shopping
+participant Customer
+participant WebApp
+participant PaymentService
+participant Database
+
+Customer -> WebApp: Browse products
+WebApp -> Database: Query products
+Database --> WebApp: Return products
+WebApp --> Customer: Display products
+
+Customer -> WebApp: Add to cart
+WebApp -> Database: Update cart
+Database --> WebApp: Cart updated
+WebApp --> Customer: Show cart
+
+Customer -> WebApp: Checkout
+WebApp -> PaymentService: Process payment
+PaymentService --> WebApp: Payment confirmed
+WebApp -> Database: Create order
+Database --> WebApp: Order created
+WebApp --> Customer: Order confirmation`,
+      };
+
+      Object.assign(window, {
+        loadExample(type) {
+          editor.setValue(examples[type] || examples.basic);
+        },
+        clearEditor() {
+          editor.setValue("");
+        },
+        async exportDiagram() {
+          const element = workspace.classList.contains("mode-svg")
+            ? svgContainer.querySelector("svg")
+            : document.querySelector(".zenuml");
+          if (!element) return;
+          try {
+            const href = await toPng(element);
+            const link = document.createElement("a");
+            Object.assign(link, { download: "sequence-diagram.png", href });
+            link.click();
+          } catch (error) {
+            console.error("Failed to export diagram:", error);
+          }
+        },
+      });
+
+      editor.setValue(localStorage.getItem("zenuml-cm-code") || examples.basic);
+      restoreEditorSize();
+      setViewMode(localStorage.getItem("zenuml-workbench-view") || "svg");
+    </script>
+    <script type="module">
+      import { VERSION } from "/src/version.ts";
+      import { buildLabel } from "/apps/workbench/buildLabel.ts";
+      const { text, href } = buildLabel({
+        version: VERSION,
+        gitHash: import.meta.env.VITE_APP_GIT_HASH || "",
+      });
+      const label = document.getElementById("build-label");
+      label.textContent = text;
+      if (href) label.href = href;
+      label.hidden = !text;
+    </script>
+    <script type="module">
+      const params = new URLSearchParams(location.search);
+      const wp = params.get("WIDTH_PROVIDER") || import.meta.env.VITE_WIDTH_PROVIDER || "browser";
+      const toggle = document.getElementById("width-provider-toggle");
+      const isCanvas = wp === "canvas";
+      toggle.querySelector(".menu-hint").textContent = isCanvas ? "Canvas" : "Browser";
+      toggle.title = "Click to switch to " + (isCanvas ? "browser" : "canvas");
+      toggle.addEventListener("click", () => {
+        const next = isCanvas ? "browser" : "canvas";
+        params.set("WIDTH_PROVIDER", next);
+        location.search = params.toString();
+      });
+    </script>
+    <script type="module" src="/apps/shared/main.ts"></script>
+  </body>
+</html>

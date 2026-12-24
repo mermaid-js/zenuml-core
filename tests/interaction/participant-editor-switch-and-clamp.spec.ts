@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 
 // Two participant-editor defects seen on 2026-10-20 while reviewing the chrome:
 // 1. The name row is centred under the participant box and clamped to the

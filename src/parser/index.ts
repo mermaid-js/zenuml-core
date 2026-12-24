@@ -1,44 +1,32 @@
 import antlr4 from "antlr4";
-import { default as sequenceLexer } from "../generated-parser/sequenceLexer";
+// Install the context methods first: this also keeps the generated lexer ahead
+// of the parser in the published bundle, where that order compresses best.
+import "./semantics";
 import { default as sequenceParser } from "../generated-parser/sequenceParser";
-import { repairIncompleteCalls } from "./repairIncompleteCalls";
-import { readDotColonAsArrow, repairLooseTokens } from "./repairLooseTokens";
-import { HeaderRecoveringLexer } from "./HeaderRecoveringLexer";
+import {
+  byPosition,
+  readDotColonAsArrow,
+  readInAsName,
+  repairIncompleteCalls,
+  repairLooseTokens,
+} from "./tokenRepairs";
+import { HeaderRecoveringLexer } from "./headerRecovery";
 import ToCollector from "./ToCollector";
-import "./TitleContext";
-import "./IsCurrent";
-import "./Owner";
-import "./ProgContext";
-import "./RetContext";
-import "./RefContext";
-import "./Origin";
-import "./Divider/DividerContext";
-import "./SignatureText";
-import "./Messages/MessageContext";
-import "./From";
-import "./utils/cloest-ancestor/ClosestAncestor";
-import "./AncestorPath";
-import { recoverAtEof } from "./recoverAtEof";
+import type { Context } from "./semantics";
 import { pruneDanglingStatements } from "./pruneDanglingStatements";
 import {
   BlockOwnershipErrorStrategy,
   keepBlocksWithOwners,
 } from "./BlockOwnership";
-import { formatText } from "@/utils/StringUtil";
-import {
-  augment,
-  type ParserRuleContextAugmented,
-} from "./ContextAugmentations";
 
-export interface ErrorDetail {
-  line: number;
-  column: number;
-  msg: string;
-}
+import type { ErrorDetail, ParseResult } from "./ParseResult";
+export type { ErrorDetail, ParseResult };
 
 // ANTLR-generated parser internals (`_interp`, `_errHandler`, `parser`) are not
 // declared by the JS-inferred types, so they are accessed through `any`.
 type Ctx = any;
+/** The parse tree of a whole document. */
+type Root = Context<"ProgContext">;
 
 const errorDetails: ErrorDetail[] = [];
 
@@ -47,11 +35,7 @@ const errorDetails: ErrorDetail[] = [];
 // validate()/parse() below run repeatedly or concurrently (e.g. server-side)
 // without the clear-before/clear-after dance the legacy globals require.
 class CollectingErrorListener extends antlr4.error.ErrorListener {
-  errorDetails: ErrorDetail[];
-  constructor() {
-    super();
-    this.errorDetails = [];
-  }
+  errorDetails: ErrorDetail[] = [];
   syntaxError(
     _recognizer: unknown,
     _offendingSymbol: unknown,
@@ -77,7 +61,13 @@ function isTopLevelBlock(ctx: Ctx) {
 class StrayStatementStrategy extends BlockOwnershipErrorStrategy {
   sync(recognizer: Ctx) {
     if (isTopLevelBlock(recognizer._ctx)) {
-      while (!recognizer.isExpectedToken(recognizer.getTokenStream().LA(1))) {
+      const stream = recognizer.getTokenStream();
+      // Consuming the end of input does not move past it, so skipping stops
+      // there and the parser's own recovery reports what is missing.
+      while (
+        stream.LA(1) !== antlr4.Token.EOF &&
+        !recognizer.isExpectedToken(stream.LA(1))
+      ) {
         const token = recognizer.getCurrentToken();
         const display = (this as Ctx).getTokenErrorDisplay(token);
         recognizer.notifyErrorListeners(
@@ -113,20 +103,22 @@ class StrayTokenListener extends CollectingErrorListener {
       offendingSymbol.type !== antlr4.Token.EOF &&
       (isTopLevelBlock(ctx) || (e && ctx instanceof sequenceParser.ProgContext))
     ) {
-      this.strays.push({ token: offendingSymbol, error: { line, column, msg } });
+      this.strays.push({
+        token: offendingSymbol,
+        error: { line, column, msg },
+      });
     }
   }
-}
-
-function byPosition(a: ErrorDetail, b: ErrorDetail) {
-  return a.line - b.line || a.column - b.column;
 }
 
 // SLL prediction is an order of magnitude faster than full LL and, when it
 // succeeds, is guaranteed to produce the same parse tree. BailErrorStrategy
 // aborts on the first syntax error. Returns null for invalid input.
-function parseWithSll(tokens: Ctx) {
-  readDotColonAsArrow(tokens);
+function parseWithSll(tokens: Ctx, normalized = false) {
+  if (!normalized) {
+    readDotColonAsArrow(tokens);
+    readInAsName(tokens);
+  }
   tokens.seek(0);
   const parser: Ctx = new sequenceParser(tokens);
   parser.removeErrorListeners();
@@ -151,6 +143,16 @@ function parseWithSll(tokens: Ctx) {
 // the document, as every stray token did before they were skipped.
 const MAX_STRAY_PASSES = 8;
 
+function balancedBraces(stream: Ctx) {
+  let depth = 0;
+  for (const token of stream.tokens) {
+    if (token.channel !== antlr4.Token.DEFAULT_CHANNEL) continue;
+    if (token.type === sequenceParser.OBRACE) depth++;
+    else if (token.type === sequenceParser.CBRACE && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+
 /**
  * Parses with full LL. Tokens the parser cannot place at the top level are
  * reported and moved off the default channel, and the document is parsed again
@@ -165,15 +167,25 @@ function parseSkippingStrayTokens(tokens: Ctx) {
     ...repairIncompleteCalls(tokens),
     ...repairLooseTokens(tokens),
   ];
+  // A successful bail-mode parse can reuse repaired calls too. A brace
+  // without a match still needs the recovery strategy that keeps block owners.
+  const onlyCalls = strayErrors.every(
+    ({ msg }) => msg === "missing ')' for the '(' of this call",
+  );
+  if (!strayErrors.length || (onlyCalls && balancedBraces(tokens))) {
+    const tree = parseWithSll(tokens, true);
+    if (tree) return { tree, errors: strayErrors.sort(byPosition) };
+  }
   for (let pass = 1; ; pass++) {
     tokens.seek(0);
-    const parser: Ctx = recoverAtEof(
-      keepBlocksWithOwners(new sequenceParser(tokens)),
+    const parser: Ctx = keepBlocksWithOwners(
+      new sequenceParser(tokens),
+      true,
+      new StrayStatementStrategy(),
     );
     const listener = new StrayTokenListener();
     parser.removeErrorListeners();
     parser.addErrorListener(listener);
-    parser._errHandler = new StrayStatementStrategy();
     const tree = parser.prog();
     if (listener.strays.length === 0 || pass === MAX_STRAY_PASSES) {
       pruneDanglingStatements(tree);
@@ -193,19 +205,22 @@ function parseSkippingStrayTokens(tokens: Ctx) {
   }
 }
 
-function createSilentTokens(code: string) {
-  const chars = new antlr4.InputStream(code);
-  const lexer = new HeaderRecoveringLexer(chars);
-  lexer.removeErrorListeners();
-  return new antlr4.CommonTokenStream(lexer);
+// The lexer prints its errors only for `RootContext`, which reports to the console.
+function tokenize(code: string, printLexerErrors = false) {
+  const lexer = new HeaderRecoveringLexer(new antlr4.InputStream(code));
+  const lexerListener = new CollectingErrorListener();
+  if (!printLexerErrors) lexer.removeErrorListeners();
+  lexer.addErrorListener(lexerListener);
+  const tokens = new antlr4.CommonTokenStream(lexer);
+  return { tokens, lexerErrors: lexerListener.errorDetails };
 }
 
 // Memoize error-free parse results so the same code is parsed once even when
 // multiple render paths (store, SVG export, CLI) need the tree.
-const rootContextCache = new Map<string, Ctx>();
+const rootContextCache = new Map<string, Root>();
 const ROOT_CONTEXT_CACHE_MAX = 10;
 
-function rootContext(code: string) {
+function rootContext(code: string): Root {
   const cached = rootContextCache.get(code);
   if (cached) {
     return cached;
@@ -214,7 +229,7 @@ function rootContext(code: string) {
   // Two-stage parsing: invalid input falls through from SLL to the full LL parse
   // below, which does the error recovery and error reporting.
   // A document that needs a repair is incomplete, even when its tokens parse.
-  const silentTokens = createSilentTokens(code);
+  const silentTokens = tokenize(code).tokens;
   const sllTree =
     repairIncompleteCalls(silentTokens).length === 0
       ? parseWithSll(silentTokens)
@@ -227,58 +242,14 @@ function rootContext(code: string) {
     return sllTree;
   }
 
-  const chars = new antlr4.InputStream(code);
-  const lexer = new HeaderRecoveringLexer(chars);
-  const lexerListener = new CollectingErrorListener();
-  lexer.addErrorListener(lexerListener);
-  const { tree, errors } = parseSkippingStrayTokens(
-    new antlr4.CommonTokenStream(lexer),
-  );
+  const { tokens, lexerErrors } = tokenize(code, true);
+  const { tree, errors } = parseSkippingStrayTokens(tokens);
   for (const { line, column, msg } of errors) {
     console.error(`line ${line}:${column} ${msg}`);
   }
-  errorDetails.push(...[...lexerListener.errorDetails, ...errors].sort(byPosition));
+  errorDetails.push(...[...lexerErrors, ...errors].sort(byPosition));
   return tree;
 }
-
-augment<ParserRuleContextAugmented>(antlr4.ParserRuleContext, {
-  getFormattedText() {
-    const code = this.parser.getTokenStream().getText(this.getSourceInterval());
-    // remove extra quotes, spaces and new lines
-    const text = formatText(code);
-    // A lone unclosed string (`"Bob Sm`) is a name that is still being typed:
-    // formatText only strips a closing pair, so drop the opening quote here.
-    if (
-      this.start &&
-      this.start === this.stop &&
-      this.start.type === sequenceLexer.USTRING
-    ) {
-      // A lone `"` stays as it is: an empty name would throw downstream.
-      return text.length > 1 ? text.replace(/^"/, "") : text;
-    }
-    return text;
-  },
-
-  // Comment is where users have the most flexibility. The parser should make minimal assumptions about
-  // the content and the style including change of line, indentation, etc.
-  getComment() {
-    let tokenIndex = this.start.tokenIndex;
-    const channel = sequenceLexer.channelNames.indexOf("COMMENT_CHANNEL");
-    // Compare the class, not its name: the published bundles minify class names.
-    if (this instanceof sequenceParser.BraceBlockContext) {
-      tokenIndex = this.stop.tokenIndex;
-    }
-    const hiddenTokensToLeft = this.parser
-      .getTokenStream()
-      .getHiddenTokensToLeft(tokenIndex, channel);
-    return (
-      hiddenTokensToLeft &&
-      hiddenTokensToLeft
-        .map((t: { text: string }) => t.text.substring(2)) // skip '//'
-        .join("\n")
-    );
-  },
-});
 
 /**
  * Parse ZenUML DSL with a per-call (reentrant) error listener and return both
@@ -287,20 +258,10 @@ augment<ParserRuleContextAugmented>(antlr4.ParserRuleContext, {
  *
  * @param code ZenUML DSL source
  */
-export function parse(code: string): {
-  rootContext: Ctx;
-  pass: boolean;
-  errorDetails: ErrorDetail[];
-} {
-  const lexerListener = new CollectingErrorListener();
-  const chars = new antlr4.InputStream(code);
-  const lexer = new HeaderRecoveringLexer(chars);
-  lexer.removeErrorListeners();
-  lexer.addErrorListener(lexerListener);
-  const { tree, errors } = parseSkippingStrayTokens(
-    new antlr4.CommonTokenStream(lexer),
-  );
-  const allErrors = [...lexerListener.errorDetails, ...errors].sort(byPosition);
+export function parse(code: string): ParseResult & { rootContext: Root } {
+  const { tokens, lexerErrors } = tokenize(code);
+  const { tree, errors } = parseSkippingStrayTokens(tokens);
+  const allErrors = [...lexerErrors, ...errors].sort(byPosition);
   return {
     rootContext: tree,
     pass: allErrors.length === 0,
@@ -313,10 +274,7 @@ export function parse(code: string): {
  *
  * @param code ZenUML DSL source
  */
-export function validate(code: string): {
-  pass: boolean;
-  errorDetails: ErrorDetail[];
-} {
+export function validate(code: string): ParseResult {
   const { pass, errorDetails } = parse(code);
   return { pass, errorDetails };
 }
@@ -325,20 +283,16 @@ export const ProgContext = sequenceParser.ProgContext;
 export const RootContext = rootContext;
 export const GroupContext = sequenceParser.GroupContext;
 export const ParticipantContext = sequenceParser.ParticipantContext;
-export const Participants = function (ctx: unknown) {
-  const toCollector = ToCollector;
-  return toCollector.getParticipants(ctx);
-};
+export function Participants(ctx: unknown) {
+  return ToCollector.getParticipants(ctx);
+}
 
 export default {
-  RootContext: rootContext,
-  ProgContext: sequenceParser.ProgContext,
-  GroupContext: sequenceParser.GroupContext,
-  ParticipantContext: sequenceParser.ParticipantContext,
-  Participants: function (ctx: unknown) {
-    const toCollector = ToCollector;
-    return toCollector.getParticipants(ctx);
-  },
+  RootContext,
+  ProgContext,
+  GroupContext,
+  ParticipantContext,
+  Participants,
   parse,
   validate,
   ErrorDetails: errorDetails,

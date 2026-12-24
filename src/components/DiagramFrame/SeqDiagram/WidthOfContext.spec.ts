@@ -75,14 +75,17 @@ describe("TotalWidth", () => {
 
     test("uses widest self message for total width", () => {
       // -====S====--====A====--====B====--====C====-
-      //[                --------->  -self---------------------<]
+      //[                --------->             -self---------------------<]
+      // Only the rightmost participant's label grows the width: any other
+      // stays before the next lifeline (Coordinates.withSelfCallGaps).
       const totalWidth = getTotalWidth(
-        "if(x) {A1.method; B1.method { s200 } C1.method { s10 }}",
+        "if(x) {A1.method; B1.method { s10 } C1.method { s200 }}",
       );
       const starterWidth = getParticipantWidth();
       const expectedWidth =
         starterWidth +
         FRAGMENT_PADDING_X +
+        getParticipantWidth() +
         getParticipantWidth() +
         getParticipantWidth() / 2 +
         200 + // widest self message

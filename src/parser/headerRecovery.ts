@@ -6,25 +6,28 @@
 //
 // This plan looks at the whole token list instead. A header that never closes
 // ends at the end of its line, and the tokens the grammar needs are added there.
-// Complete DSL is never rewritten: every edit needs a `(` with no matching `)`,
-// or a keyword with its `(` or `{` missing. Both engines apply the same plan, in
-// HeaderRecoveringLexer (ANTLR) and ZenLexer (Langium). This file imports
-// neither, so the browser bundle of one engine does not pull in the other.
+// Complete headers are never rewritten: every header edit needs a `(` with no
+// matching `)`, or a keyword with its `(` or `{` missing.
+//
+// The plan also applies the line rules of `return` (ADR 0007), which do change
+// complete DSL on purpose: `return B->A: msg` is read as `@return B->A: msg`, and
+// a `return` with nothing after it on its line ends there. `HeaderRecoveringLexer`
+// below applies the plan to the ANTLR token list; the parser and its grammar
+// stay as they are.
+
+import { default as sequenceLexer } from "../generated-parser/sequenceLexer";
+import { TokenEdits } from "./tokenEdits";
 
 /** A token the parser sees. Comments and whitespace are not part of the list. */
 export interface HeaderToken {
-  /** Token name, the same in both engines. The list ends with kind `EOF`. */
+  /** Token name. The list ends with kind `EOF`. */
   kind: string;
   line: number;
 }
 
-export interface HeaderRecoveryPlan {
-  /** Replace tokens `first`..`last` with one ID holding their source text. */
-  merges: { first: number; last: number }[];
-  /** Token kinds to add, with no width and no text, after a token index. */
-  insertions: Map<number, string[]>;
+class HeaderRecoveryPlan extends TokenEdits<number, string> {
   /** Syntax errors to report: `missing <expected> at <token at index>`. */
-  errors: { at: number; expected: string }[];
+  readonly errors: { at: number; expected: string }[] = [];
 }
 
 interface HeaderRule {
@@ -47,6 +50,7 @@ const HEADER_RULES = new Map<string, HeaderRule>([
   ["CRITICAL", { hasParens: true, body: "withParens" }],
   ["SECTION", { hasParens: true, body: "withParens" }],
   ["REF", { hasParens: true, parenRequired: true }],
+  ["ELSE", {}],
   ["TRY", { body: "always" }],
   ["CATCH", { hasParens: true, body: "always" }],
   ["FINALLY", { body: "always" }],
@@ -101,17 +105,7 @@ function matchingClose(tokens: readonly HeaderToken[], open: number): number {
 export function planHeaderRecovery(
   tokens: readonly HeaderToken[],
 ): HeaderRecoveryPlan {
-  const plan: HeaderRecoveryPlan = {
-    merges: [],
-    insertions: new Map(),
-    errors: [],
-  };
-  const insertAfter = (index: number, ...kinds: string[]) => {
-    plan.insertions.set(index, [
-      ...(plan.insertions.get(index) ?? []),
-      ...kinds,
-    ]);
-  };
+  const plan = new HeaderRecoveryPlan();
 
   // Ends an unclosed header at the end of its line. Returns the index of the
   // last header token, or -1 when nothing follows or the line has its block.
@@ -132,7 +126,7 @@ export function planHeaderRecovery(
     if (isRef) {
       // A ref header is a list of names, not free text: `ref(x,` is complete
       // once closed. The grammar requires one name and a `)`.
-      insertAfter(end, ...(end === open ? ["ID", "CPAR"] : ["CPAR"]));
+      plan.insertAfter(end, ...(end === open ? ["ID", "CPAR"] : ["CPAR"]));
       plan.errors.push({ at: end + 1, expected: "')'" });
       return end;
     }
@@ -142,10 +136,31 @@ export function planHeaderRecovery(
       // `a ==` has no expression form, and `)` would not end it: ANTLR would
       // drop that `)` and take the next line as the right operand. The text of
       // an unfinished line becomes one free-text name.
-      plan.merges.push({ first: open + 1, last: end });
+      plan.merge(open + 1, end);
     }
-    insertAfter(end, "CPAR");
+    plan.insertAfter(end, "CPAR");
     return end;
+  };
+
+  // A `}` with no `{` to match, after a header that has no `{`, means the header
+  // lost its `{` while the `}` of its body is still there: `} else` typed over
+  // `} else {` inside a block (#714). Such a header gets a `{` alone, so the
+  // body's `}` closes the body and not the enclosing block. Without such a `}`
+  // the header gets `{}` (#670) instead.
+  const unmatchedCloses: number[] = [];
+  let depth = 0;
+  tokens.forEach(({ kind }, index) => {
+    if (kind === "OBRACE") depth++;
+    else if (kind === "CBRACE" && --depth < 0) {
+      unmatchedCloses.push(index);
+      depth = 0;
+    }
+  });
+  const takeUnmatchedCloseAfter = (index: number): boolean => {
+    const at = unmatchedCloses.findIndex((close) => close > index);
+    if (at < 0) return false;
+    unmatchedCloses.splice(at, 1);
+    return true;
   };
 
   for (let index = 0; index < tokens.length; index++) {
@@ -154,6 +169,7 @@ export function planHeaderRecovery(
     if (!rule) continue;
     const next = tokens[index + 1];
     if (next.kind === "EOF") break; // Nothing follows, so nothing can be swallowed.
+    if (keyword.kind === "ELSE" && next.kind === "IF") continue; // IF's rule applies.
 
     let headerEnd = index;
     let hasParens = false;
@@ -166,7 +182,7 @@ export function planHeaderRecovery(
     } else if (rule.parenRequired) {
       // `if x {` on one line keeps the grammar's own recovery.
       if (next.line === keyword.line) continue;
-      insertAfter(
+      plan.insertAfter(
         index,
         ...(keyword.kind === "REF" ? ["OPAR", "ID", "CPAR"] : ["OPAR", "CPAR"]),
       );
@@ -176,16 +192,167 @@ export function planHeaderRecovery(
     const needsBody =
       rule.body === "always" || (rule.body === "withParens" && hasParens);
     const following = tokens[headerEnd + 1];
-    if (needsBody && following.kind !== "EOF" && following.kind !== "OBRACE") {
-      insertAfter(headerEnd, "OBRACE", "CBRACE");
+    const bodyMissing = following.kind !== "EOF" && following.kind !== "OBRACE";
+    if (bodyMissing && takeUnmatchedCloseAfter(headerEnd)) {
+      plan.insertAfter(headerEnd, "OBRACE");
+      plan.errors.push({ at: headerEnd + 1, expected: "'{'" });
+    } else if (needsBody && bodyMissing) {
+      plan.insertAfter(headerEnd, "OBRACE", "CBRACE");
       plan.errors.push({ at: headerEnd + 1, expected: "'{'" });
     }
     index = headerEnd;
   }
+  planReturnLines(tokens, plan);
   return plan;
 }
 
-/** Whether the plan changes the token list at all. */
-export function isEmptyPlan(plan: HeaderRecoveryPlan): boolean {
-  return plan.merges.length === 0 && plan.insertions.size === 0;
+const NAME_KINDS = new Set(["ID", "DIGIT_LEADING_NAME", "CSTRING", "USTRING"]);
+
+// ADR 0007. `return` reads only what is on its own line.
+// - `return B->A: msg` is an async return: `return` takes the kind of `@return`,
+//   so both forms parse and render alike. `return B->A.m()` (a call, not a
+//   message) keeps its reading. `return A: msg` (ADR 0008) does the same, with
+//   no caller, like `@return A: msg`.
+// - A `return` with nothing after it on its line is an empty return: `;` is
+//   added, so the next line is a statement and not the return value.
+function planReturnLines(
+  tokens: readonly HeaderToken[],
+  plan: HeaderRecoveryPlan,
+): void {
+  const merged = new Set<number>();
+  for (const [first, last] of plan.merges) {
+    for (let index = first; index <= last; index++) merged.add(index);
+  }
+  const onLine = (index: number, line: number) =>
+    index < tokens.length &&
+    tokens[index].kind !== "EOF" &&
+    tokens[index].line === line;
+
+  tokens.forEach(({ kind, line }, index) => {
+    if (kind !== "RETURN" || merged.has(index)) return;
+    const next = tokens[index + 1];
+    if (!next || next.kind === "EOF") return;
+
+    if (
+      onLine(index + 1, line) &&
+      NAME_KINDS.has(next.kind) &&
+      onLine(index + 2, line) &&
+      tokens[index + 2].kind === "ARROW"
+    ) {
+      const afterTo = index + 4;
+      const isCall =
+        onLine(afterTo, line) &&
+        (tokens[afterTo].kind === "DOT" || tokens[afterTo].kind === "OPAR");
+      if (!isCall) plan.retype(index, "ANNOTATION_RET");
+      return;
+    }
+
+    // ADR 0008: `return A: msg` has no caller, like `@return A: msg`.
+    if (
+      onLine(index + 1, line) &&
+      NAME_KINDS.has(next.kind) &&
+      onLine(index + 2, line) &&
+      tokens[index + 2].kind === "COL"
+    ) {
+      plan.retype(index, "ANNOTATION_RET");
+      return;
+    }
+
+    if (next.kind === "CBRACE" || next.kind === "SCOL") return;
+    if (next.line !== line) plan.insertAfter(index, "SCOL");
+  });
 }
+
+// ANTLR tokens and the generated lexer have no useful TypeScript types here;
+// src/parser/index.ts treats them the same way.
+type Token = any;
+
+// Extended below with its protected lexer fields, which the JS types omit.
+const lexerClass = sequenceLexer as any;
+const EOF = -1;
+
+class RecoveringLexer extends lexerClass {
+  /** True when recovery reported a syntax error, so the tree is not error-free. */
+  reportedHeaderError = false;
+  private recovered: Token[] | null = null;
+  private nextIndex = 0;
+
+  nextToken(): Token {
+    if (!this.recovered) this.recovered = this.lexAndRecover();
+    const last = this.recovered.length - 1;
+    return this.recovered[Math.min(this.nextIndex++, last)];
+  }
+
+  private lexAndRecover(): Token[] {
+    const tokens: Token[] = [];
+    let token: Token;
+    do {
+      token = super.nextToken();
+      tokens.push(token);
+    } while (token.type !== EOF);
+
+    // Position in `tokens` (all channels) of each token the parser sees.
+    const positions: number[] = [];
+    tokens.forEach((t, position) => {
+      if (t.channel === 0) positions.push(position);
+    });
+    const visible = positions.map((position) => tokens[position]);
+    const plan = planHeaderRecovery(
+      visible.map((t) => ({
+        kind: t.type === EOF ? "EOF" : lexerClass.symbolicNames[t.type],
+        line: t.line,
+      })),
+    );
+
+    for (const { at, expected } of plan.errors) {
+      this.reportedHeaderError = true;
+      const offending = visible[at];
+      this.getErrorListenerDispatch().syntaxError(
+        this,
+        null,
+        offending.line,
+        offending.column,
+        `missing ${expected} at '${offending.text}'`,
+        null,
+      );
+    }
+    return plan.apply(
+      tokens,
+      (index) => positions[index],
+      (token, kind) => this.emptyTokenAfter(kind, token),
+      (token, kind, last) => this.rewrite(token, kind, last),
+    );
+  }
+
+  // Retype without changing source spelling; a merge reads the whole range.
+  private rewrite(token: Token, kind?: string, last?: Token): Token {
+    return this._factory.create(
+      token.source,
+      last ? lexerClass.ID : lexerClass[kind!],
+      last ? this._input.getText(token.start, last.stop) : token.text,
+      token.channel,
+      token.start,
+      last ? last.stop : token.stop,
+      token.line,
+      token.column,
+    );
+  }
+
+  // No width: it starts right after the token it follows, so source ranges and
+  // text stay those of the real tokens.
+  private emptyTokenAfter(kind: string, before: Token): Token {
+    return this._factory.create(
+      before.source,
+      lexerClass[kind],
+      "",
+      0,
+      before.stop + 1,
+      before.stop,
+      before.line,
+      before.column + (before.stop - before.start) + 1,
+    );
+  }
+}
+
+export const HeaderRecoveringLexer =
+  RecoveringLexer as unknown as typeof sequenceLexer;

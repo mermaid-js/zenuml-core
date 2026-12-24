@@ -2,6 +2,7 @@
 
 Date: 2026-10-19
 Status: Proposed. Decision 2 (prefix `--zu-`, declared only on `.zenuml`) confirmed by the maintainer on 2026-10-20.
+Amended 2026-12-06: popovers no longer play the 120 ms exit animation; a closing popover unmounts at once. The 200 ms enter stays. Decided by the maintainer to cut code (the exit needed a presence hook to keep closed popovers mounted).
 
 ## Context
 

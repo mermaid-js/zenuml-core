@@ -1,9 +1,12 @@
+import type { ReactNode } from "react";
 import Icon from "@/components/Icon/Icons";
 import { cn } from "@/utils";
+import { FragmentTab, FragmentTabLabel } from "./FragmentTab";
 import { useCapClick } from "@/store/interaction/useCan";
 
 export const CollapseButton = (props: {
   label: string;
+  leading?: ReactNode;
   collapsed?: boolean;
   onClick?: () => void;
   style?: React.CSSProperties;
@@ -18,29 +21,29 @@ export const CollapseButton = (props: {
   } = useCapClick("collapse", props.onClick);
   return (
     <div
-      className={cn(
-        "collapsible-header flex w-full justify-between",
-        props.className,
-      )}
+      className={cn("collapsible-header flex", props.className)}
       style={props.style}
       {...pressProps}
     >
-      {/* Small caps only fill the lower part of the 16px line box, so their ink
-          sits ~1.5px below the icon and number centres; nudge them back up. */}
-      <label className="mb-0 -translate-y-[1.5px] [font-variant-caps:all-small-caps]">
-        {props.label}
-      </label>
+      {props.leading ? (
+        <FragmentTab label={props.label} leading={props.leading} />
+      ) : (
+        <FragmentTabLabel>{props.label}</FragmentTabLabel>
+      )}
       {props.collapsed ? (
         <Icon
           name="collapse-unexpanded"
-          className={cn("w-4 h-4", canCollapse && "cursor-pointer")}
+          className={cn(
+            "absolute right-1 top-1 w-4 h-4 text-skin-fragment",
+            canCollapse && "cursor-pointer",
+          )}
           onClick={onClick}
         />
       ) : (
         <Icon
           name="collapse-expanded"
           className={cn(
-            "w-4 h-4 collapse-button cursor-pointer hidden",
+            "absolute right-1 top-1 w-4 h-4 text-skin-fragment collapse-button cursor-pointer hidden",
             canCollapse && "group-[.fragment]:group-hover:inline-block",
             props.collapsed && "inline-block",
           )}

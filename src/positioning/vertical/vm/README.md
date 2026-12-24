@@ -59,19 +59,15 @@ classDiagram
     class FragmentSingleBlockVM {
       +kind: "loop" | "opt" | "par" | "section" | "critical"
     }
-    class FragmentTryCatchVM {
-      +kind: "tcf"
-    }
-    class FragmentAltVM {
-      +kind: "alt"
+    class FragmentMultiSectionVM {
+      +kind: "alt" | "tcf"
     }
     class FragmentRefVM {
       +kind: "ref"
     }
 
     StatementVM <|-- FragmentSingleBlockVM
-    StatementVM <|-- FragmentTryCatchVM
-    StatementVM <|-- FragmentAltVM
+    StatementVM <|-- FragmentMultiSectionVM
     StatementVM <|-- FragmentRefVM
 
     class createStatementVM {

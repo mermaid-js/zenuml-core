@@ -1,3 +1,5 @@
+@use "legacy-theme";
+
 $fragmentBorderColor: rgba(0, 0, 0, 0.3);
 $nameBackgroundColor: rgba(0, 0, 0, 0.07);
 $messageLineColor: #000;
@@ -17,13 +19,7 @@ $dividerBorderColor: #000;
       box-shadow: 2px 2px 0 $dividerBorderColor;
     }
 
-    .left {
-      background: $dividerBackgroundColor;
-    }
-
-    .right {
-      background: $dividerBackgroundColor;
-    }
+    @include legacy-theme.divider-rails($dividerBackgroundColor);
   }
 
   .lifeline {
@@ -39,20 +35,7 @@ $dividerBorderColor: #000;
   }
 
   .message {
-    .name {
-      color: $messageLineColor;
-    }
-
-    border-bottom-color: $messageLineColor;
-
-    svg {
-      polyline {
-        stroke: $messageLineColor;
-      }
-      polyline.head {
-        fill: $messageLineColor;
-      }
-    }
+    @include legacy-theme.message-color($messageLineColor, $label: true);
   }
 
   .occurrence {

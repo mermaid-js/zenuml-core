@@ -17,11 +17,11 @@ const LEGACY_DEFAULT_STYLES = `
   .frame-border-outer { fill: #666; }
   .frame-border-inner { fill: #ffffff; }
   .frame-header-bg { fill: #ffffff; }
-  .frame-header-line { stroke: #666; stroke-width: 1; shape-rendering: crispEdges; }
+  .frame-header-line { fill: none; stroke: #666; stroke-width: 1; }
   .frame-title { font-family: "IBM Plex Sans", Helvetica, Verdana, serif; font-size: 14px; font-weight: 400; fill: #222; }
   .participant-box { fill: #ffffff; stroke: #666; stroke-width: 1; }
   .participant-label { font-family: "IBM Plex Sans", Helvetica, Verdana, serif; font-size: 14px; fill: #222; }
-  .stereotype-label { fill: #222; }
+  .stereotype-label { font-family: "IBM Plex Sans", Helvetica, Verdana, serif; fill: #222; }
   .participant-icon { color: #222; }
   .lifeline { stroke: #666; stroke-width: 1; }
   .message-line { stroke: #000; stroke-width: 1; shape-rendering: crispEdges; }
@@ -31,7 +31,8 @@ const LEGACY_DEFAULT_STYLES = `
   .self-call-line { stroke: #000; stroke-width: 1; fill: none; }
   .occurrence { fill: #dedede; stroke: #666; stroke-width: 1; shape-rendering: crispEdges; }
   .fragment-border { fill: none; stroke: #666; stroke-width: 1; }
-  .fragment-header { fill: #dedede; fill-opacity: 0.498; stroke: none; shape-rendering: crispEdges; }
+  .fragment-header { fill: #dedede; fill-opacity: 0.498; stroke: none; }
+  .fragment-header-rule { fill: none; stroke: #e5e7eb; stroke-width: 1; }
   .fragment-number-bg { fill: #6b7280; fill-opacity: 0.1; stroke: none; }
   .message-number-bg { fill: #6b7280; fill-opacity: 0.1; stroke: none; }
   .fragment-label { font-family: "IBM Plex Sans", Helvetica, Verdana, serif; font-size: 14px; font-weight: 400; font-variant-caps: all-small-caps; fill: #000; }
@@ -69,7 +70,9 @@ describe("SVG theme palettes", () => {
     const code = "A.method() { if (x) { B.reply() } }";
     const mermaid = renderToSvg(code, { theme: "theme-mermaid" }).svg;
     expect(mermaid).toContain(".arrow-head { fill: #666; stroke: #666;");
-    expect(mermaid).toContain(".fragment-header { fill: #ffffff; fill-opacity: 1;");
+    expect(mermaid).toContain(
+      ".fragment-header { fill: #ffffff; fill-opacity: 1;",
+    );
     expect(mermaid).not.toBe(renderToSvg(code, { theme: "theme-default" }).svg);
   });
 
@@ -87,15 +90,20 @@ describe("SVG theme palettes", () => {
         buildThemeStyles(THEME_PALETTES[name]),
       ),
     );
-    // 7 names: clean-dark and darcula share dark's palette, so five remain:
-    // default, mermaid, clean-light, dark, neon.
-    expect(distinct.size).toBe(5);
+    // 15 names: clean-dark and darcula share dark's palette, so 13 remain:
+    // default, mermaid, clean-light, dark, neon, the five legacy names and
+    // the three Web Sequence templates.
+    expect(distinct.size).toBe(13);
   });
 
   it("gives every theme exactly the theme-default slot set", () => {
-    const slots = Object.keys(THEME_PALETTES["theme-default"]).sort();
+    const required = (palette: SvgPalette) =>
+      Object.keys(palette)
+        .filter((slot) => slot !== "fragmentHeaderRule" && slot !== "titleBg")
+        .sort();
+    const slots = required(THEME_PALETTES["theme-default"]);
     for (const name of Object.keys(THEME_PALETTES) as SvgTheme[]) {
-      expect(Object.keys(THEME_PALETTES[name]).sort(), name).toEqual(slots);
+      expect(required(THEME_PALETTES[name]), name).toEqual(slots);
     }
   });
 
@@ -148,7 +156,9 @@ const TAILWIND_CSS = readFileSync(
 );
 
 /** `--name: value;` declarations per selector, from every flat CSS block. */
-function cssVarsBySelector(css: string): Record<string, Record<string, string>> {
+function cssVarsBySelector(
+  css: string,
+): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {};
   const block = /([^{}]+?)\s*\{([^{}]*)\}/g;
   let m: RegExpExecArray | null;
@@ -166,6 +176,17 @@ function cssVarsBySelector(css: string): Record<string, Record<string, string>> 
 }
 
 const VARS = cssVarsBySelector(TAILWIND_CSS);
+for (const plugin of tailwindConfig.plugins) {
+  plugin({
+    addBase(rules: Record<string, Record<string, string>>) {
+      for (const [selector, declarations] of Object.entries(rules)) {
+        for (const name of selector.split(", ")) {
+          Object.assign((VARS[name] ??= {}), declarations);
+        }
+      }
+    },
+  });
+}
 
 /** Custom properties in force under `.theme-x`: the theme's own over `:root`. */
 function themeVars(theme: string): Record<string, string> {
@@ -173,7 +194,10 @@ function themeVars(theme: string): Record<string, string> {
 }
 
 /** Resolve `var(--a, var(--b, literal))` against a theme's custom properties. */
-function resolveChain(chain: string, vars: Record<string, string>): string | undefined {
+function resolveChain(
+  chain: string,
+  vars: Record<string, string>,
+): string | undefined {
   const s = chain.trim();
   if (!s.startsWith("var(")) return s;
   const inner = s.slice(4, -1);
@@ -196,18 +220,32 @@ function normalise(color: string): { hex: string; alpha: number } {
   }
   const m = c.match(/^rgba?\(([^)]+)\)$/);
   if (!m) throw new Error(`cannot normalise colour: ${color}`);
-  const parts = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
-  const hex = `#${parts.slice(0, 3).map((n) => n.toString(16).padStart(2, "0")).join("")}`;
+  const parts = m[1]
+    .split(/[\s,/]+/)
+    .filter(Boolean)
+    .map(Number);
+  const hex = `#${parts
+    .slice(0, 3)
+    .map((n) => n.toString(16).padStart(2, "0"))
+    .join("")}`;
   return { hex, alpha: parts.length > 3 ? parts[3] : 1 };
 }
 
 const cfg = tailwindConfig.theme.extend;
 describe("transparent outer canvas across theme CSS", () => {
-  for (const selector of Object.keys(VARS).filter((key) => /^\.theme-[a-z-]+$/.test(key))) {
+  for (const selector of Object.keys(VARS).filter((key) =>
+    /^\.theme-[a-z-]+$/.test(key),
+  )) {
     const theme = selector.slice(1);
     it(`${theme}: canvas is transparent while frame remains painted`, () => {
-      const canvas = resolveChain(cfg.backgroundColor.skin.canvas, themeVars(theme));
-      const frame = resolveChain(cfg.backgroundColor.skin.frame, themeVars(theme));
+      const canvas = resolveChain(
+        cfg.backgroundColor.skin.canvas,
+        themeVars(theme),
+      );
+      const frame = resolveChain(
+        cfg.backgroundColor.skin.frame,
+        themeVars(theme),
+      );
       expect(canvas).toBe("transparent");
       expect(frame).toBeDefined();
       expect(frame).not.toBe("transparent");
@@ -216,10 +254,17 @@ describe("transparent outer canvas across theme CSS", () => {
 });
 
 /** Palette slot -> the tailwind.config.js chain the DOM uses for it. */
-const SLOT_CHAINS: Record<Exclude<keyof SvgPalette, "fontFamily" | "fragmentHeaderOpacity" | "numberBgOpacity">, string> = {
+const SLOT_CHAINS: Record<
+  Exclude<
+    keyof SvgPalette,
+    "fontFamily" | "fragmentHeaderOpacity" | "numberBgOpacity"
+  >,
+  string
+> = {
   frameBorder: cfg.borderColor.skin.frame,
   frameBg: cfg.backgroundColor.skin.frame,
   titleText: cfg.textColor.skin.title,
+  titleBg: cfg.backgroundColor.skin.title,
   participantBg: cfg.backgroundColor.skin.participant,
   participantBorder: cfg.borderColor.skin.participant,
   lifeline: cfg.backgroundColor.skin.lifeline,
@@ -230,6 +275,7 @@ const SLOT_CHAINS: Record<Exclude<keyof SvgPalette, "fontFamily" | "fragmentHead
   occurrenceBorder: cfg.borderColor.skin.occurrence,
   fragmentBorder: cfg.borderColor.skin.fragment,
   fragmentHeaderBg: cfg.backgroundColor.skin["fragment-header"],
+  fragmentHeaderRule: cfg.borderColor.skin["fragment-header-rule"],
   fragmentHeaderText: cfg.textColor.skin["fragment-header"],
   fragmentText: cfg.textColor.skin.fragment,
   guardOpacity: cfg.opacity["skin-guard"],
@@ -246,13 +292,34 @@ const SLOT_CHAINS: Record<Exclude<keyof SvgPalette, "fontFamily" | "fragmentHead
   guardText: cfg.textColor.skin.guard,
 };
 
+/**
+ * The SCSS themes and Web Sequence's template CSS have no DOM slot chain;
+ * tests/svg-view-themes.spec.ts and tests/svg-view-web-sequence.spec.ts
+ * check them in a browser.
+ */
+const LEGACY: string[] = [
+  "theme-blue",
+  "theme-black-white",
+  "theme-star-uml",
+  "blue-river",
+  "theme-blue-river",
+  "theme-ws-blue",
+  "theme-ws-black-white",
+  "theme-ws-star-uml",
+];
+
 describe("SVG palette parity with the DOM slot chains", () => {
-  for (const theme of Object.keys(THEME_PALETTES) as SvgTheme[]) {
+  for (const theme of (Object.keys(THEME_PALETTES) as SvgTheme[]).filter(
+    (name) => !LEGACY.includes(name),
+  )) {
     it(`${theme}: every palette slot equals its resolved DOM chain`, () => {
       const palette = THEME_PALETTES[theme];
       const vars = themeVars(theme);
       const mismatches: string[] = [];
-      for (const [slot, chain] of Object.entries(SLOT_CHAINS) as [keyof typeof SLOT_CHAINS, string][]) {
+      for (const [slot, chain] of Object.entries(SLOT_CHAINS) as [
+        keyof typeof SLOT_CHAINS,
+        string,
+      ][]) {
         const resolved = resolveChain(chain, vars);
         if (resolved === undefined) {
           mismatches.push(`${slot}: chain resolves to nothing`);
@@ -265,20 +332,40 @@ describe("SVG palette parity with the DOM slot chains", () => {
           continue;
         }
         const dom = normalise(resolved);
-        const svg = normalise(palette[slot]);
+        const value =
+          slot === "titleBg"
+            ? (palette.titleBg ?? palette.frameBg)
+            : slot === "fragmentHeaderRule"
+              ? (palette.fragmentHeaderRule ?? palette.fragmentSeparator)
+              : palette[slot];
+        const svg = normalise(value);
         if (slot === "fragmentHeaderBg") {
-          if (dom.alpha.toFixed(3) !== Number(palette.fragmentHeaderOpacity).toFixed(3)) {
-            mismatches.push(`fragmentHeaderOpacity: DOM ${dom.alpha.toFixed(3)} vs SVG ${palette.fragmentHeaderOpacity}`);
+          if (
+            dom.alpha.toFixed(3) !==
+            Number(palette.fragmentHeaderOpacity).toFixed(3)
+          ) {
+            mismatches.push(
+              `fragmentHeaderOpacity: DOM ${dom.alpha.toFixed(3)} vs SVG ${palette.fragmentHeaderOpacity}`,
+            );
           }
         } else if (slot === "numberBg") {
-          if (dom.alpha.toFixed(3) !== Number(palette.numberBgOpacity).toFixed(3)) {
-            mismatches.push(`numberBgOpacity: DOM ${dom.alpha.toFixed(3)} vs SVG ${palette.numberBgOpacity}`);
+          if (
+            dom.alpha.toFixed(3) !== Number(palette.numberBgOpacity).toFixed(3)
+          ) {
+            mismatches.push(
+              `numberBgOpacity: DOM ${dom.alpha.toFixed(3)} vs SVG ${palette.numberBgOpacity}`,
+            );
           }
           if (dom.alpha === 0) continue; // colour is irrelevant at opacity 0
         } else if (dom.alpha !== 1) {
-          mismatches.push(`${slot}: DOM value ${resolved} carries alpha; the SVG palette has no slot for it`);
+          mismatches.push(
+            `${slot}: DOM value ${resolved} carries alpha; the SVG palette has no slot for it`,
+          );
         }
-        if (dom.hex !== svg.hex) mismatches.push(`${slot}: DOM ${resolved} -> ${dom.hex} vs SVG ${palette[slot]}`);
+        if (dom.hex !== svg.hex)
+          mismatches.push(
+            `${slot}: DOM ${resolved} -> ${dom.hex} vs SVG ${palette[slot]}`,
+          );
       }
       expect(mismatches).toEqual([]);
     });
@@ -288,7 +375,10 @@ describe("SVG palette parity with the DOM slot chains", () => {
     // The divider keeps its colours inline so bracket styles keep precedence;
     // the strings must stay the config's chains.
     const src = readFileSync(
-      resolve(__dirname, "../components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Divider/Divider.tsx"),
+      resolve(
+        __dirname,
+        "../components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Divider/Divider.tsx",
+      ),
       "utf8",
     );
     expect(src).toContain(`"${cfg.borderColor.skin.divider}"`);

@@ -3,38 +3,37 @@
  * and the positioning engine output.
  */
 import type { Coordinates } from "@/positioning/Coordinates";
-import type { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
-import { measureSvgParticipantLabelWidth } from "@/positioning/WidthProviderFunc";
+import {
+  measureSvgParticipantLabelWidth,
+  measureTextWithFont,
+} from "@/positioning/WidthProviderFunc";
 import {
   participantDisplayName,
   participantHasIcon,
   type IParticipantModel,
 } from "@/parser/IParticipantModel";
-import type { HeadNode } from "@/parser/AntlrTypes";
+import type { groupScene } from "@/parser/groupScene";
+import { GROUP_MARGIN, groupBounds } from "@/positioning/groupBounds";
 import { MARGIN, MIN_PARTICIPANT_WIDTH } from "@/positioning/Constants";
-import { TextType } from "@/positioning/Coordinate";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
-import { GroupContext, Participants } from "@/parser";
-import type {
-  ParticipantGeometry,
-  LifelineGeometry,
-  GroupGeometry,
-} from "./geometry";
 import {
   PARTICIPANT_TOP_SPACE,
   PARTICIPANT_BOX_PADDING,
   PARTICIPANT_ICON_ROW_WIDTH,
   PARTICIPANT_EMOJI_WIDTH,
   PARTICIPANT_VISUAL_HEIGHT,
-  PARTICIPANT_MAX_WIDTH,
+  PARTICIPANT_NAME_MAX_WIDTH,
 } from "./svgConstants";
+
+export type ParticipantGeometry = ReturnType<typeof buildParticipants>[number];
+export type LifelineGeometry = ReturnType<typeof buildLifelines>[number];
+export type GroupGeometry = ReturnType<typeof buildGroups>[number];
 
 export function buildParticipants(
   models: IParticipantModel[],
   coordinates: Coordinates,
-  verticalCoordinates: VerticalCoordinates,
-  measureText?: (text: string, type: TextType) => number,
-): ParticipantGeometry[] {
+  creationTops: Map<string, number>,
+) {
   return models.map((m) => {
     const centerX = coordinates.getPosition(m.name);
     const halfWidth = coordinates.half(m.name);
@@ -45,7 +44,7 @@ export function buildParticipants(
     let width: number;
     let measuredTextWidth: number | undefined;
     let measuredStereotypeWidth: number | undefined;
-    if (measureText && m.name !== _STARTER_) {
+    if (m.name !== _STARTER_) {
       const textWidth = measureSvgParticipantLabelWidth(
         participantDisplayName(m),
       );
@@ -66,19 +65,17 @@ export function buildParticipants(
         measuredStereotypeWidth != null
           ? measuredStereotypeWidth + STEREOTYPE_BOX_OVERHEAD
           : 0;
-      width = Math.min(
-        Math.max(
-          textWidth + padding + iconWidth + emojiWidth,
-          stereotypeBoxWidth,
-          MIN_PARTICIPANT_WIDTH,
-        ),
-        PARTICIPANT_MAX_WIDTH,
+      width = Math.max(
+        textWidth + padding + iconWidth + emojiWidth,
+        stereotypeBoxWidth,
+        MIN_PARTICIPANT_WIDTH,
       );
+      if (!m.label) width = Math.min(width, PARTICIPANT_NAME_MAX_WIDTH);
     } else {
-      width = Math.min(halfWidth * 2 - MARGIN, PARTICIPANT_MAX_WIDTH);
+      width = halfWidth * 2 - MARGIN;
     }
     if (m.name === _STARTER_) width = Math.min(width, 80); // match HTML min-width: 80px
-    const creationTop = verticalCoordinates.getCreationTop(m.name);
+    const creationTop = creationTops.get(m.name);
     const isStarter = m.name === _STARTER_;
     // updateCreationTop subtracts 8px for HTML CSS padding (.life-line-layer .pt-2);
     // SVG has no such padding, so add 8 back to recover the raw VM top, plus the
@@ -96,6 +93,7 @@ export function buildParticipants(
       width,
       height: PARTICIPANT_VISUAL_HEIGHT,
       isStarter,
+      // Kept in the geometry returned by the published renderer.
       showBottom: creationTop == null && !isStarter,
       labelWidth: measuredTextWidth,
       type: m.type,
@@ -111,7 +109,7 @@ export function buildParticipants(
 export function buildLifelines(
   participants: ParticipantGeometry[],
   diagramHeight: number,
-): LifelineGeometry[] {
+) {
   return participants.map((p) => ({
     participantName: p.name,
     x: p.x, // align with occurrence bar center (same as participant center)
@@ -119,31 +117,6 @@ export function buildLifelines(
     bottomY: diagramHeight,
     dashed: true,
   }));
-}
-
-/** One `group` block from the DSL: its name ("" when unnamed) and members. */
-export interface GroupSpec {
-  name: string;
-  participantNames: string[];
-}
-
-/**
- * The `group` blocks of a diagram, in DSL order, read from the parse tree the
- * same way the HTML renderer's LifeLineLayer does. Unnamed groups are kept:
- * the parser gives them no groupId, so grouping by groupId would drop them.
- */
-export function collectGroupSpecs(
-  head: HeadNode | null | undefined,
-): GroupSpec[] {
-  return (head?.children ?? [])
-    .filter((c) => c instanceof GroupContext)
-    .map((g: any) => ({
-      // getFormattedText is installed on every context in src/parser/index.ts
-      name: g.name()?.getFormattedText() ?? "",
-      participantNames: Participants(g)
-        .Array()
-        .map((e: { name: string }) => e.name),
-    }));
 }
 
 /**
@@ -154,35 +127,27 @@ export function collectGroupSpecs(
 export function buildGroups(
   participants: ParticipantGeometry[],
   diagramHeight: number,
-  groupSpecs: GroupSpec[],
-): GroupGeometry[] {
-  // Group outline extends 2px outside the participant bounding box on each side.
-  const GROUP_OUTLINE_MARGIN = -2;
-
+  groupSpecs: ReturnType<typeof groupScene>[],
+) {
   const byName = new Map(participants.map((p) => [p.name, p]));
-  const groups: GroupGeometry[] = [];
-  for (const spec of groupSpecs) {
-    const members = spec.participantNames
-      .map((n) => byName.get(n))
-      .filter((p): p is ParticipantGeometry => p !== undefined);
-    if (members.length === 0) continue;
-
-    // Find bounding box from leftmost to rightmost participant
-    let minLeft = Infinity;
-    let maxRight = -Infinity;
+  return groupSpecs.flatMap((spec) => {
     let minY = Infinity;
-    for (const m of members) {
-      const left = m.x - m.width / 2;
-      const right = m.x + m.width / 2;
-      if (left < minLeft) minLeft = left;
-      if (right > maxRight) maxRight = right;
-      if (m.y < minY) minY = m.y;
-    }
-
-    // Group box: from leftmost participant left edge to rightmost participant right edge,
-    // with a small margin inset (matching HTML's outline positioning).
-    const x = minLeft + GROUP_OUTLINE_MARGIN;
-    const width = maxRight - minLeft - 2 * GROUP_OUTLINE_MARGIN;
+    const bounds = groupBounds(spec.members, (name) => {
+      const participant = byName.get(name);
+      if (!participant) return;
+      if (participant.y < minY) minY = participant.y;
+      return {
+        left: participant.x - participant.width / 2,
+        right: participant.x + participant.width / 2,
+      };
+    });
+    if (!bounds) return [];
+    const center = (bounds.left + bounds.right) / 2;
+    const width = Math.max(
+      bounds.right - bounds.left + 2 * GROUP_MARGIN,
+      spec.name ? measureTextWithFont(spec.name, "13px") + 8 : 0,
+    );
+    const x = center - width / 2;
     // The HTML group container starts at the top of the content region and uses an
     // absolutely-positioned title strip, so the outer outline should stop at the
     // content bottom rather than adding a separate header band to its height.
@@ -198,14 +163,6 @@ export function buildGroups(
     // K=13 is a compromise: g.height=211.5, rendered bottom=255 (viewBox edge), <g> h≈213 (dh≈+1)
     const height = Math.max(0, diagramHeight - y + 13);
 
-    groups.push({
-      name: spec.name,
-      x,
-      y,
-      width,
-      height,
-    });
-  }
-
-  return groups;
+    return [{ name: spec.name, x, y, width, height }];
+  });
 }

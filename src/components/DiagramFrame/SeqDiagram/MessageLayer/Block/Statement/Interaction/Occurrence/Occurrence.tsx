@@ -1,22 +1,17 @@
+import { describeMessageEdit } from "@/utils/messageEdit";
+import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { CollapseButton } from "./CollapseButton";
-import { useEffect, useMemo, useState } from "react";
+import { useOccurrenceCreateDrag } from "./useOccurrenceCreateDrag";
+import { useEffect, useState } from "react";
 import { cn } from "@/utils";
 import { Block } from "../../../Block";
 import { centerOf } from "../../utils";
-import { useAtomValue, useSetAtom } from "jotai";
-import {
-  coordinatesAtom,
-  createMessageDragAtom,
-  diagramElementAtom,
-  enableMessageInsertionAtom,
-  selectedAtom,
-  selectedMessageAtom,
-} from "@/store/Store";
-import { useCan } from "@/store/interaction/useCan";
+import { useAtomValue } from "jotai";
+import { coordinatesAtom } from "@/store/Store";
+import { useIdentityKey } from "@/store/useIdentityKey";
 import { Message } from "../../Message/Message";
-import { clientToLocal, rectToLocal } from "@/utils/diagramCoords";
 import { syncMessageNormalizer } from "@/utils/messageNormalizers";
-import { CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { CSSProperties } from "react";
 import { AssignmentReturnLabel } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/AssignmentReturnLabel";
 
 export const Occurrence = (props: {
@@ -31,14 +26,8 @@ export const Occurrence = (props: {
   interactionWidth?: number;
   enableCreateDrag?: boolean;
 }) => {
-  const messageInsertionEnabled = useAtomValue(enableMessageInsertionAtom);
-  const canCreateMessage = useCan("createMessage");
-  const canHover = useCan("hoverAffordance");
   const coordinates = useAtomValue(coordinatesAtom);
-  const diagramElement = useAtomValue(diagramElementAtom);
-  const setCreateDrag = useSetAtom(createMessageDragAtom);
-  const setSelectedParticipants = useSetAtom(selectedAtom);
-  const setSelectedMessage = useSetAtom(selectedMessageAtom);
+  const { cap, showDragHint, startCreateDrag } = useOccurrenceCreateDrag(props);
   const [collapsed, setCollapsed] = useState(false);
 
   // Guarded: an embedder may block site data, and this component is reachable
@@ -51,103 +40,24 @@ export const Occurrence = (props: {
   }
 
   const computedCenter = () => centerOf(coordinates, props.participant);
-  const hasAnyStatementsExceptReturn = () => {
-    const braceBlock = props.context.braceBlock();
-    if (!braceBlock) return false;
-    const stats = braceBlock.block()?.stat() || [];
-    const len = stats.length;
-    if (len > 1) return true;
-    //when the only one statement is not the RetContext
-    return len === 1 && stats[0]["ret"]() == null;
-  };
+  const { block, assignment } = invocationLayoutOf(props.context);
+  const stats = block?.stat?.() || [];
+  const collapsible =
+    stats.length > 1 || (stats.length === 1 && !stats[0].ret?.());
   const toggle = () => {
     setCollapsed(!collapsed);
   };
 
+  // Expand again only when the message becomes another element, not on every
+  // parse: each parse creates a new context, the identity key survives it.
+  const identityKey = useIdentityKey(props.context);
   useEffect(() => {
     setCollapsed(false);
-  }, [props.context]);
-
-  const assigneeData = useMemo(() => {
-    // Check if context has Assignment function (works for both CreationContext and MessageContext)
-    if (typeof props.context?.Assignment !== "function") {
-      return null;
-    }
-
-    const assignment = props.context.Assignment();
-    if (!assignment) return null;
-    const assignee = assignment.assignee || "";
-    if (!assignee) return null;
-    return {
-      assignee: assignment.assignee,
-      type: assignment.type,
-      assigneePosition: assignment.assigneePosition,
-      typePosition: assignment.typePosition,
-    };
-  }, [props.context]);
+  }, [identityKey]);
 
   const statementNumber = props.number
     ? `${props.number}.${props.context?.Statements()?.length + 1}`
     : undefined;
-  const nestedBlockContext = props.context?.braceBlock?.()?.block?.() ?? null;
-  const insertIndex =
-    props.context?.Statements?.()?.length ??
-    nestedBlockContext?.stat?.()?.length ??
-    0;
-
-  const dragEnabled =
-    !!props.enableCreateDrag && messageInsertionEnabled && canCreateMessage;
-  // The crosshair and the title are hover hints. A running create drag keeps
-  // `createMessage` (it must finish) but not `hoverAffordance`.
-  const showDragHint = dragEnabled && canHover;
-
-  const startCreateDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragEnabled || !diagramElement) {
-      return;
-    }
-
-    const currentTarget = event.currentTarget as HTMLDivElement;
-    const target = event.target as HTMLElement | null;
-    const nestedBlockElement = Array.from(currentTarget.children).find(
-      (child) => child.classList.contains("block"),
-    );
-    if (
-      target?.closest(".occurrence-collapsible-header") ||
-      target?.closest(".message") ||
-      (nestedBlockElement?.contains(target) ?? false) ||
-      target?.closest("[contenteditable='true']")
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    const { centerX: sourceX } = rectToLocal(
-      diagramElement,
-      currentTarget.getBoundingClientRect(),
-    );
-    const { y: sourceY } = clientToLocal(
-      diagramElement,
-      event.clientX,
-      event.clientY,
-    );
-
-    setSelectedMessage(null);
-    setSelectedParticipants([props.participant]);
-    setCreateDrag({
-      source: props.participant,
-      sourceX,
-      sourceY,
-      pointerX: sourceX,
-      pointerY: sourceY,
-      hoverTarget: null,
-      insertIndex,
-      blockContext: nestedBlockContext,
-      hostContext: props.context,
-    });
-  };
-
   return (
     <div
       className={cn(
@@ -162,11 +72,7 @@ export const Occurrence = (props: {
       data-belongs-to={props.participant}
       data-x-offset={0}
       data-debug-center-of={computedCenter()}
-      data-cap={
-        props.enableCreateDrag && messageInsertionEnabled
-          ? "createMessage"
-          : undefined
-      }
+      data-cap={cap}
       onPointerDown={startCreateDrag}
       title={
         showDragHint
@@ -184,19 +90,17 @@ export const Occurrence = (props: {
           </div>
         </>
       )}
-      {hasAnyStatementsExceptReturn() && (
-        <CollapseButton collapsed={collapsed} onClick={toggle} />
-      )}
+      {collapsible && <CollapseButton collapsed={collapsed} onClick={toggle} />}
       {props.context.braceBlock() && (
         <Block
           origin={props.participant}
-          context={props.context.braceBlock().block()}
+          context={block}
           number={props.number}
           collapsed={collapsed}
         ></Block>
       )}
       {/* Render return statement for non-self sync message and creation */}
-      {assigneeData && !props.isSelf && (
+      {assignment && !props.isSelf && (
         <div className={cn("statement-container my-4")}>
           <div
             className={cn(
@@ -209,7 +113,7 @@ export const Occurrence = (props: {
                 "return transform -translate-y-full pointer-events-auto",
                 props.messageClassNames,
               )}
-              context={props.context}
+              edit={describeMessageEdit("return", props.context, "assignment")}
               rtl={!props.rtl}
               type="return"
               number={statementNumber}
@@ -226,10 +130,10 @@ export const Occurrence = (props: {
               }
             >
               <AssignmentReturnLabel
-                assignee={assigneeData.assignee}
-                type={assigneeData.type}
-                assigneePosition={assigneeData.assigneePosition}
-                typePosition={assigneeData.typePosition}
+                assignee={assignment.assignee}
+                type={assignment.type}
+                assigneePosition={assignment.assigneePosition}
+                typePosition={assignment.typePosition}
                 normalizeText={syncMessageNormalizer}
               />
             </Message>

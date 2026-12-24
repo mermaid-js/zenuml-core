@@ -1,12 +1,17 @@
-import type { NameContext, StereotypeContext } from "./ir/contract";
+interface NameContext {
+  getFormattedText(): string;
+  start: { start: number };
+  stop: { stop: number } | null;
+}
 
-/**
- * The words of a `<<stereotype>>`, in source order. Empty for a bare `<<`,
- * `<<>>` or a missing stereotype.
- */
-export const stereotypeNames = (
-  ctx: StereotypeContext | null | undefined,
-): NameContext[] => ctx?.name?.() ?? [];
+interface StereotypeContext {
+  name(): NameContext[];
+}
+
+// The words of a `<<stereotype>>`, in source order. Empty for a bare `<<`,
+// `<<>>` or a missing stereotype.
+const stereotypeNames = (ctx: StereotypeContext | null | undefined) =>
+  ctx?.name?.() ?? [];
 
 /**
  * The stereotype text as the renderer shows it: each word's formatted text

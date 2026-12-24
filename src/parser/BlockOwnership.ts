@@ -17,7 +17,7 @@ import sequenceParser from "../generated-parser/sequenceParser";
 // it. Only the recovering parser is configured here; valid input never gets
 // that far (see the two-stage parse in ./index.ts).
 
-// Parser internals are not declared by antlr4's types.
+// Parser and ATN internals are not declared by antlr4's types.
 type Parser = any;
 type AtnState = any;
 
@@ -55,29 +55,25 @@ function alternativesEntering(parser: Parser, ruleIndex: number) {
   return alternatives;
 }
 
-let braceBlockAlternatives: Map<number, number> | undefined;
-let elseIfAlternatives: Map<number, number> | undefined;
+const ownerAlternatives = new Map<number, Map<number, number>>();
 
 /** The alternative that keeps the input ahead with its owner, if there is one. */
 function ownerAlternative(parser: Parser, input: Parser, decision: number) {
   const token = input.LA(1);
-  if (token === sequenceParser.OBRACE) {
-    braceBlockAlternatives ??= alternativesEntering(
-      parser,
-      sequenceParser.RULE_braceBlock,
-    );
-    return braceBlockAlternatives.get(decision);
+  const rule =
+    token === sequenceParser.OBRACE
+      ? sequenceParser.RULE_braceBlock
+      : // Treat `else if` as one clause so the `if` does not leave its `alt`.
+        token === sequenceParser.ELSE && input.LA(2) === sequenceParser.IF
+        ? sequenceParser.RULE_elseIfBlock
+        : undefined;
+  if (rule === undefined) return;
+  let alternatives = ownerAlternatives.get(rule);
+  if (!alternatives) {
+    alternatives = alternativesEntering(parser, rule);
+    ownerAlternatives.set(rule, alternatives);
   }
-  // `else if` is one clause. The other reading, a bare `else` and a new `if`,
-  // has the same problem as a skipped block: the `if` leaves its `alt`.
-  if (token === sequenceParser.ELSE && input.LA(2) === sequenceParser.IF) {
-    elseIfAlternatives ??= alternativesEntering(
-      parser,
-      sequenceParser.RULE_elseIfBlock,
-    );
-    return elseIfAlternatives.get(decision);
-  }
-  return undefined;
+  return alternatives.get(decision);
 }
 
 /** Does the `{` at the parser's position have a matching `}`? */
@@ -97,9 +93,7 @@ function isClosed(parser: Parser): boolean {
 function followsBlock(parser: Parser, braceBlock: Parser, token: number) {
   const { atn } = parser._interp;
   const call = atn.states[braceBlock.invokingState].transitions[0];
-  return atn
-    .nextTokens(call.followState, braceBlock.parentCtx)
-    .contains(token);
+  return atn.nextTokens(call.followState, braceBlock.parentCtx).contains(token);
 }
 
 /**
@@ -131,7 +125,8 @@ function isStray(parser: Parser): boolean {
   );
 }
 
-export class BlockOwnershipErrorStrategy extends antlr4.error.DefaultErrorStrategy {
+export class BlockOwnershipErrorStrategy extends antlr4.error
+  .DefaultErrorStrategy {
   sync(parser: Parser) {
     if (
       parser._ctx instanceof sequenceParser.BlockContext ||
@@ -147,20 +142,113 @@ export class BlockOwnershipErrorStrategy extends antlr4.error.DefaultErrorStrate
   }
 }
 
-/** Configure a parser that recovers from errors to keep blocks with owners. */
-export function keepBlocksWithOwners(parser: Parser) {
-  parser._errHandler = new BlockOwnershipErrorStrategy();
+const predictions = new Map<
+  string,
+  { tokens: number[]; alternative: number }
+>();
+const expensiveDecisions = new Set<number>();
+const MAX_PREDICTIONS = 1024;
+
+/**
+ * Recovery repeats the same LL lookahead at each structurally identical
+ * statement and argument. Cache its successful prediction, not its parse tree.
+ * Grammar predicates inspect token types only. Invoking states, precedence,
+ * and every raw token type/channel read must match, even across versions or
+ * after a repair. Cache no parser, stream, source text, or error objects.
+ */
+function rememberPredictions(parser: Parser) {
+  const interpreter = parser._interp;
+  const inputs = parser.getTokenStream();
+  const predict = interpreter.adaptivePredict;
+  const look = inputs.LT;
+  const fullContext = interpreter.execATNWithFullContext;
+  interpreter.execATNWithFullContext = function (
+    dfa: Parser,
+    ...args: unknown[]
+  ) {
+    expensiveDecisions.add(dfa.decision);
+    return fullContext.call(this, dfa, ...args);
+  };
+  const tokenAt = (index: number) => {
+    const token = inputs.tokens[index];
+    return token ? token.type * 8 + token.channel : -16;
+  };
+  return function (input: Parser, decision: number, context: Parser) {
+    if (!expensiveDecisions.has(decision))
+      return predict.call(interpreter, input, decision, context);
+    const start = input.index;
+    let key = `${decision}:${parser.getPrecedence()}:${tokenAt(start)}:${tokenAt(start + 1)}:${tokenAt(start + 2)}`;
+    for (let c = context; c; c = c.parentCtx) key += `:${c.invokingState}`;
+    const hit = predictions.get(key);
+    if (hit?.tokens.every((token, i) => tokenAt(start + i) === token))
+      return hit.alternative;
+
+    let end = start;
+    let readBehind = false;
+    inputs.LT = function (k: number) {
+      const token = look.call(this, k);
+      if (token) {
+        end = Math.max(end, token.tokenIndex);
+        readBehind ||= token.tokenIndex < start;
+      }
+      return token;
+    };
+    try {
+      const alternative = predict.call(interpreter, input, decision, context);
+      if (!readBehind && end - start < 64) {
+        if (predictions.size >= MAX_PREDICTIONS)
+          predictions.delete(predictions.keys().next().value!);
+        const tokens = Array.from({ length: end - start + 1 }, (_, i) =>
+          tokenAt(start + i),
+        );
+        predictions.set(key, { alternative, tokens });
+      }
+      return alternative;
+    } finally {
+      inputs.LT = look;
+    }
+  };
+}
+
+/**
+ * Preserve block ownership, then recover a prediction that survived up to EOF:
+ * the missing tokens close the block, so its valid body can still be drawn.
+ * An alternative that failed before EOF is left to ANTLR's usual recovery.
+ * For example, in `A { ...` the head-only path fails at the opening brace
+ * while the head-and-body path reaches EOF. Keeping the latter also keeps the
+ * statements inside the unclosed body. Only the recovering parser uses this.
+ */
+export function keepBlocksWithOwners(
+  parser: Parser,
+  recoverAtEof = false,
+  strategy = new BlockOwnershipErrorStrategy(),
+) {
+  parser._errHandler = strategy;
   const interp = parser._interp;
-  const adaptivePredict = interp.adaptivePredict;
+  const adaptivePredict = rememberPredictions(parser);
   interp.adaptivePredict = function (
     input: Parser,
     decision: number,
     outerContext: Parser,
   ) {
-    return (
-      ownerAlternative(parser, input, decision) ??
-      adaptivePredict.call(this, input, decision, outerContext)
-    );
+    try {
+      return (
+        ownerAlternative(parser, input, decision) ??
+        adaptivePredict.call(this, input, decision, outerContext)
+      );
+    } catch (error) {
+      if (
+        recoverAtEof &&
+        error instanceof antlr4.error.NoViableAltException &&
+        error.offendingToken?.type === antlr4.Token.EOF
+      ) {
+        const alts: number[] = (error.deadEndConfigs?.configs ?? []).map(
+          (config: { alt: number }) => config.alt,
+        );
+        if (alts.length > 0) return Math.min(...alts);
+      }
+      throw error;
+    }
   };
   return parser;
 }

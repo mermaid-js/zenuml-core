@@ -8,25 +8,17 @@ import {
 import { useStore } from "jotai";
 import { useEffect } from "react";
 import {
+  CAPABILITIES,
+  can,
   derivedInteractionAtom,
   exitInteractionAtom,
   interactionAtom,
+  pressExits,
   yieldMenuAtom,
-} from "./interactionAtom";
-import {
-  CAPABILITIES,
-  can,
   type Capability,
   type InteractionState,
-} from "./policy";
-import { type ExitCause, exitListenersOf } from "./useInteractionExit";
-
-/** States a press can leave. A drag holds the pointer; only Escape ends it. */
-const PRESS_EXITS: ReadonlySet<InteractionState["kind"]> = new Set([
-  "participantEditor",
-  "messageMenu",
-  "gapMenu",
-]);
+} from "./interactionAtom";
+import { type ExitCause, exitListenersOf } from "./useCan";
 
 const isCapability = (value: string | null): value is Capability =>
   !!value && (CAPABILITIES as readonly string[]).includes(value);
@@ -36,10 +28,10 @@ const surfaceSelector = (state: InteractionState) =>
 
 /**
  * A consumed press must not act through its follow-up events either:
- * `preventDefault` on `pointerdown` does not cancel `click` or `contextmenu`.
- * Swallow them until the press ends.
+ * `preventDefault` on `pointerdown` does not cancel `click` (or
+ * `contextmenu`). Swallow them until the press ends.
  */
-const swallowFollowUps = () => {
+export const swallowFollowUps = (types = ["click", "contextmenu"]) => {
   const swallow = (event: Event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -47,13 +39,11 @@ const swallowFollowUps = () => {
   };
   const afterPointerUp = () => window.setTimeout(cleanup, 0);
   const cleanup = () => {
-    document.removeEventListener("click", swallow, true);
-    document.removeEventListener("contextmenu", swallow, true);
+    types.forEach((type) => document.removeEventListener(type, swallow, true));
     window.removeEventListener("pointerup", afterPointerUp, true);
     window.removeEventListener("pointercancel", cleanup, true);
   };
-  document.addEventListener("click", swallow, true);
-  document.addEventListener("contextmenu", swallow, true);
+  types.forEach((type) => document.addEventListener(type, swallow, true));
   window.addEventListener("pointerup", afterPointerUp, {
     capture: true,
     once: true,
@@ -120,7 +110,7 @@ export const InteractionController = () => {
       // and nothing else.
       if (store.get(textEditingAtom)) return;
       const state = store.get(interactionAtom);
-      if (!PRESS_EXITS.has(state.kind)) return;
+      if (!pressExits(state)) return;
       if (target?.closest(surfaceSelector(state))) return;
 
       const diagram = store.get(diagramElementAtom);

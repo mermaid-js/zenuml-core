@@ -1,0 +1,198 @@
+.svg-view {
+  position: relative;
+  display: inline-block;
+  margin: 8px;
+}
+.svg-view.naked {
+  margin: 0;
+}
+.svg-view > svg {
+  position: relative;
+  display: block;
+}
+.svg-view[data-numbering="false"]
+  :is(.seq-number, .message-number-bg, .fragment-number-bg) {
+  visibility: hidden;
+}
+/* Editing controls over the drawing; only the controls take the pointer. */
+.svg-overlays {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.svg-lifeline {
+  display: contents;
+}
+/* The HTML view's layers: messages, then participants, then the insert
+   controls on top. */
+.svg-view .participant.svg-participant-hit {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  /* The HTML box's 1 px border, transparent: positions inside the box
+     (a press at its corner, the label) count from the same edge. */
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  pointer-events: auto;
+}
+.svg-participant-hit:focus-visible {
+  box-shadow: 0 0 0 2px #3b82f6;
+  outline: none;
+}
+/* Reset the HTML view's .fragment box: the border and padding are drawn.
+   Host CSS for the HTML view (Web Sequence templates) must not move it. */
+.svg-view .fragment.svg-fragment {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border-width: 0 !important;
+  margin: 0 !important;
+}
+/* The HTML view's message layer: rows take presses as the HTML rows do. */
+.svg-message-layer,
+.svg-message-layer > .block {
+  position: absolute;
+  inset: 0;
+}
+.svg-row {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  pointer-events: auto;
+}
+.svg-message-overlay {
+  position: absolute;
+  pointer-events: none;
+}
+/* `.zenuml .message` (0,2,0) loads after this file in the workbench. */
+.svg-view .svg-message-overlay > .message {
+  position: absolute;
+  inset: 0;
+}
+/* Above the label field: a press on the arrow selects even where the
+   label's box reaches down to it. */
+.svg-arrow-hit {
+  position: absolute;
+  z-index: 2;
+  pointer-events: auto;
+  inset: auto 0 -4px;
+  height: 8px;
+  cursor: pointer;
+  opacity: 0;
+}
+.svg-message-overlay[data-selected="true"] .svg-arrow-hit {
+  opacity: 0.38;
+  background: #60a5fa;
+  border: 0;
+}
+.svg-label-overlay {
+  position: absolute;
+  z-index: 1;
+  pointer-events: auto;
+  white-space: pre;
+  font:
+    15px/15px "IBM Plex Sans",
+    sans-serif;
+}
+/* Title, participant names and conditions: the field sits on the drawn text. */
+.svg-text-overlay {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  white-space: pre;
+  pointer-events: auto;
+  font:
+    14px/16px "IBM Plex Sans",
+    sans-serif;
+}
+.svg-participant-hit > .svg-text-overlay {
+  /* Laid out from the border edge, not from inside the border. */
+  margin: -1px 0 0 -1px;
+  justify-content: center;
+}
+.svg-participant-hit > .svg-text-overlay > div {
+  width: 100%;
+}
+.svg-view .svg-text-overlay .guard-row {
+  padding: 0;
+  min-height: 0;
+}
+.svg-title .title {
+  font-size: 14px;
+}
+:is(
+    .svg-label-overlay,
+    .svg-participant-hit > .svg-text-overlay,
+    .svg-condition,
+    .svg-title[data-drawn="true"]
+  )
+  .editable-span-base:not(.editable-span-editing, .editable-span-hover) {
+  /* Host CSS for the HTML view must not show the label over the drawing. */
+  color: transparent !important;
+  background-color: transparent !important;
+  text-decoration: none !important;
+}
+/* The header band of the HTML frame: a press there is outside every field. */
+.svg-view .header {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 34px;
+  pointer-events: auto;
+}
+/* Insertion controls: the layers pass the pointer; their buttons take it. */
+.svg-insert-layer {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.svg-create-layer {
+  inset: 0;
+}
+.svg-gap {
+  position: absolute;
+  pointer-events: none;
+}
+.svg-occurrence-hit {
+  position: absolute;
+  pointer-events: auto;
+}
+/* Collapse controls (ADR 0002: view-only, live in every mode). The fragment
+   header's control sits where the drawing puts its expand icon: 4 px in
+   from the bar's top and right. */
+.svg-view .svg-fragment > .svg-fragment-header {
+  position: absolute;
+  right: auto;
+  box-sizing: border-box;
+  line-height: 16px;
+}
+/* While collapsed, the drawing shows the expand icon; the control over it
+   takes the press but does not paint. */
+.svg-fragment-header .collapsible-header > span:not(.collapse-button),
+.svg-occurrence-hit .occurrence-collapsible-header > span {
+  opacity: 0;
+}
+/* Above the call's statement rows, which lie over the bar. */
+.svg-view .svg-occurrence-hit > .occurrence-collapsible-header {
+  z-index: 1;
+  top: 2px;
+  left: -4px;
+}
+/* The HTML view reveals the collapse control while its `.occurrence`
+   group is hovered, its statements included. The hit box is not classed
+   `.occurrence`, which the themes paint. */
+:is(
+    .svg-occurrence-hit:hover,
+    .svg-row:has(> .svg-row:hover) > .svg-occurrence-hit
+  )
+  [class~="group-[.occurrence]:group-hover:block"] {
+  display: block;
+}

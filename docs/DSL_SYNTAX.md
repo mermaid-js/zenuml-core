@@ -267,13 +267,28 @@ B: event payload
 ### Async return
 
 ```
+return A->B: response text
+```
+
+Write it on one line. It draws a dashed return message from `A` to `B` ([ADR 0007](adr/0007-return-with-an-arrow.md)).
+
+Leave out the caller to return from the participant whose method you are in ([ADR 0008](adr/0008-return-without-a-caller.md)):
+
+```
+A.m() {
+  B.n() {
+    return A: response text
+  }
+}
+```
+
+This draws the same dashed return from `B` to `A` as `return B->A: response text`.
+
+Legacy forms, still supported and drawn the same:
+
+```
 A --> B: response text
-```
-
-Or using annotation:
-
-```
-@Return A --> B: response
+@return A->B: response text
 ```
 
 ---
@@ -296,6 +311,14 @@ With semicolon:
 
 ```
 return value;
+```
+
+`return` reads only what is on its own line. A `return` with nothing after it ends there, and the next line is
+the next statement:
+
+```
+return
+Audit.log()   // a call after the return, not the return value
 ```
 
 ---
@@ -332,9 +355,22 @@ service = new OrderService(config, timeout)
 
 ```
 service = new OrderService() {
-  service.init()
+  init()
 }
 ```
+
+Inside the block the new participant is the sender, so `init()` is its own method.
+
+### Calling an assigned instance
+
+`o = new Order()` creates one participant, and its name is `o:Order`. The variable alone does not refer to it. Use the full name in quotes:
+
+```
+o = new Order()
+"o:Order".save()
+```
+
+`o.save()` calls a different participant named `o`, and adds it to the diagram if it is not there.
 
 ---
 
@@ -569,7 +605,7 @@ Annotations start with `@` and serve multiple purposes:
 | `@Collections` | Participant type: collections icon |
 | `@Queue` | Participant type: queue icon |
 | `@Starter` / `@starter` | Designate the initiating participant |
-| `@Return` / `@return` | Mark an async return message |
+| `@Return` / `@return` | Mark an async return message (legacy: prefer `return A->B: msg`) |
 | `@Reply` / `@reply` | Alias for `@Return` |
 
 Any other `@Name` token is treated as a participant type annotation.

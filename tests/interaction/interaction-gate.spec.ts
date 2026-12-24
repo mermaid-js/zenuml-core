@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { clickMessageArrow } from "./clickMessageArrow";
 
 // ADR 0002 P3: one input gate and one click-away / Escape owned by the
@@ -22,7 +23,7 @@ const setup = async (page: Page) => {
       enableMessageReorder: true,
     });
   }, CODE);
-  await expect(page.locator(".fragment-alt")).toHaveCount(1);
+  await expect(page.locator("div.fragment-alt")).toHaveCount(1);
 };
 
 const openGapMenu = async (page: Page, index: number) => {
@@ -128,7 +129,7 @@ test("a press on a collapse button while the editor is open commits the draft an
   page,
 }) => {
   await setup(page);
-  const alt = page.locator(".fragment-alt");
+  const alt = page.locator("div.fragment-alt");
   const header = alt.locator(":scope > .header");
   await header.hover();
   const iconBox = (await header.locator(".collapse-button").boundingBox())!;

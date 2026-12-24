@@ -20,7 +20,9 @@ function renderTitle(code: string) {
 }
 
 function saveTitle(view: ReturnType<typeof renderTitle>, newTitle: string) {
-  const span = view.container.querySelector<HTMLElement>(".editable-span-base")!;
+  const span = view.container.querySelector<HTMLElement>(
+    ".editable-span-base",
+  )!;
   fireEvent.click(span);
   span.innerText = newTitle;
   fireEvent.blur(span);
@@ -40,7 +42,7 @@ describe("DiagramTitle", () => {
 
   it("replaces only the title content when it has trailing spaces", () => {
     const view = renderTitle("title Foo   \nA->B: hello\n");
-    expect(saveTitle(view, "Bar")).toBe("title Bar\nA->B: hello\n");
+    expect(saveTitle(view, "Bar")).toBe("title Bar   \nA->B: hello\n");
   });
 
   it("edits a title that has no trailing newline", () => {

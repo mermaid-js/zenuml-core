@@ -2,9 +2,7 @@ import {
   createMessageDragAtom,
   diagramElementAtom,
   enableParticipantStyleEditingAtom,
-  messageReorderDragAtom,
-  messageReorderDropAtom,
-  messageReorderPendingAtom,
+  messageReorderAtom,
   modeAtom,
   RenderMode,
   selectedAtom,
@@ -334,14 +332,14 @@ describe("central Escape", () => {
 
   it("cancels a pending or running reorder", () => {
     const { store } = setup((s) => {
-      s.set(messageReorderPendingAtom, { key: "1-2", startX: 0, startY: 0 });
-      s.set(messageReorderDragAtom, "1-2");
-      s.set(messageReorderDropAtom, { key: "3-4", place: "after" });
+      s.set(messageReorderAtom, {
+        phase: "dragging",
+        key: "1-2",
+        drop: { key: "3-4", place: "after" },
+      });
     });
     escape();
-    expect(store.get(messageReorderPendingAtom)).toBeNull();
-    expect(store.get(messageReorderDragAtom)).toBeNull();
-    expect(store.get(messageReorderDropAtom)).toBeNull();
+    expect(store.get(messageReorderAtom)).toBeNull();
     expect(store.get(interactionAtom).kind).toBe("idle");
   });
 
@@ -379,7 +377,8 @@ describe("a derived state replaces a stored menu in the model (R1)", () => {
       s.set(enterMenuAtom, { kind: "messageMenu", start: 1, end: 2 }),
     );
     act(() =>
-      store.set(messageReorderPendingAtom, {
+      store.set(messageReorderAtom, {
+        phase: "pending",
         key: "1-2",
         startX: 0,
         startY: 0,

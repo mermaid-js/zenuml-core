@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  canTransformMessageType,
   type MessageArrowType,
   retypeMessageInDsl,
   transformMessageType,
@@ -59,7 +58,7 @@ describe("messageTypeTransform", () => {
 
   it("rejects sync to return when there is no explicit source", () => {
     expect(
-      canTransformMessageType({
+      transformMessageType({
         line: "A.method()",
         currentType: "sync",
         targetType: "return",
@@ -67,12 +66,12 @@ describe("messageTypeTransform", () => {
         target: "A",
         signature: "method()",
       }),
-    ).toBe(false);
+    ).toBeNull();
   });
 
   it("rejects conversions for statements with inline blocks", () => {
     expect(
-      canTransformMessageType({
+      transformMessageType({
         line: "A->B.method() {",
         currentType: "sync",
         targetType: "async",
@@ -80,7 +79,7 @@ describe("messageTypeTransform", () => {
         target: "B",
         signature: "method()",
       }),
-    ).toBe(false);
+    ).toBeNull();
   });
 
   it("converts an async message back to a sync message", () => {
@@ -137,7 +136,7 @@ describe("messageTypeTransform", () => {
 
   it("rejects async-to-sync when content has spaces", () => {
     expect(
-      canTransformMessageType({
+      transformMessageType({
         line: "D->C: Hello Bob",
         currentType: "async",
         targetType: "sync",
@@ -145,7 +144,7 @@ describe("messageTypeTransform", () => {
         target: "C",
         signature: "Hello Bob",
       }),
-    ).toBe(false);
+    ).toBeNull();
   });
 
   it("roundtrips sync→async→sync for explicit source", () => {
@@ -195,7 +194,7 @@ describe("messageTypeTransform", () => {
   });
 
   it("rejects sync to creation when there is no signature", () => {
-    const result = canTransformMessageType({
+    const result = transformMessageType({
       line: "A->B.create()",
       currentType: "sync",
       targetType: "creation",
@@ -203,7 +202,7 @@ describe("messageTypeTransform", () => {
       target: "B",
       signature: "",
     });
-    expect(result).toBe(false);
+    expect(result).toBeNull();
   });
 
   it("converts a creation message to a sync call", () => {
@@ -229,25 +228,25 @@ describe("messageTypeTransform", () => {
   });
 
   it("rejects creation to sync when args contain spaces", () => {
-    const result = canTransformMessageType({
+    const result = transformMessageType({
       line: "new B(hello world)",
       currentType: "creation",
       targetType: "sync",
       source: "A",
       target: "B",
     });
-    expect(result).toBe(false);
+    expect(result).toBeNull();
   });
 
   it("rejects creation to sync when source is missing", () => {
-    const result = canTransformMessageType({
+    const result = transformMessageType({
       line: "new B(build)",
       currentType: "creation",
       targetType: "sync",
       source: undefined,
       target: "B",
     });
-    expect(result).toBe(false);
+    expect(result).toBeNull();
   });
 });
 
@@ -274,17 +273,6 @@ const legacyInlineRetype = (input: {
     signature,
   } = input;
   if (currentType === targetType) return null;
-  if (
-    !canTransformMessageType({
-      line,
-      currentType,
-      targetType,
-      source,
-      target,
-      signature,
-    })
-  )
-    return null;
   const nextLine = transformMessageType({
     line,
     currentType,

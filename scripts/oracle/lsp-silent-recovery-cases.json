@@ -1,0 +1,72 @@
+[
+  {
+    "id": "mixed-recovery-0-6-lf",
+    "source": "A\nB\nA.outer() {\nif(a ==\nP.read(in)\n}\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-0-6-crlf",
+    "source": "A\r\nB\r\nA.outer() {\r\nif(a ==\r\nP.read(in)\r\n}\r\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-0-7-lf",
+    "source": "A\nB\nA.outer() {\nif(a ==\nZ.p: text\n}\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-0-7-crlf",
+    "source": "A\r\nB\r\nA.outer() {\r\nif(a ==\r\nZ.p: text\r\n}\r\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-5-6-lf",
+    "source": "A\nB\nA.outer() {\nwhile(item in\nP.read(in)\n}\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-5-6-crlf",
+    "source": "A\r\nB\r\nA.outer() {\r\nwhile(item in\r\nP.read(in)\r\n}\r\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-5-7-lf",
+    "source": "A\nB\nA.outer() {\nwhile(item in\nZ.p: text\n}\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-5-7-crlf",
+    "source": "A\r\nB\r\nA.outer() {\r\nwhile(item in\r\nZ.p: text\r\n}\r\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-7-6-lf",
+    "source": "A\nB\nA.outer() {\nreturn B->A: note\nP.read(in)\n}\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-7-6-crlf",
+    "source": "A\r\nB\r\nA.outer() {\r\nreturn B->A: note\r\nP.read(in)\r\n}\r\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-7-7-lf",
+    "source": "A\nB\nA.outer() {\nreturn B->A: note\nZ.p: text\n}\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "mixed-recovery-7-7-crlf",
+    "source": "A\r\nB\r\nA.outer() {\r\nreturn B->A: note\r\nZ.p: text\r\n}\r\nB->A: after",
+    "baseline": 1
+  },
+  {
+    "id": "unfinished-if",
+    "source": "A->B: x\nif(A->C: y",
+    "baseline": 3
+  },
+  {
+    "id": "unfinished-if-after-edit",
+    "source": "Alpha\nB\nAlpha->B.call(x) {\n  B->Alpha: reply\n}\nB->A: done\nif(A->C: new",
+    "baseline": 3
+  }
+]

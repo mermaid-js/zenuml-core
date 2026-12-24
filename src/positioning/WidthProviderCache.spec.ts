@@ -22,7 +22,7 @@ function realContext() {
 
 describe("width-measurement caching", () => {
   it("does not persist the character-count estimate taken without a canvas", () => {
-    // The CLI installs its canvas after module load (src/cli/zenuml.ts), and
+    // The CLI installs its canvas after module load (cli/src/zenuml.ts), and
     // a persisted estimate could never be corrected afterwards.
     setCanvasContext(null);
     const text = `no-canvas-${Math.floor(performance.now())}`;

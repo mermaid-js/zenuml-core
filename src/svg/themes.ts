@@ -6,13 +6,7 @@
  * <style> block instead, so it needs the same colours as plain literals. This
  * module holds one palette per supported theme and builds that style block.
  *
- * Slot values are transcribed from the corresponding CSS class in
- * src/assets/tailwind.css. When a theme leaves a custom property unset there,
- * the palette carries the value the DOM renderer effectively falls back to.
- *
- * `theme-default` reproduces the previously hard-coded style block byte for
- * byte; src/svg/themes.spec.ts pins that, so the committed SVG snapshots do not
- * move when a new theme is added.
+ * Both backends consume the same theme tokens and fallback chains.
  */
 
 /** Theme names renderToSvg accepts. */
@@ -23,7 +17,15 @@ export type SvgTheme =
   | "theme-dark"
   | "theme-clean-dark"
   | "theme-darcula"
-  | "theme-neon";
+  | "theme-neon"
+  | "theme-blue"
+  | "theme-black-white"
+  | "theme-star-uml"
+  | "blue-river"
+  | "theme-blue-river"
+  | "theme-ws-blue"
+  | "theme-ws-black-white"
+  | "theme-ws-star-uml";
 
 export interface SvgPalette {
   /** Outer frame rule and the header separator line. */
@@ -32,6 +34,7 @@ export interface SvgPalette {
   frameBg: string;
   /** Diagram title text. */
   titleText: string;
+  titleBg?: string;
   participantBg: string;
   /** Participant box outline and icon stroke. */
   participantBorder: string;
@@ -47,6 +50,7 @@ export interface SvgPalette {
   occurrenceBorder: string;
   fragmentBorder: string;
   fragmentHeaderBg: string;
+  fragmentHeaderRule?: string;
   /** `.fragment-header` fill-opacity — 0.498 when the CSS colour carries alpha. */
   fragmentHeaderOpacity: string;
   /** Fragment label inside the header band. */
@@ -80,151 +84,196 @@ import {
   IBM_PLEX_SANS_FONT_FACE_CSS,
 } from "./fonts/ibmPlexSans";
 
-/** src/assets/tailwind.css `.theme-default`. */
-const DEFAULT_PALETTE: SvgPalette = {
-  frameBorder: "#666",
-  frameBg: "#ffffff",
-  titleText: "#222",
-  participantBg: "#ffffff",
-  participantBorder: "#666",
-  lifeline: "#666",
-  participantText: "#222",
-  messageArrow: "#000",
-  messageText: "#222",
-  occurrenceBg: "#dedede",
-  occurrenceBorder: "#666",
-  fragmentBorder: "#666",
-  fragmentHeaderBg: "#dedede",
-  fragmentHeaderOpacity: "0.498",
-  fragmentHeaderText: "#000",
-  fragmentText: "#000",
-  guardOpacity: "0.65",
-  fragmentSeparator: "#e5e7eb",
-  commentText: "#333",
-  commentOpacity: "0.5",
-  groupOutline: "#666",
-  dividerLine: "#aaaa33",
-  dividerBg: "#fff5ad",
-  dividerText: "#333",
-  numberText: "#6b7280",
-  fragmentNumberText: "#6b7280",
-  numberBg: "#6b7280",
-  numberBgOpacity: "0.1",
-  guardText: "#6b7280",
-  fontFamily: DIAGRAM_FONT_STACK,
-};
+import { skin, resolveRole } from "@/assets/themeRoles.js";
+import { variablesFor } from "@/assets/themeTokens.js";
 
-/** src/assets/tailwind.css `.theme-dark` (and its aliases). */
-const DARK_PALETTE: SvgPalette = {
-  frameBorder: "#e1e1e1",
-  frameBg: "#1f1f1f",
-  titleText: "#fbfbfb",
-  participantBg: "#1f1f1f",
-  participantBorder: "#e1e1e1",
-  lifeline: "#e1e1e1",
-  participantText: "#fbfbfb",
-  messageArrow: "#ffffff",
-  messageText: "#fbfbfb",
-  occurrenceBg: "#818181",
-  occurrenceBorder: "#e1e1e1",
-  fragmentBorder: "#e1e1e1",
-  fragmentHeaderBg: "#e9e9e9",
-  fragmentHeaderOpacity: "1",
-  fragmentHeaderText: "#000000",
-  fragmentText: "#d4d4d4",
-  guardOpacity: "1",
-  fragmentSeparator: "#9f9f9f",
-  commentText: "#d4d4d4",
-  commentOpacity: "1",
-  groupOutline: "#e1e1e1",
-  dividerLine: "#9f9f9f",
-  dividerBg: "#cfcfcf",
-  dividerText: "#000000",
-  numberText: "#ededed",
-  fragmentNumberText: "#000000",
-  // No badge: the slot is transparent, so the fill colour is irrelevant at opacity 0.
-  numberBg: "#ededed",
-  numberBgOpacity: "0",
-  guardText: "#ececec",
-  fontFamily: DIAGRAM_FONT_STACK,
-};
+function paletteFor(theme: string): SvgPalette {
+  const vars = variablesFor(theme);
+  const palette = Object.fromEntries(
+    Object.entries(skin).map(([role, [, , chain]]) => [
+      role,
+      resolveRole(chain, vars),
+    ]),
+  ) as SvgPalette;
 
-// Each theme starts from DEFAULT_PALETTE and overrides only the slots its DOM
-// theme sets. A slot a theme leaves unset keeps the theme-default literal, which
-// is what the DOM renderer's CSS chain falls back to.
+  palette.titleBg = vars["--color-bg-title"];
+  palette.fragmentHeaderRule = vars["--color-border-fragment-header-rule"];
+  // Standalone SVG applies fill and opacity separately.
+  const header = palette.fragmentHeaderBg;
+  palette.fragmentHeaderOpacity =
+    header.length === 9
+      ? String(Number((parseInt(header.slice(7), 16) / 255).toFixed(3)))
+      : "1";
+  palette.fragmentHeaderBg = header.length === 9 ? header.slice(0, 7) : header;
+  const badge = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(palette.numberBg);
+  palette.numberBgOpacity = badge
+    ? badge[4]
+    : palette.numberBg === "transparent"
+      ? "0"
+      : "1";
+  if (badge) {
+    palette.numberBg =
+      "#" +
+      badge
+        .slice(1, 4)
+        .map((n) => Number(n).toString(16).padStart(2, "0"))
+        .join("");
+  } else if (palette.numberBg === "transparent") {
+    palette.numberBg = palette.numberText;
+  }
+  palette.fontFamily =
+    theme === "theme-neon"
+      ? `"MS Sans Serif", ${DIAGRAM_FONT_STACK}`
+      : DIAGRAM_FONT_STACK;
+  return palette;
+}
+
+const DEFAULT_PALETTE = paletteFor("theme-default");
+// ADR 0004: clean-dark and darcula are aliases of the same dark theme.
+const DARK_PALETTE = paletteFor("theme-dark");
+
+/**
+ * The legacy SCSS themes (src/components/Cosmetic-*.scss,
+ * theme-blue-river.scss) restyle the unthemed base. Many of their rules
+ * target DOM the HTML view no longer has (the lifeline, arrows and divider
+ * rails), so each palette holds what the HTML view paints, not every SCSS
+ * variable.
+ */
+const BASE_PALETTE = paletteFor("unthemed");
+const legacy = (overrides: Partial<SvgPalette>): SvgPalette => ({
+  ...BASE_PALETTE,
+  ...overrides,
+});
+
+/**
+ * Web Sequence's bundled templates (web/src/domain/templates.ts) are user CSS
+ * over theme-default: 2px borders, underlined names and their own colours.
+ */
+const webSequence = (overrides: Partial<SvgPalette>): SvgPalette => ({
+  ...DEFAULT_PALETTE,
+  ...overrides,
+});
+const WS_BORDER = 2;
+const WS_SHAPES = `
+  .participant-box, .occurrence { stroke-width: 2px; }
+  .participant-label { text-decoration: underline; }`;
+
 export const THEME_PALETTES: Record<SvgTheme, SvgPalette> = {
   "theme-default": DEFAULT_PALETTE,
-
-  // `.theme-mermaid` sets only base/text/border/occurrence (and hides the
-  // footer, which the SVG does not draw). Two slots it leaves unset fall back
-  // differently from theme-default in the DOM: the message arrow resolves to
-  // the border colour and the fragment header to the frame (no band). The
-  // palette follows the DOM (themes.spec.ts).
-  "theme-mermaid": {
-    ...DEFAULT_PALETTE,
-    messageArrow: "#666",
-    fragmentHeaderBg: "#ffffff",
-    fragmentHeaderOpacity: "1",
-  },
-
-  // src/assets/tailwind.css `.theme-clean-light`, resolved through the DOM
-  // chains (themes.spec.ts): the title, fragment border, separator and comment
-  // used to carry values the DOM never showed.
-  "theme-clean-light": {
-    ...DEFAULT_PALETTE,
-    frameBorder: "#e5e9f0",
-    frameBg: "#ffffff",
-    titleText: "#368eff",
-    participantBg: "#edf4fe",
-    participantBorder: "#368eff",
-    // The DOM lifeline is --color-border-base, not the participant border.
-    lifeline: "#c8c9c9",
-    participantText: "#368eff",
-    messageArrow: "#368eff",
-    messageText: "#368eff",
-    occurrenceBg: "#ffffff",
-    occurrenceBorder: "#368eff",
-    fragmentBorder: "#e5e9f0",
-    fragmentHeaderBg: "#edf4fe",
-    fragmentHeaderOpacity: "1",
-    fragmentHeaderText: "#368eff",
-    fragmentText: "#368eff",
-  },
-
-  // The one dark theme (ADR 0004); theme-clean-dark and theme-darcula are
-  // aliases of it. Values are the derived tokens in
-  // docs/ux-research/evidence/theme-dark/derive-dark.json, transcribed from
-  // the `.theme-dark` block in src/assets/tailwind.css; themes.spec.ts
-  // resolves every slot through tailwind.config.js and checks them.
+  "theme-mermaid": paletteFor("theme-mermaid"),
+  "theme-clean-light": paletteFor("theme-clean-light"),
   "theme-dark": DARK_PALETTE,
   "theme-clean-dark": DARK_PALETTE,
   "theme-darcula": DARK_PALETTE,
-
-  // src/assets/tailwind.css `.theme-neon`. The DOM theme also swaps in the
-  // MS Sans Serif webfont (`.zenuml .theme-neon`); the SVG names it first and
-  // keeps the Helvetica stack behind it, since a consumer embedding the SVG
-  // will not have that @font-face rule.
-  "theme-neon": {
-    ...DEFAULT_PALETTE,
-    frameBorder: "#60ff33",
-    frameBg: "#000000",
-    titleText: "#8ffc5b",
-    participantBg: "#000000",
-    participantBorder: "#8ffc5b",
-    lifeline: "#60ff33",
-    participantText: "#8ffc5b",
-    messageArrow: "#8ffc5b",
-    messageText: "#8ffc5b",
-    occurrenceBg: "#8ffc5b",
-    occurrenceBorder: "#8ffc5b",
-    fragmentBorder: "#60ff33",
-    fragmentHeaderBg: "#000000",
-    fragmentHeaderOpacity: "1",
-    fragmentHeaderText: "#8ffc5b",
-    fragmentText: "#8ffc5b",
-    fontFamily: `"MS Sans Serif", ${DIAGRAM_FONT_STACK}`,
-  },
+  "theme-neon": paletteFor("theme-neon"),
+  "theme-blue": legacy({
+    participantBg: "rgba(146, 192, 240, 0.3)",
+    participantBorder: "#032c72",
+    messageText: "#032c72",
+    occurrenceBg: "#fff",
+    occurrenceBorder: "#032c72",
+    fragmentBorder: "rgba(4, 46, 110, 0.3)",
+    fragmentHeaderBg: "#042e6e",
+    fragmentHeaderOpacity: "0.1",
+    fragmentHeaderText: "#032c72",
+  }),
+  "theme-black-white": legacy({
+    occurrenceBg: "#f5f5f5",
+    fragmentBorder: "rgba(0, 0, 0, 0.3)",
+    fragmentHeaderBg: "#000",
+    fragmentHeaderOpacity: "0.07",
+  }),
+  "theme-star-uml": legacy({
+    participantBg: "#fffec8",
+    participantBorder: "#b94065",
+    occurrenceBg: "#fffec8",
+    occurrenceBorder: "#b94065",
+  }),
+  "blue-river": legacy({
+    participantBg: "#2097f7",
+    participantText: "#fff",
+    occurrenceBg: "#e5fde8",
+    occurrenceBorder: "#65bf73",
+    fragmentBorder: "#2097f7",
+  }),
+  // The HTML view's SCSS selects `.blue-river`; this name draws the base.
+  "theme-blue-river": BASE_PALETTE,
+  // Web Sequence's bundled templates: user CSS over theme-default.
+  "theme-ws-blue": webSequence({
+    participantBg: "rgba(146, 192, 240, 0.3)",
+    participantBorder: "#032c72",
+    participantText: "#032c72",
+    lifeline: "#032c72",
+    messageArrow: "#032c72",
+    messageText: "#032c72",
+    occurrenceBg: "#fff",
+    occurrenceBorder: "#032c72",
+    fragmentBorder: "rgba(4, 46, 110, 0.3)",
+    // The theme-default band (#dedede at 0.498) under the label's tint
+    // (#042e6e at 0.1), as one fill.
+    fragmentHeaderBg: "#b6beca",
+    fragmentHeaderOpacity: "0.548",
+    fragmentHeaderText: "#032c72",
+    dividerText: "#e28553",
+  }),
+  "theme-ws-black-white": webSequence({
+    participantBorder: "#000",
+    participantText: "#000",
+    lifeline: "rgba(0, 0, 0, 0.4)",
+    messageArrow: "#000",
+    messageText: "#000",
+    occurrenceBg: "#f5f5f5",
+    occurrenceBorder: "#000",
+    fragmentBorder: "rgba(0, 0, 0, 0.3)",
+    // The theme-default band under the label's #000 at 0.07, as one fill.
+    fragmentHeaderBg: "#c1c1c1",
+    fragmentHeaderOpacity: "0.533",
+    fragmentHeaderText: "#000",
+    fragmentText: "#000",
+  }),
+  "theme-ws-star-uml": webSequence({
+    participantBg: "#fffec8",
+    participantBorder: "#b94065",
+    participantText: "#000",
+    lifeline: "#b94065",
+    messageArrow: "#b94065",
+    messageText: "#000",
+    occurrenceBg: "#fff",
+    occurrenceBorder: "#b94065",
+    fragmentHeaderText: "#000",
+    fragmentText: "#000",
+  }),
 };
+
+/** Legacy theme rules beyond colour: corners and hard shadows. */
+const THEME_SHAPES: Partial<Record<SvgTheme, string>> = {
+  "theme-black-white": `
+  .participant-box, .divider-bg { filter: drop-shadow(2px 2px 0 #000); }`,
+  "blue-river": `
+  .participant-box { rx: 8.5px; filter: drop-shadow(4px 4px 0 #83c4f8); }
+  .occurrence { filter: drop-shadow(4px 4px 0 #93c69b); }`,
+  "theme-ws-blue": `${WS_SHAPES}
+  .divider-bg { stroke: #e28553; rx: 4px; }`,
+  "theme-ws-black-white": `${WS_SHAPES}
+  .participant-box { filter: drop-shadow(2px 2px 0 #000); }
+  .fragment-border { rx: 0; }
+  .divider-bg { stroke: #000; rx: 0; filter: drop-shadow(2px 2px 0 #000); }`,
+  "theme-ws-star-uml": WS_SHAPES,
+};
+
+/** Border width of participant boxes and occurrences; 1 unless a theme says. */
+export const themeBorderWidth = (theme?: string): number =>
+  theme?.startsWith("theme-ws-") && theme in THEME_PALETTES ? WS_BORDER : 1;
+
+/** Divider name padding, [top, left/right]; Blue and Black & White set 2px 6px. */
+export const themeDividerPadding = (theme?: string): [number, number] =>
+  theme === "theme-ws-blue" || theme === "theme-ws-black-white"
+    ? [2, 6]
+    : [0, 8];
+
+/** A theme's rules beyond its palette; empty for every token theme. */
+export const themeShapeStyles = (theme?: string): string =>
+  THEME_SHAPES[theme as SvgTheme] ?? "";
 
 /**
  * Palette for a theme name. An unknown or omitted name resolves to
@@ -245,17 +294,23 @@ export function resolvePalette(theme?: string): SvgPalette {
  * slots, so every palette carries the theme-default literals for them until a
  * theme sets the slot.
  */
+/** The expand icons of a collapsed fragment or call; only drawn then. */
+export const collapseIconStyles = (p: SvgPalette) => `
+  .collapse-icon { fill: none; stroke: ${p.fragmentHeaderText}; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+  .fragment-collapse-icon { stroke: ${p.fragmentText}; }
+  .occurrence-icon { stroke: ${p.messageText}; stroke-linejoin: miter; }`;
+
 export function buildThemeStyles(p: SvgPalette): string {
   return `
   ${IBM_PLEX_SANS_FONT_FACE_CSS}
   .frame-border-outer { fill: ${p.frameBorder}; }
   .frame-border-inner { fill: ${p.frameBg}; }
-  .frame-header-bg { fill: ${p.frameBg}; }
-  .frame-header-line { stroke: ${p.frameBorder}; stroke-width: 1; shape-rendering: crispEdges; }
+  .frame-header-bg { fill: ${p.titleBg ?? p.frameBg}; }
+  .frame-header-line { fill: none; stroke: ${p.frameBorder}; stroke-width: 1; }
   .frame-title { font-family: ${p.fontFamily}; font-size: 14px; font-weight: 400; fill: ${p.titleText}; }
   .participant-box { fill: ${p.participantBg}; stroke: ${p.participantBorder}; stroke-width: 1; }
   .participant-label { font-family: ${p.fontFamily}; font-size: 14px; fill: ${p.participantText}; }
-  .stereotype-label { fill: ${p.participantText}; }
+  .stereotype-label { font-family: ${p.fontFamily}; fill: ${p.participantText}; }
   .participant-icon { color: ${p.participantText}; }
   .lifeline { stroke: ${p.lifeline}; stroke-width: 1; }
   .message-line { stroke: ${p.messageArrow}; stroke-width: 1; shape-rendering: crispEdges; }
@@ -265,7 +320,8 @@ export function buildThemeStyles(p: SvgPalette): string {
   .self-call-line { stroke: ${p.messageArrow}; stroke-width: 1; fill: none; }
   .occurrence { fill: ${p.occurrenceBg}; stroke: ${p.occurrenceBorder}; stroke-width: 1; shape-rendering: crispEdges; }
   .fragment-border { fill: none; stroke: ${p.fragmentBorder}; stroke-width: 1; }
-  .fragment-header { fill: ${p.fragmentHeaderBg}; fill-opacity: ${p.fragmentHeaderOpacity}; stroke: none; shape-rendering: crispEdges; }
+  .fragment-header { fill: ${p.fragmentHeaderBg}; fill-opacity: ${p.fragmentHeaderOpacity}; stroke: none; }
+  .fragment-header-rule { fill: none; stroke: ${p.fragmentHeaderRule ?? p.fragmentSeparator}; stroke-width: 1; }
   .fragment-number-bg { fill: ${p.numberBg}; fill-opacity: ${p.numberBgOpacity}; stroke: none; }
   .message-number-bg { fill: ${p.numberBg}; fill-opacity: ${p.numberBgOpacity}; stroke: none; }
   .fragment-label { font-family: ${p.fontFamily}; font-size: 14px; font-weight: 400; font-variant-caps: all-small-caps; fill: ${p.fragmentHeaderText}; }
@@ -290,5 +346,23 @@ export function buildThemeStyles(p: SvgPalette): string {
   .group-outline { fill: none; stroke: ${p.groupOutline}; }
   .group-title-bg { fill: ${p.frameBg}; stroke: none; }
   .group-title-text { font-family: ${p.fontFamily}; font-size: 13px; font-weight: 400; fill: ${p.participantText}; }
+`;
+}
+
+/**
+ * Rules for rich-comment code spans, added only to SVGs that draw one so
+ * every other SVG keeps its style block. Fallbacks match tailwind.config.js.
+ */
+export function richCommentStyles(theme?: string): string {
+  const vars: Record<string, string> = variablesFor(
+    theme && theme in THEME_PALETTES ? theme : "theme-default",
+  );
+  const color = (name: string, fallback: string) =>
+    vars[`--color-${name}`] ?? fallback;
+  return `
+  .comment-code { fill: ${color("bg-comment-code", "#f9f2f4")}; }
+  .http-method-post { fill: ${color("text-http-post", "#0d4b3b")}; }
+  .http-method-get { fill: ${color("text-http-get", "#2f3d89")}; }
+  .http-method-delete { fill: ${color("text-http-delete", "#7e1e23")}; }
 `;
 }

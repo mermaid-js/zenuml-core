@@ -1,3 +1,4 @@
+import { resolveEmojiInText } from "@/emoji/resolveEmoji";
 import { TextType } from "@/positioning/Coordinate";
 import {
   clearPersistentCache,
@@ -71,7 +72,7 @@ export function WidthProviderOnCanvas(text: string, type: TextType): number {
   if (!ctx) {
     // Fallback: estimate based on character count at the rendered font size.
     // Cached for this render only — a canvas may be installed later
-    // (src/cli/zenuml.ts does exactly that), and a persisted estimate could
+    // (cli/src/zenuml.ts does exactly that), and a persisted estimate could
     // never be corrected.
     const width = Math.ceil(
       measured.length * Number.parseFloat(getFontSize(type)) * 0.6,
@@ -174,6 +175,22 @@ export function measureTextWithFont(
   }
   setCache(cacheKey, width, true);
   return width;
+}
+
+export function measureSelfCallLabelWidth(
+  label: string,
+  assignee?: string,
+): number {
+  const signature = measureTextWithFont(
+    resolveEmojiInText(label),
+    FONT_SIZE_MESSAGE,
+  );
+  return assignee
+    ? signature +
+        measureTextWithFont(assignee, FONT_SIZE_MESSAGE) +
+        measureTextWithFont("=", FONT_SIZE_MESSAGE) +
+        8
+    : signature;
 }
 
 export function measureSvgFragmentLabelWidth(text: string): number {

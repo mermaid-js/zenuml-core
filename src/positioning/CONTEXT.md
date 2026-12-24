@@ -11,14 +11,13 @@ Computes the 2D pixel coordinates of every element in the diagram — participan
 | Axis | Module | Input | Output |
 |---|---|---|---|
 | Horizontal | `Coordinates.ts` | Participant list, message list | Each participant's `left` (px) and message widths |
-| Vertical | `VerticalCoordinates.ts` | Parse tree (all statements) | Each statement's `top` + `height` (px) |
+| Vertical | `src/svg/walkStatements.ts` (`layoutOf`) | Parse tree (all statements) | Each statement's `top` + `height` (px), created participants' tops |
 
 ## Key Files
 
 | File | Role |
 |---|---|
 | `Coordinates.ts` | Horizontal layout. Builds a pairwise distance matrix from text widths, solves optimal spacing via `david/DavidEisenstat.ts`. Caches results. |
-| `VerticalCoordinates.ts` | Vertical layout. Creates a `BlockVM` tree from the parse tree, calls `layout()`, returns a map of statement key → `StatementCoordinate`. |
 | `FrameBorder.ts` | Computes fragment bounding box (left, right, top, bottom) by walking the `Frame` tree from `FrameBuilder`. |
 | `LocalParticipants.ts` | Returns participant names scoped to a given context (for fragment-local layouts). |
 | `Anchor2.ts` | Models a participant's visual anchor point. `centerToEdge()` and `edgeOffset()` compute `translateX`/`width` for arrows. |
@@ -28,16 +27,18 @@ Computes the 2D pixel coordinates of every element in the diagram — participan
 ## Vertical Layout Entry Point
 
 ```typescript
-const vc = new VerticalCoordinates(rootContext)
+import { layoutOf } from "@/svg/walkStatements";
+
+const layout = layoutOf(rootContext)
 
 // Look up a statement's position
-vc.getStatementCoordinate(key)  // { top, height, kind }
+layout.coordinates.get(key)  // { top, height }
 
 // Lifeline start position for a created participant
-vc.getCreationTop(participantName)
+layout.creationTops.get(participantName)
 
 // Total diagram height
-vc.getTotalHeight()
+layout.totalHeight
 ```
 
 The layout starts at y=56px (`pt-14` on `.message-layer`) and measures each statement via its VM class.

@@ -1,5 +1,5 @@
+import { dividerWidth } from "@/svg/components/divider";
 import FrameBuilder from "@/parser/FrameBuilder";
-import FrameBorder from "@/positioning/FrameBorder";
 import {
   coordinatesAtom,
   enableNumberingAtom,
@@ -18,9 +18,10 @@ import {
   useMemo,
   useRef,
 } from "react";
-import { walkStatements } from "@/svg/walkStatements";
+import { statementInfosOf } from "@/svg/walkStatements";
 import { fragmentMinimumWidth } from "@/positioning/FragmentHeaderWidth";
-import { getLocalParticipantNames } from "@/positioning/LocalParticipants";
+import { contextFrame } from "@/positioning/ContextFrame";
+import { fitDiagram, fitFragment } from "@/positioning/SelfCallFit";
 import { TotalWidth } from "./WidthOfContext";
 import "./SeqDiagram.css";
 import { cn } from "@/utils";
@@ -31,6 +32,7 @@ import { ParticipantStylePanel } from "./LifeLineLayer/ParticipantStylePanel";
 import { EmptyDiagramPrompt } from "./EmptyDiagramPrompt";
 import { InteractionController } from "@/store/interaction/InteractionController";
 import { paletteCssVariables } from "@/surface";
+import { useWritingMotion } from "@/writing/useWritingMotion";
 
 export const SeqDiagram = (props: {
   className?: string;
@@ -54,42 +56,58 @@ export const SeqDiagram = (props: {
     setDiagramElement(diagramRef.current);
   });
 
+  // ADR 0009, Decision 4: off unless the internal motion flag is on.
+  useWritingMotion(diagramRef, rootContext);
+
   useImperativeHandle(props.ref, () => {
     return diagramRef.current!;
   });
 
-  const frameBorderLeft = useMemo(() => {
-    const allParticipants = coordinates.orderedParticipantNames();
-    const frameBuilder = new FrameBuilder(allParticipants);
-    const frame = frameBuilder.getFrame(rootContext);
-    return frame ? FrameBorder(frame).left : 0;
-  }, [coordinates, rootContext]);
+  const rootFrame = useMemo(
+    () => contextFrame(rootContext, coordinates),
+    [coordinates, rootContext],
+  );
+  const frameBorderLeft = rootFrame.border.left;
 
   const width = useMemo(() => {
-    const contextWidth = TotalWidth(rootContext, coordinates);
+    const contextWidth = TotalWidth(rootContext, coordinates, rootFrame);
     //   [MessageLayer width] <- contextWidth
     //  [Frame width        ]
     // || <- frameBorderLeft extra width provided by container
-    const infos = walkStatements(rootContext!);
+    const infos = statementInfosOf(rootContext);
     const participants = coordinates.orderedParticipantNames();
     const builder = new FrameBuilder(participants);
     let contentWidth = contextWidth - frameBorderLeft;
     for (const info of infos) {
+      if (info.kind === "divider") {
+        const widthNeeded = dividerWidth(info.label);
+        if (widthNeeded > coordinates.getWidth())
+          contentWidth = Math.max(contentWidth, widthNeeded + 4);
+      }
       if (info.kind !== "fragment") continue;
-      const locals = getLocalParticipantNames(info.statNode);
-      const left = participants.find((name) => locals.includes(name));
-      if (!left) continue;
-      const border = FrameBorder(builder.getFrame(info.statNode));
-      const fragmentLeft =
-        coordinates.getPosition(left) - coordinates.half(left) - border.left;
+      const frame = contextFrame(info.statNode, coordinates, builder);
+      if (!frame.left) continue;
+      const minimum = fragmentMinimumWidth(
+        info,
+        infos,
+        coordinates,
+        enableNumbering,
+      );
+      const fitted = fitFragment(
+        info,
+        infos,
+        coordinates,
+        enableNumbering,
+        minimum,
+      );
       contentWidth = Math.max(
         contentWidth,
-        fragmentLeft +
-          fragmentMinimumWidth(info, infos, coordinates, enableNumbering),
+        frame.x + minimum,
+        fitted.right ?? 0,
       );
     }
-    return contentWidth;
-  }, [rootContext, coordinates, frameBorderLeft, enableNumbering]);
+    return fitDiagram(infos, coordinates, enableNumbering, contentWidth);
+  }, [rootContext, coordinates, rootFrame, frameBorderLeft, enableNumbering]);
 
   return (
     <div

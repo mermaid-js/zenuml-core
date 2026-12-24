@@ -1,6 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { RootContext } from "@/parser";
-import { parseZen } from "@/parser-langium/services";
+import { parse, RootContext } from "@/parser";
 
 // Issue #402: block `/* … */`, hash `# …`, and PlantUML `'` comments must be
 // ignored (skipped) like `//`, instead of triggering parse errors.
@@ -36,16 +35,14 @@ describe("extra comment styles are ignored (#402)", () => {
     expect(tree("A #fff\nA.m")).toContain("#fff");
   });
 
-  it("the Langium side-car parser agrees (no lexer/parser errors)", () => {
+  it("the published parser that serves the LSP reports no error", () => {
     for (const code of [
       "/* note */\nA.m",
       "/* a\nb */\nA.m",
       "# note\nA.m",
       "'note\nA.m",
     ]) {
-      const r = parseZen(code) as any;
-      expect(r.lexerErrors).toHaveLength(0);
-      expect(r.parserErrors).toHaveLength(0);
+      expect(parse(code).errorDetails).toEqual([]);
     }
   });
 });

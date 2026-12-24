@@ -1,3 +1,4 @@
+import { groupScenes } from "@/parser/groupScene";
 /**
  * Builds DiagramGeometry from parser output + positioning engine.
  * Pure function — no DOM, no React, no side effects.
@@ -6,67 +7,77 @@
  * statements, and groups is delegated to focused modules.
  */
 import type { Coordinates } from "@/positioning/Coordinates";
-import type { VerticalCoordinates } from "@/positioning/VerticalCoordinates";
-import { FRAGMENT_PADDING_X } from "@/positioning/Constants";
+import { layoutOf, type LayoutOptions } from "./walkStatements";
+import {
+  FRAGMENT_PADDING_X,
+  SELF_CALL_LABEL_INSET,
+} from "@/positioning/Constants";
 import {
   fragmentHeaderLabel,
-  fragmentHeaderWidth,
+  fragmentLabelMinimum,
 } from "@/positioning/FragmentHeaderWidth";
-import {
-  fragmentGuardKeyword,
-  fragmentGuardWidth,
-} from "@/positioning/FragmentGuardWidth";
 import { TextType } from "@/positioning/Coordinate";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
+import {
+  measureTextWithFont,
+  WidthProviderOnCanvas,
+} from "@/positioning/WidthProviderFunc";
+import { selfCallLabelWidth } from "@/positioning/wrapSelfCallLabel";
 import { TotalWidth } from "@/components/DiagramFrame/SeqDiagram/WidthOfContext";
-import FrameBuilder from "@/parser/FrameBuilder";
-import FrameBorder from "@/positioning/FrameBorder";
-import type { DiagramGeometry, FragmentGeometry } from "./geometry";
+import { contextFrame } from "@/positioning/ContextFrame";
 import type { RootContextNode } from "@/parser/AntlrTypes";
 import { PARTICIPANT_VISUAL_HEIGHT } from "./svgConstants";
 import {
   buildParticipants,
   buildLifelines,
   buildGroups,
-  collectGroupSpecs,
 } from "./buildParticipantGeometry";
+import { measureCommentWidth } from "./components/comment";
 import { buildMessages } from "./buildStatementGeometry";
 
 export interface BuildGeometryInput {
   rootContext: RootContextNode;
   coordinates: Coordinates;
-  verticalCoordinates: VerticalCoordinates;
   title?: string;
-  measureText?: (text: string, type: TextType) => number;
   enableNumbering?: boolean;
+  /** The source is blank: draw only the frame, as the HTML view does. */
+  blank?: boolean;
+  /** See `RenderOptions.layout`. */
+  layout?: LayoutOptions;
 }
 
-export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
-  const { rootContext, coordinates, verticalCoordinates, title, measureText } =
-    input;
-  const participantModels = OrderedParticipants(rootContext);
-  const totalHeight = verticalCoordinates.getTotalHeight();
+export type DiagramGeometry = ReturnType<typeof buildGeometry>;
 
-  // Compute FrameBorder — extra left/right padding from fragment nesting depth.
-  // Matches HTML renderer's SeqDiagram.tsx frameBorderLeft calculation.
-  const allParticipantNames = coordinates.orderedParticipantNames();
-  const frameBuilder = new FrameBuilder(allParticipantNames as string[]);
-  const frame = frameBuilder.getFrame(rootContext);
-  const frameBorder = FrameBorder(frame);
+export function buildGeometry(input: BuildGeometryInput) {
+  const { rootContext, coordinates, title } = input;
+  const layout = layoutOf(rootContext, {
+    ...input.layout,
+    selfCallLines: coordinates.selfCallLines,
+  });
+  // The HTML view has no parse tree, so not even a starter, for blank code.
+  const empty = input.blank === true;
+  const participantModels = empty ? [] : OrderedParticipants(rootContext);
+  const totalHeight = layout.totalHeight;
 
+  const rootFrame = contextFrame(rootContext, coordinates);
+  const frameBorder = rootFrame.border;
+
+  // HTML uses the unadjusted walk for lifeline placement. SVG adds the same
+  // return spacing to the first creation box that it adds to its message row.
+  const creationTops = new Map(layout.creationTops);
+  const seen = new Set<string>();
+  for (const info of layout.infos) {
+    if (info.kind !== "creation" || seen.has(info.to)) continue;
+    seen.add(info.to);
+    if (creationTops.get(info.to) === info.top + info.note - 8)
+      creationTops.set(info.to, info.top + info.note + info.adjust - 8);
+  }
   const participants = buildParticipants(
     participantModels,
     coordinates,
-    verticalCoordinates,
-    measureText,
+    creationTops,
   );
-  const buildResult = buildMessages(
-    rootContext,
-    coordinates,
-    verticalCoordinates,
-    participants,
-    measureText,
-  );
+  const buildResult = buildMessages(layout, coordinates, participants);
   const {
     messages,
     selfCalls,
@@ -91,27 +102,12 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
     }
   }
 
-  // Compute diagram height from the positioning engine's totalHeight (primary) or
-  // max rendered content Y (fallback). Returns need more bottom overhead than other elements
-  // because their Y = coord.top + adjust + 16 represents the visual bottom of a 16px element,
-  // and HTML's CSS adds ~60px of space below the last return. Empirically: +47 (= viewHeight
-  // overhead) gives the right frame height matching HTML. Other content uses +13 (= SVG
-  // bottom space = viewHeight_overhead(47) - headerLineY(34)).
-  let maxOccBottom = 0;
-  let maxOtherY = 0;
-  for (const o of occurrences)
-    maxOccBottom = Math.max(maxOccBottom, o.y + o.height);
-  for (const m of messages) maxOtherY = Math.max(maxOtherY, m.y);
-  for (const s of selfCalls) maxOtherY = Math.max(maxOtherY, s.y + s.height);
-  for (const c of creations)
-    maxOtherY = Math.max(maxOtherY, c.message.y + PARTICIPANT_VISUAL_HEIGHT);
-  for (const f of fragments) maxOtherY = Math.max(maxOtherY, f.y + f.height);
-  for (const d of dividers) maxOtherY = Math.max(maxOtherY, d.y);
+  // The layout's height; a trailing return's arrow can reach lower.
+  const last = layout.infos.at(-1);
   const diagramHeight = Math.max(
     totalHeight + 28,
-    maxOccBottom + 13,
-    maxOtherY + 13,
     buildResult.maxReturnBottom,
+    last ? last.top + last.adjust + last.height + 28 : 0,
   );
   const lifelineBottom = diagramHeight + PARTICIPANT_VISUAL_HEIGHT - 28;
 
@@ -125,72 +121,102 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   // two border terms are subtracted back out here rather than threaded through
   // TotalWidth as a flag — `frameBorder` above is built from exactly the same
   // (rootContext, orderedParticipantNames) pair TotalWidth uses internally.
-  let diagramWidth =
-    TotalWidth(rootContext, coordinates) - frameBorder.left - frameBorder.right;
+  let diagramWidth = empty
+    ? 0
+    : TotalWidth(rootContext, coordinates, rootFrame) -
+      frameBorder.left -
+      frameBorder.right;
 
-  // Expand width to fit labels that extend beyond
-  if (measureText) {
-    // Title does not expand diagramWidth. The HTML renderer does not expand the
-    // sequence diagram width for the title — TotalWidth() is participant-based only.
-    // The frame may expand via CSS whitespace-nowrap for very long titles, but the
-    // old * 1.15 multiplier grossly over-corrected, causing 28px+ mismatches.
-
-    // Expand for message labels extending beyond diagram edge
-    const LABEL_PAD = 10;
-    for (const msg of messages) {
-      const labelW = measureText(msg.label, TextType.MessageContent);
-      const midX = (msg.fromX + msg.toX) / 2;
-      const rightExtent = midX + labelW / 2 + LABEL_PAD;
-      if (rightExtent > diagramWidth) diagramWidth = rightExtent;
-    }
-    for (const ret of returns) {
-      const labelW = measureText(ret.label, TextType.MessageContent);
-      const midX = (ret.fromX + ret.toX) / 2;
-      const rightExtent = midX + labelW / 2 + LABEL_PAD;
-      if (rightExtent > diagramWidth) diagramWidth = rightExtent;
-    }
-    for (const cr of creations) {
-      const labelW = measureText(cr.message.label, TextType.MessageContent);
-      const midX = (cr.message.fromX + cr.message.toX) / 2;
-      const rightExtent = midX + labelW / 2 + LABEL_PAD;
-      if (rightExtent > diagramWidth) diagramWidth = rightExtent;
-    }
+  // Expand for arrow labels extending beyond the diagram edge. The title does
+  // not expand it: the HTML view's width is participant-based only.
+  for (const arrow of [
+    ...messages,
+    ...returns,
+    ...creations.map((c) => c.message),
+  ]) {
+    const labelWidth = WidthProviderOnCanvas(
+      arrow.label,
+      TextType.MessageContent,
+    );
+    diagramWidth = Math.max(
+      diagramWidth,
+      (arrow.fromX + arrow.toX) / 2 + labelWidth / 2 + 10,
+    );
   }
 
   // Spatial nesting depth of each fragment (how many other fragments fully
   // contain it). Fragment x already includes its own nesting border (see
   // buildFragmentGeometry); the depth is used only to extend right edges below.
-  const nestDepths = new Map<FragmentGeometry, number>();
-  for (const inner of fragments) {
-    let nestDepth = 0;
-    for (const outer of fragments) {
-      if (outer === inner) continue;
-      if (
-        outer.x <= inner.x &&
-        outer.y <= inner.y &&
-        outer.x + outer.width >= inner.x + inner.width &&
-        outer.y + outer.height >= inner.y + inner.height
-      ) {
-        nestDepth++;
-      }
-    }
-    nestDepths.set(inner, nestDepth);
-  }
+  const nestDepths = fragments.map(
+    (inner) =>
+      fragments.filter(
+        (outer) =>
+          outer !== inner &&
+          outer.x <= inner.x &&
+          outer.y <= inner.y &&
+          outer.x + outer.width >= inner.x + inner.width &&
+          outer.y + outer.height >= inner.y + inner.height,
+      ).length,
+  );
 
   // Extend fragment right edges into the frameBorder area ONLY when the
   // fragment already spans (nearly) the full diagram width. Fragments whose
   // local participants are a subset of all participants should keep their
   // computed width — they don't stretch to the full diagram in HTML either.
   const contentRightEdge = diagramWidth + frameBorder.right;
-  for (const f of fragments) {
-    const nd = nestDepths.get(f) || 0;
-    const targetRight = contentRightEdge - nd * FRAGMENT_PADDING_X;
+  fragments.forEach((f, i) => {
+    const targetRight = contentRightEdge - nestDepths[i] * FRAGMENT_PADDING_X;
     const currentRight = f.x + f.width;
     // Only extend if the fragment is already within 20px of the target
     // (i.e., it spans nearly all participants and just needs the frameBorder extension)
     if (currentRight >= targetRight - 20 && currentRight < targetRight) {
       f.width = targetRight - f.x;
     }
+  });
+
+  // Preserve existing frame sizes when ink already fits in the frame or
+  // the viewport's 10px composition padding. Grow only for actual overflow.
+  const fitInk = (left: number, y: number, right: number) => {
+    if (right > diagramWidth + frameBorder.right + 10)
+      diagramWidth = right + 4 - frameBorder.right;
+    for (const frame of fragments) {
+      if (
+        y < frame.y ||
+        y >= frame.y + frame.height ||
+        left < frame.x ||
+        right <= frame.x + frame.width
+      )
+        continue;
+      frame.width = right + 4 - frame.x;
+    }
+  };
+  for (const comment of comments)
+    fitInk(comment.x, comment.y, comment.x + measureCommentWidth(comment.text));
+  for (const call of selfCalls) {
+    const right =
+      call.x +
+      Math.max(
+        29,
+        SELF_CALL_LABEL_INSET +
+          selfCallLabelWidth(
+            call.lines ?? [call.label],
+            call.assigneeLines ?? call.assignee,
+          ),
+      );
+    fitInk(call.x, call.y, right);
+  }
+  for (const divider of dividers) {
+    const containing = fragments.filter(
+      (frame) => divider.y >= frame.y && divider.y <= frame.y + frame.height,
+    );
+    const left = containing.reduce((max, frame) => Math.max(max, frame.x), 0);
+    const minimum = divider.labelWidth + 26 + left * 2;
+    if (divider.width >= minimum) continue;
+    divider.width = minimum;
+    diagramWidth = Math.max(diagramWidth, minimum - frameBorder.right);
+    const right = (divider.width + divider.labelWidth + 18) / 2;
+    for (const frame of containing)
+      frame.width = Math.max(frame.width, right + 4 - frame.x);
   }
 
   // Size titles after spatial nesting is established, then keep their enclosing
@@ -198,28 +224,20 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   for (const inner of [...fragments].sort((a, b) => a.height - b.height)) {
     inner.width = Math.max(
       inner.width,
-      fragmentHeaderWidth(
+      fragmentLabelMinimum(
+        inner.kind,
         inner.headerLabel ?? fragmentHeaderLabel(inner.kind),
         inner.number,
+        inner.label,
+        inner.guardKeyword,
+        inner.sections,
       ),
+      // The ref text is centered between its inset and the trailing 8px.
+      // Also reserve 4px on each side of the ink and the two frame borders.
+      inner.body
+        ? (inner.bodyLeft ?? 0) + measureTextWithFont(inner.body, "14px") + 18
+        : 0,
     );
-    if (inner.label)
-      inner.width = Math.max(
-        inner.width,
-        fragmentGuardWidth(
-          inner.label,
-          fragmentGuardKeyword(inner.kind, inner.guardKeyword),
-        ),
-      );
-    // Only alt guard rows are padded boxes; catch/finally labels are sized
-    // by the renderer.
-    for (const section of inner.sections) {
-      if (inner.kind === "alt" && section.guardKeyword)
-        inner.width = Math.max(
-          inner.width,
-          fragmentGuardWidth(section.condition ?? "", section.guardKeyword),
-        );
-    }
     for (const outer of fragments) {
       if (
         outer.y < inner.y &&
@@ -242,8 +260,14 @@ export function buildGeometry(input: BuildGeometryInput): DiagramGeometry {
   const groups = buildGroups(
     participants,
     diagramHeight,
-    collectGroupSpecs(rootContext?.head?.()),
+    groupScenes(rootContext?.head?.()),
   );
+
+  for (const group of groups)
+    diagramWidth = Math.max(
+      diagramWidth,
+      group.x + group.width + 1 - frameBorder.right,
+    );
 
   return {
     width: diagramWidth,

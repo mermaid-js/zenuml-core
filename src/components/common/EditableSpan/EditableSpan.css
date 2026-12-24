@@ -21,3 +21,21 @@
   outline: none;
   box-shadow: var(--zu-focus-ring);
 }
+
+/* Every line of a wrapped label is SELF_CALL_LINE_HEIGHT tall. */
+.wrapped-label {
+  line-height: 20px;
+}
+
+/* Every line starts at the same text edge. */
+.wrapped-label .assignee,
+.wrapped-label .editable-span-base {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* The whole text wraps inside the space its lines took while it is edited. */
+.wrapped-label .editable-span-editing {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

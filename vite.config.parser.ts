@@ -8,7 +8,7 @@ import { alias } from "./vite.shared";
 // The main `.` entry (`src/core.tsx`) pulls in the React/DOM renderer and
 // cannot be imported server-side; this entry can.
 // The entry is `src/parser/public.ts` (not `index.ts`) so the published bundle
-// exports ONLY `validate`/`parse` — matching `types/parser/index.d.ts` — instead
+// exports ONLY `validate`/`parse` — the declarations emitted from it — instead
 // of also leaking `index.js`'s in-repo ANTLR helpers into the public contract.
 // `antlr4` stays external so consumers resolve it from their own node_modules.
 // antlr4 is ESM-only, so `require("antlr4")` in the CJS bundle returns its module

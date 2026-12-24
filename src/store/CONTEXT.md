@@ -16,7 +16,7 @@ rootContextAtom (ProgContext | null)    ← RootContext(code)
   │
   ├─▶ participantsAtom (Participants)   ← Participants(rootContext)
   ├─▶ coordinatesAtom (Coordinates)     ← new Coordinates(rootContext, widthProvider)
-  └─▶ verticalCoordinatesAtom           ← new VerticalCoordinates(rootContext) | null
+  └─▶ creationTopsAtom                  ← layoutOf(rootContext).creationTops | null
 ```
 
 ## Atom Catalogue
@@ -29,7 +29,7 @@ rootContextAtom (ProgContext | null)    ← RootContext(code)
 | `rootContextAtom` | `ProgContext \| null` | Parsed ANTLR tree |
 | `participantsAtom` | `Participants` | Participants map from ToCollector |
 | `coordinatesAtom` | `Coordinates` | Horizontal layout |
-| `verticalCoordinatesAtom` | `VerticalCoordinates \| null` | Vertical layout (null when the code is empty) |
+| `creationTopsAtom` | `Map<string, number> \| null` | Created participants' tops (null when the code is empty) |
 
 ### Rendering
 
@@ -66,9 +66,7 @@ rootContextAtom (ProgContext | null)    ← RootContext(code)
 | Atom | Description |
 |---|---|
 | `createMessageDragAtom` | Drag state for creating a new message |
-| `messageReorderDragAtom` | Currently dragged message key |
-| `messageReorderPendingAtom` | Drag intent pending threshold |
-| `messageReorderDropAtom` | Drop target |
+| `messageReorderAtom` | Pending press or active drag with its drop target |
 
 ### Event Callbacks
 
