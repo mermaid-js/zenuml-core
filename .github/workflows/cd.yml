@@ -233,7 +233,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
       - name: Build image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: false
@@ -361,8 +361,9 @@ jobs:
           fi
       - name: Deploy core.zenuml.com
         if: steps.token.outputs.present == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
+          wranglerVersion: "3.90.0"
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config wrangler.website.toml
@@ -451,8 +452,9 @@ jobs:
 
       - name: Deploy to Cloudflare Workers (Production)
         if: github.ref == 'refs/heads/main'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
+          wranglerVersion: "3.90.0"
           apiToken: ${{ vars.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --env production
@@ -460,15 +462,16 @@ jobs:
       - name: Deploy to Cloudflare Workers (Staging)
         id: deploy_staging # Add an ID to reference this step
         if: github.ref != 'refs/heads/main'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
+          wranglerVersion: "3.90.0"
           apiToken: ${{ vars.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --env staging
 
       - name: Comment on PR with Staging URL
         if: github.event_name == 'pull_request' && github.ref != 'refs/heads/main' && steps.deploy_staging.outputs.deployment-url != ''
-        uses: peter-evans/create-or-update-comment@v3
+        uses: peter-evans/create-or-update-comment@v5
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body: |
