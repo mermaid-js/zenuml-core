@@ -1,7 +1,7 @@
 import { describeMessageEdit } from "@/utils/messageEdit";
 import CommentClass from "@/components/Comment/Comment";
 import { Comment } from "../Comment/Comment";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { Message } from "../Message/Message";
 import { MessageLabel } from "../../../MessageLabel";
 import { useAtomValue } from "jotai";

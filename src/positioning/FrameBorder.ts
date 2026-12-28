@@ -36,7 +36,7 @@ function longestPath(frame: Frame, pathType: PathType): number {
  * top-level fragments. It is not a fragment itself, so it adds no border; its
  * border is the widest border of the fragments it holds.
  */
-export const TOP_LEVEL_FRAGMENTS = "top-level-fragments";
+const TOP_LEVEL_FRAGMENTS = "top-level-fragments";
 
 /**
  * One top-level fragment is returned as is. Several are wrapped so that

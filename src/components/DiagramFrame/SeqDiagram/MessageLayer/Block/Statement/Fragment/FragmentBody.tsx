@@ -1,7 +1,7 @@
 import type CommentClass from "@/components/Comment/Comment";
 import type { FragmentView } from "@/parser/fragmentOf";
 import { fragmentHeaderLabel } from "@/positioning/FragmentHeaderWidth";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { Block } from "../../Block";
 import { ConditionLabel } from "./ConditionLabel";
 import { FragmentFrame } from "./FragmentFrame";

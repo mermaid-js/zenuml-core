@@ -3,7 +3,7 @@ import {
   EditableLabelField,
   useReselectSavedMessage,
 } from "./EditableLabelField";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 
 export const MessageLabel = (props: {
   labelText: string;

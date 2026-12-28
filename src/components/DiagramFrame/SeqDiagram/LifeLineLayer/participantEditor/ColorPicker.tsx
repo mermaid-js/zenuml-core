@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSetAtom } from "jotai";
 import { participantPreviewAtom } from "@/store/Store";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { participantTextColor } from "@/utils/Color";
 import { PRESET_COLORS } from "./palette";
 import { PickerNone } from "./SplitSlot";

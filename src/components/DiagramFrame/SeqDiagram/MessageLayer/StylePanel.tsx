@@ -1,6 +1,6 @@
 import { useRequestInlineEdit } from "@/store/interaction/useCan";
 import { useCommitCode } from "@/store/useCommitCode";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { getLineHead, getPrevLine } from "@/utils/StringUtil";
 import {
   type MessageArrowType,

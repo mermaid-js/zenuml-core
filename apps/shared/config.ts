@@ -2,10 +2,10 @@
 // (index.html, renderer.html, embed.html, e2e/fixtures/*.html). Not part of the
 // published library: it is not exported from src/core.tsx.
 
-export const THEME_STORAGE_KEY = `${location.hostname}-zenuml-theme`;
+const THEME_STORAGE_KEY = `${location.hostname}-zenuml-theme`;
 
 /** `?theme=theme-dark` (any theme name), or null when the page has no such param. */
-export function getThemeParam(): string | null {
+function getThemeParam(): string | null {
   return new URLSearchParams(window.location.search).get("theme") || null;
 }
 

@@ -1,7 +1,7 @@
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import { isContext, type RuleContext } from "@/parser/semantics";
 
-export const matchesImplicitStarterSelf = (ctx: unknown, participant: string) =>
+const matchesImplicitStarterSelf = (ctx: unknown, participant: string) =>
   participant === _STARTER_ &&
   isContext(ctx, "MessageContext") &&
   ctx.Owner() === undefined &&

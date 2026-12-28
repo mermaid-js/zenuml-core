@@ -6,7 +6,7 @@ import {
 } from "@/store/Store";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useRef, useState } from "react";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { Participant } from "./Participant";
 import { centerOf } from "../MessageLayer/Block/Statement/utils";
 import { firstRootGapClearanceAtom } from "../MessageLayer/gapHandleAtoms";

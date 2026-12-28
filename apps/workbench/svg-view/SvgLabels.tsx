@@ -7,7 +7,7 @@ import {
 } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/EditableLabelField";
 import { useMessageSelection } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Message/useMessageSelection";
 import { MessageReorderHandle } from "@/components/DiagramFrame/SeqDiagram/MessageLayer/Block/Statement/Message/MessageReorderHandle";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import {
   asyncMessageNormalizer,
   syncMessageNormalizer,

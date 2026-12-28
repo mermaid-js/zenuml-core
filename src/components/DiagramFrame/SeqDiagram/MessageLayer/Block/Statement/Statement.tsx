@@ -7,7 +7,7 @@ import { InteractionAsync } from "./InteractionAsync/Interaction-async";
 import { Divider } from "./Divider/Divider";
 import { Return } from "./Return/Return";
 import Comment from "../../../../../Comment/Comment";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { useMemo } from "react";
 
 export const Statement = (props: {

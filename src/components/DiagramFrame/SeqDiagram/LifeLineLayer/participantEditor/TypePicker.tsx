@@ -1,5 +1,5 @@
 import { participantPreviewAtom } from "@/store/Store";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { useSetAtom } from "jotai";
 import { useEffect, useState } from "react";
 import { AsyncIcon } from "../../../Tutorial/AsyncIcon";

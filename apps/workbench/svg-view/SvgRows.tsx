@@ -10,7 +10,7 @@ import {
   type StatementInfo,
 } from "@/svg/walkStatements";
 import { collapsedIdsAtom, svgLayoutAtom, toggleCollapsedAtom } from "./layout";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import {
   statementsByKey,
   within,

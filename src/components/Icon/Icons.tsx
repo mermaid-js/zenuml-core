@@ -1,4 +1,4 @@
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import IconCollapseExpanded from "./icons/collapse-expanded.svg?react";
 import IconCollapseUnexpanded from "./icons/collapse-unexpanded.svg?react";
 import IconOccurrenceCollapse from "./icons/occurrence-collapse.svg?react";

@@ -3,7 +3,7 @@ import { invocationLayoutOf } from "@/parser/InvocationLayout";
 import { CollapseButton } from "./CollapseButton";
 import { useOccurrenceCreateDrag } from "./useOccurrenceCreateDrag";
 import { useEffect, useState } from "react";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { Block } from "../../../Block";
 import { centerOf } from "../../utils";
 import { useAtomValue } from "jotai";

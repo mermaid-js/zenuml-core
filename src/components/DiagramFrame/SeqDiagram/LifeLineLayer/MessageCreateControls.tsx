@@ -15,7 +15,7 @@ import { elementScale, rectToLocal } from "@/utils/diagramCoords";
 import { insertMessageInDsl } from "@/utils/insertMessageInDsl";
 import { useAtomValue, useStore } from "jotai";
 import { useEffect, useId, useRef } from "react";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import {
   clampTip,
   tooltipClass,
