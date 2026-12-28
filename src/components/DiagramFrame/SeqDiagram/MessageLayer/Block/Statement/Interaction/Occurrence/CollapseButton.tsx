@@ -1,5 +1,5 @@
 import Icon from "@/components/Icon/Icons";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { useCapClick } from "@/store/interaction/useCan";
 
 export const CollapseButton = (props: {

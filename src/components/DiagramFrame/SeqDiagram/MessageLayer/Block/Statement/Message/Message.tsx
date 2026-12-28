@@ -4,7 +4,7 @@ import { CSSProperties, ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import { useMessageSelection } from "./useMessageSelection";
 import { MessageView } from "./MessageView";
-import { cn } from "@/utils.ts";
+import { cn } from "@/utils/cn";
 import { MessageReorderHandle } from "./MessageReorderHandle";
 
 export const Message = (props: {

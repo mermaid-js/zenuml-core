@@ -18,7 +18,7 @@ import { insertParticipantIntoDsl } from "@/utils/participantInsertTransform";
 import { renameParticipantInDsl } from "@/utils/participantRenameTransform";
 import { RootContext } from "@/parser";
 import { OrderedParticipants } from "@/parser/OrderedParticipants";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   useCallback,

@@ -4,7 +4,7 @@ import { CodeRange } from "@/parser/CodeRange";
 import { _STARTER_ } from "@/parser/OrderedParticipants";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { coordinatesAtom, cursorAtom, onElementClickAtom } from "@/store/Store";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import {
   asyncMessageNormalizer,
   syncMessageNormalizer,

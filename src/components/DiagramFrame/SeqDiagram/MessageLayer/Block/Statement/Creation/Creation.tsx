@@ -1,5 +1,5 @@
 import { describeMessageEdit } from "@/utils/messageEdit";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { Message } from "../Message/Message";
 import { Occurrence } from "../Interaction/Occurrence/Occurrence";
 import { CodeRange } from "@/parser/CodeRange";

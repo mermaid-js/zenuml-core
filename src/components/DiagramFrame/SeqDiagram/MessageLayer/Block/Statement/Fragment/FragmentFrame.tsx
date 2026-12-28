@@ -1,7 +1,7 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import CommentClass from "@/components/Comment/Comment";
 import Icon from "@/components/Icon/Icons";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { Comment } from "../Comment/Comment";
 import { CollapseButton } from "./CollapseButton";
 import { FragmentNumbering } from "./FragmentNumbering";

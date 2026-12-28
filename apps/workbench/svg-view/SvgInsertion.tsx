@@ -15,7 +15,7 @@ import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { statementInfosOf } from "@/svg/walkStatements";
 import { svgLayoutAtom } from "./layout";
 import { invocationLayoutOf } from "@/parser/InvocationLayout";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { within, type Box, type OccurrenceAnchor } from "./anchors";
 
 /** Where the drawing's content group starts, in the overlays' units. */

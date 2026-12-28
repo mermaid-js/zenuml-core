@@ -6,7 +6,7 @@ import { resolve } from "path";
 import { IBM_PLEX_SANS_400_WOFF2_BASE64 } from "./ibmPlexSans";
 
 export const IBM_PLEX_SANS_WOFF2_FILE = "IBMPlexSans-Regular-Latin1.woff2";
-export const MS_SANS_SERIF_TTF_FILE = "MS-Sans-Serif.ttf";
+const MS_SANS_SERIF_TTF_FILE = "MS-Sans-Serif.ttf";
 
 const repoRoot = resolve(__dirname, "../../..");
 

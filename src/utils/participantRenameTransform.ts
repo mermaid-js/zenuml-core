@@ -15,7 +15,7 @@ const names = new Set([
 
 // Quoted and unquoted names may have different token types, but neither can
 // replace a keyword, swallow a statement or change the grammar shape.
-export const treeShape = (ctx: any): string => {
+const treeShape = (ctx: any): string => {
   if (!ctx) return "";
   if (ctx.symbol)
     return names.has(ctx.symbol.type) ? "N" : `t${ctx.symbol.type}`;

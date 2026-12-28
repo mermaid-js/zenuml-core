@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 
 // Small caps ink sits below the centre of its line box.
 export const FragmentTabLabel = ({ children }: { children: string }) => (

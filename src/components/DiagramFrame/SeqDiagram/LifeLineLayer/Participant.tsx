@@ -13,7 +13,7 @@ import {
   selectedAtom,
   stickyOffsetAtom,
 } from "@/store/Store";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { participantTextColor, removeAlpha } from "@/utils/Color";
 import { getElementDistanceToTop } from "@/utils/dom";
 import { useAtomValue, useSetAtom } from "jotai";

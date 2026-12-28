@@ -1,5 +1,5 @@
 import type ZenUml from "@/core";
-import { waitUntil } from "@/utils";
+import { waitUntil } from "../shared/timing";
 import { extractCodeFromURL, processURLCodeParameter } from "./urlParams";
 
 const host = window as Window & { zenUml?: ZenUml };

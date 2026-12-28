@@ -1,4 +1,4 @@
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import type { CSSProperties, ReactNode } from "react";
 
 export interface SplitSlotProps {

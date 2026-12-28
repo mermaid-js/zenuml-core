@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Icon from "@/components/Icon/Icons";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { FragmentTab, FragmentTabLabel } from "./FragmentTab";
 import { useCapClick } from "@/store/interaction/useCan";
 

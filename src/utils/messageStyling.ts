@@ -5,9 +5,9 @@ import colorString from "color-string";
 const isColorName = (value: string) =>
   !/[^a-z]/.test(value) && colorString.get.rgb(value)?.[3] === 1;
 
-export const fontStyles = ["italic", "oblique"];
-export const fontWeights = ["bold", "bolder", "lighter"];
-export const textDecorations = ["underline", "overline", "line-through"];
+const fontStyles = ["italic", "oblique"];
+const fontWeights = ["bold", "bolder", "lighter"];
+const textDecorations = ["underline", "overline", "line-through"];
 
 export const getStyle = (styles: string[]) => {
   const textStyle: CSSProperties = {};

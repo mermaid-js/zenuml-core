@@ -1,5 +1,5 @@
 import { coordinatesAtom, participantsAtom } from "@/store/Store";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { getStyle } from "@/utils/messageStyling";
 import { resolveBracketContent, getEmojiUnicode } from "@/emoji/resolveEmoji";
 import { useAtomValue } from "jotai";

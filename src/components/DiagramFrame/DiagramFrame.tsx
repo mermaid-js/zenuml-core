@@ -11,7 +11,7 @@ import {
   useImperativeHandle,
   useRef,
 } from "react";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { DIAGRAM_HEADER_HEIGHT } from "@/positioning/Constants";
 import { paletteCssVariables } from "@/surface";
 import { exportCanvas, exportSvg } from "@/exportBackground";

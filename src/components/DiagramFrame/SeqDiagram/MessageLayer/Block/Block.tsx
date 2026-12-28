@@ -1,6 +1,6 @@
 import { increaseNumber } from "@/utils/Numbering";
 import { Statement } from "./Statement/Statement";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { createStatementKey } from "@/positioning/vertical/StatementIdentifier";
 import { useAtomValue } from "jotai";
 import { identityKeysAtom, writingMotionActiveAtom } from "@/store/Store";

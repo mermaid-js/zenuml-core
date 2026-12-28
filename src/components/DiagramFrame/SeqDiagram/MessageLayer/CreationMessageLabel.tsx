@@ -1,6 +1,6 @@
 import type { SourceSpan } from "@/utils/messageEdit";
 import { modeAtom } from "@/store/Store";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { useAtomValue } from "jotai";
 import { RenderMode } from "@/store/Store";
 import {

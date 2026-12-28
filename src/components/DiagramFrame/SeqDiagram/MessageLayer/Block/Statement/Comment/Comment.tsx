@@ -1,5 +1,5 @@
 import CommentClass from "@/components/Comment/Comment";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { markdownToReact } from "./markdownToReact";
 
 export const Comment = (props: {

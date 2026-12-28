@@ -24,7 +24,7 @@ import { contextFrame } from "@/positioning/ContextFrame";
 import { fitDiagram, fitFragment } from "@/positioning/SelfCallFit";
 import { TotalWidth } from "./WidthOfContext";
 import "./SeqDiagram.css";
-import { cn } from "@/utils";
+import { cn } from "@/utils/cn";
 import { LifeLineLayer } from "./LifeLineLayer/LifeLineLayer";
 import { MessageLayer } from "./MessageLayer/MessageLayer";
 import { ParticipantInsertControls } from "./LifeLineLayer/ParticipantInsertControls";
